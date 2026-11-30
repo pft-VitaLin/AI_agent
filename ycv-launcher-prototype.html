@@ -924,11 +924,13 @@ function openAgent(view, hand) {
     layer.appendChild(agentFrame);
   }
   layer.classList.add('on'); layer.setAttribute('aria-hidden', 'false');
+  var sw = document.getElementById('ab-switch'); if (sw) sw.style.display = 'none';   // launcher-only control
   agentSend();
 }
 function closeAgent() {
   var layer = document.getElementById('agent-layer');
   layer.classList.remove('on'); layer.setAttribute('aria-hidden', 'true');
+  var sw = document.getElementById('ab-switch'); if (sw) sw.style.display = '';
   agentView = null;
 }
 window.addEventListener('message', function (e) {
