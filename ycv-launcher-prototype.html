@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#eaf7ff">
@@ -482,6 +482,10 @@ body[data-ab="a"] .tab.fab .fab-btn svg { width:14px; height:14px; display:block
      the wrapper app leaves the band empty by design) */
   .status-bar { display:none !important; }
 }
+
+/* fixed-size prototype: no text inflation, no double-tap zoom */
+html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+body, .phone-frame { touch-action:manipulation; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; }
@@ -983,7 +987,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 })();
 
 /* ═══════════════ link to the AI Agent prototype ═══════════════ */
-var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v=20261130t';   // bump v to defeat the iframe cache
+var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v=20261130u';   // bump v to defeat the iframe cache
 var agentFrame = null, agentReady = false, agentView = null;
 
 function agentInsets() {            // safe areas in layout px, as this frame resolved them (2.3)
@@ -1329,6 +1333,13 @@ function openLauncherPicker(onAdd) {
     var topPad = mode === 'env' ? insetTop : (isFinite(parseFloat(mode)) ? parseFloat(mode) : insetTop);
     var fb = !inj && q === 'auto' && envType === 'webview' && insetTop === 0 && NOTCH_HEIGHTS.indexOf(screen.height) >= 0;
     if (fb) topPad = NOTCH_FALLBACK;
+    /* Safari and standalone sometimes report 0 for the top inset even though the page is drawn
+       under the notch / Dynamic Island, which puts the logo under the clock. Fall back on the
+       screen height when that happens; ?top= still wins. */
+    var IOS_TOP = { 812:47, 844:47, 852:59, 896:47, 926:47, 932:59, 956:59 };
+    if (ios && q === 'auto' && topPad === 0 && screen.height >= 812) {
+      topPad = IOS_TOP[screen.height] || 47;
+    }
     if (inj && q === 'auto') { topPad = inj.top; if (typeof inj.bottom === 'number') insetBot = inj.bottom; }
 
     frame.style.transform = 'scale(' + scale + ')';
@@ -1355,9 +1366,23 @@ function openLauncherPicker(onAdd) {
                       ' · sb=' + (sbOn ? 'on' : 'off') + '\n' + ua;
     }
   }
+  /* no pinch-zoom and no double-tap zoom: the prototype is a fixed 320 design */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive:false });
+  });
+  document.addEventListener('touchmove', function (e) {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  }, { passive:false });
+
   apply();
   window.addEventListener('resize', apply);
   window.addEventListener('orientationchange', apply);
+  /* iOS reports env(safe-area-inset-*) as 0 until the first layout settles, which is why the
+     band only appeared after a reload. Re-measure a few times after load, and on return. */
+  [60, 250, 600, 1200].forEach(function (t) { setTimeout(apply, t); });
+  window.addEventListener('load', apply);
+  window.addEventListener('pageshow', apply);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', apply);
 })();
 </script>
 </body>
