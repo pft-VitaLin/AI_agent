@@ -1895,7 +1895,8 @@ newChat(); S.view='projects'; renderProjects();
 }
 .tabbar.fg{display:flex;justify-content:center;align-items:flex-start;gap:calc(var(--u) * 10);
   height:var(--tabh);padding:calc(var(--u) * 4) calc(var(--u) * 12) 0!important;
-  background:#fff;border-top:0;filter:drop-shadow(0 -4px 15px rgba(255,255,255,.5));
+  background:#fff;border-top:0;position:relative;
+  filter:drop-shadow(0 -4px 15px rgba(129,166,199,.5));   /* Figma nav_templates: #81A6C7 50% */
   font-size:calc(var(--u) * 9);font-weight:500;letter-spacing:-.24px;line-height:1.2;color:#676779}
 .tabbar.fg button{flex:1 1 0;min-width:0;height:calc(var(--u) * 42);padding-top:calc(var(--u) * 6);position:relative;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u) * 1);color:#676779}
@@ -2270,7 +2271,11 @@ newChat(); S.view='projects'; renderProjects();
 /* figma-projects ─ "My Projects" restyled to ycv_new_library project_agent (4583:270944)
    plus the Project tab page (4583:417786). --u is one Figma px. */
 #vProjects .pt{height:calc(var(--st) + var(--u)*68);justify-content:flex-start;padding-top:var(--st)}
-#vProjects .ptitle{height:calc(var(--u)*42);padding:0;display:flex;align-items:center;justify-content:center;
+#vProjects .pback{position:absolute;left:calc(var(--u)*10);top:50%;transform:translateY(-50%);
+  width:calc(var(--u)*24);height:calc(var(--u)*24);padding:0;border:0;background:none;display:flex;
+  align-items:center;justify-content:center;cursor:pointer}
+#vProjects .pback svg{width:100%;height:100%;display:block}
+#vProjects .ptitle{position:relative;height:calc(var(--u)*42);padding:0;display:flex;align-items:center;justify-content:center;
   font-size:calc(var(--u)*15);font-weight:600;color:#212127}
 #vProjects .tabs{height:calc(var(--u)*26);border-bottom:0;font-size:calc(var(--u)*13);overflow-x:auto;scrollbar-width:none}
 #vProjects .tabs div{flex:0 0 calc(var(--u)*88);padding:0;height:calc(var(--u)*26);line-height:calc(var(--u)*24);position:relative;
@@ -2330,6 +2335,38 @@ newChat(); S.view='projects'; renderProjects();
 #vProjects .pjrow .bt span.g{background:#E6E6E8}
 #vProjects .pjrow .nd{position:absolute;top:calc(var(--u)*7);right:calc(var(--u)*7);width:calc(var(--u)*4);height:calc(var(--u)*4);border-radius:50%;background:#F23B77}
 
+/* empty Projects / AI Agent history: the sad-folder illustration, the two lines of copy
+   and a blue Start pill. Same markup, same Start handler. */
+#vProjects .emptyc{padding:0 calc(var(--u)*16)}
+#vProjects .eicon{display:block;width:calc(var(--u)*150);height:calc(var(--u)*100);overflow:hidden}
+#vProjects .eicon svg{width:100%!important;height:100%!important;display:block}
+#vProjects .eicon img{display:block;width:100%;height:100%;object-fit:contain}
+#vProjects .emptyc h2{margin:calc(var(--u)*16) 0 0;font-size:calc(var(--u)*15);font-weight:510;
+  letter-spacing:.2px;color:#212127}
+#vProjects .emptyc p{margin:calc(var(--u)*6) 0 0;max-width:calc(var(--u)*210);
+  font-size:calc(var(--u)*13);line-height:1.35;letter-spacing:.2px;color:#676779}
+#vProjects .startb{margin-top:calc(var(--u)*20);width:calc(var(--u)*210);height:calc(var(--u)*40);
+  border-radius:calc(var(--u)*25);background:linear-gradient(180deg,#74FBFF 29%,#28B1DE 67%);
+  font-size:calc(var(--u)*15);font-weight:700;letter-spacing:.2px;color:#fff;box-shadow:none}
+/* version A's bar (nav_projects): the white strip starts 10px lower so the ＋ stands proud,
+   and the shadow is lighter than variant B's */
+.tabbar.fg.ab-a{background:transparent;filter:none;bottom:0;height:calc(var(--u)*76);
+  padding-top:calc(var(--u)*10)!important;padding-bottom:max(var(--sb),calc(var(--u)*22))!important}
+.tabbar.fg.ab-a::before{
+  content:"";position:absolute;left:0;right:0;top:calc(var(--u)*10);bottom:0;z-index:0;
+  background:#fff;box-shadow:0 -4px 15px rgba(129,166,199,.3)}
+.tabbar.fg.ab-a button{z-index:1}
+/* version A's middle tab: a ＋ disc standing proud of the bar */
+.tabbar.fg button.fab{overflow:visible}
+.tabbar.fg button.fab svg,
+.tabbar.fg button.fab > span:not(.fab-btn),
+.tabbar.fg button.fab .dot{display:none}
+.tabbar.fg button.fab .fab-btn{
+  display:flex;align-items:center;justify-content:center;position:absolute;left:50%;top:calc(var(--u)*-10);
+  margin-left:calc(var(--u)*-22);width:calc(var(--u)*44);height:calc(var(--u)*44);border-radius:50%;
+  background:linear-gradient(180deg,#0189D5,#00EAF3);box-shadow:0 8px 14px rgba(1,160,220,.35)}
+.tabbar.fg button.fab .fab-btn svg{display:block;width:calc(var(--u)*14);height:calc(var(--u)*14)}
+
 /* figma-processing ─ the row while a video is being made = ycv_new_library 3047:339291:
    288x96, 76 thumb dimmed with a bright-blue spinner, the copy, then the time left. */
 #vProjects .it.pjproc{min-height:calc(var(--u)*96);padding:calc(var(--u)*10);gap:calc(var(--u)*7);
@@ -2381,11 +2418,18 @@ newChat(); S.view='projects'; renderProjects();
 
   function goHome() { if (EMBED) parent.postMessage({ ycv:'home' }, '*'); else location.href = HOME; }
 
+  /* which launcher design is showing; the launcher tells us on every show message */
+  var AB = 'b';
+  var PLUS_FAB = '<span class="fab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>';
+
   tabbarHtml = function (on) {
     function tab(key, label, attr, cls, extra) {
-      return '<button ' + attr + ' class="' + cls + (on === key ? ' on' : '') + '">' + (extra || '') + ((on === key && NAV[key + '_on']) || NAV[key]) + '<span>' + label + '</span></button>';
+      if (key === 'agent' && AB === 'a') cls += ' fab';         // version A: a ＋ disc, no label
+      return '<button ' + attr + ' class="' + cls + (on === key ? ' on' : '') + '">' + (extra || '') +
+             ((on === key && NAV[key + '_on']) || NAV[key]) + '<span>' + label + '</span>' +
+             (key === 'agent' && AB === 'a' ? PLUS_FAB : '') + '</button>';
     }
-    return '<nav class="tabbar fg">' +
+    return '<nav class="tabbar fg' + (AB === 'a' ? ' ab-a' : '') + '">' +
       tab('home',     'Home',      'data-tab="home"',     '') +
       tab('tpl',      'Templates', '',                    '') +
       tab('agent',    'AI Agent',  'data-tab="agent"',    'ag', '<i class="dot"></i>') +
@@ -2412,7 +2456,7 @@ newChat(); S.view='projects'; renderProjects();
     var b = e.target.closest && e.target.closest('.tabbar.fg [data-tab]');
     if (!b) return;
     if (b.dataset.tab === 'home')  { e.stopPropagation(); goHome(); }
-    if (b.dataset.tab === 'agent') { showChat('projects'); }
+    if (b.dataset.tab === 'agent') { if (AB === 'a') return; showChat('projects'); }
   }, true);
 
 
@@ -2421,6 +2465,9 @@ newChat(); S.view='projects'; renderProjects();
      static "Project" tab page on top of it. Existing rows, handlers and data are untouched. */
   /* The row the original renders while a video is being made, redrawn as the library's
      "processing" state. Same row, same data — only its contents are rebuilt. */
+  /* the empty-state illustration, exported from Figma (img_ycv_music_emptylibrary) */
+  var EMPTY_ART = '<img src="../assets/images/launcher/empty_pic.png" alt="">';
+
   var PROC_TXT = 'Feel free to explore other features or close the app while waiting. When ready, ' +
                  'you will receive a notification, or you can tap the "History" icon to check the results';
   /* a text-only project has no attachment to show, so the row drew a broken image.
@@ -2499,6 +2546,17 @@ newChat(); S.view='projects'; renderProjects();
     var list = vp.querySelector('.plist'), empty = vp.querySelector('.emptyw'), nb = vp.querySelector('#pNew');
     if (nb) { nb.textContent = 'New Chat'; vp.appendChild(nb); }                 // same button, now floating
     makingRow(vp);
+    /* the title row carries a back arrow, as in the library screen */
+    var title = vp.querySelector('.ptitle');
+    if (title && !title.querySelector('.pback')) {
+      var bk = document.createElement('button');
+      bk.type = 'button'; bk.className = 'pback'; bk.setAttribute('aria-label', 'Back');
+      bk.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#212127" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+      bk.addEventListener('click', goHome);
+      title.appendChild(bk);
+    }
+    var eic = vp.querySelector('.eicon');
+    if (eic && !eic.dataset.art) { eic.dataset.art = '1'; eic.innerHTML = EMPTY_ART; }
     if (PTAB !== 'project') return;
     if (list) list.style.display = 'none';
     if (empty) empty.style.display = 'none';
@@ -2720,7 +2778,16 @@ newChat(); S.view='projects'; renderProjects();
   function handoff(d) {
     var text = (d.text || '').trim(), n = Math.max(0, d.n || 0);
     if (d.goal === 'Video Editing') { S.goal = d.goal; S.quick = d.quick || null; }
-    if (n) {
+    if (d.atts && d.atts.length) {
+      /* the launcher picked specific stills — register them so I() resolves them, and use
+         exactly those instead of standing in with gallery items */
+      window.IMG = window.IMG || {};
+      S.atts = d.atts.map(function (a, i) {
+        var id = 'hand' + Date.now() + '_' + i;
+        IMG[id] = a.src;
+        return { id: id, d: a.d || null, t: null };
+      });
+    } else if (n) {
       var scn = null, i;
       for (i = 0; i < KEYS.length; i++) if (KEYS[i][1].test(text)) { scn = KEYS[i][0]; break; }
       var pool = scn ? GALLERY.filter(function (g) { return g.t === scn; }) : [];
@@ -2761,6 +2828,10 @@ newChat(); S.view='projects'; renderProjects();
       // the launcher owns the safe areas; inside an iframe env() cannot be trusted
       dev.style.setProperty('--st', (e.data.st || 0) + 'px');
       dev.style.setProperty('--sb', (e.data.sb || 0) + 'px');
+      if (e.data.ab && e.data.ab !== AB) {                  // follow the launcher's A/B choice
+        AB = e.data.ab;
+        if (S.view === 'projects') renderProjects(); else if (S.view === 'home') renderHome();
+      }
       if (e.data.hand) { instantly(function () { showChat('home'); }); handoff(e.data.hand); return; }
       if (e.data.view === 'agent' && S.view !== 'chat')         instantly(function () { showChat('home'); });
       if (e.data.view === 'projects' && S.view !== 'projects')  instantly(showProjects);

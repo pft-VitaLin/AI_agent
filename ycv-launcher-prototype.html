@@ -318,8 +318,12 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
    The AI Agent prototype is a separate file. It is shown in an iframe that covers the whole
    frame (its own bottom bar included), so both prototypes behave as one without the page
    ever navigating away. */
-.agent-layer { position:absolute; inset:0; z-index:35; background:var(--bg); visibility:hidden; pointer-events:none; }
-.agent-layer.on { visibility:visible; pointer-events:auto; }
+.agent-layer {
+  position:absolute; inset:0; z-index:35; background:var(--bg);
+  visibility:hidden; pointer-events:none; opacity:0;
+  transition:opacity .2s ease, visibility 0s linear .2s;     /* fade in, don't snap */
+}
+.agent-layer.on { visibility:visible; pointer-events:auto; opacity:1; transition-delay:0s; }
 /* The agent prototype is designed 390 wide. Lay it out at 390 and scale it to this 320 frame
    (x 320/390), so it keeps its own proportions instead of being squeezed. */
 .agent-layer { overflow:hidden; }
@@ -329,9 +333,17 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
 /* ───────────────────────── tab bar ───────────────────────── */
 .tab-bar {
   position:relative; z-index:30; flex-shrink:0;
-  background:var(--bg); filter:drop-shadow(0 -4px 15px rgba(255,255,255,.5));
+  background:var(--bg); filter:drop-shadow(0 -4px 15px rgba(129,166,199,.5));   /* Figma: #81A6C7 50% */
   padding-bottom:var(--safe-bot);
 }
+/* version A sits 10px lower so the ＋ stands proud, with a lighter shadow */
+/* the 10px strip is pulled back out of the flow, so the scroll area keeps its height */
+body[data-ab="a"] .tab-bar { background:transparent; filter:none; padding-top:10px; margin-top:-10px; }
+body[data-ab="a"] .tab-bar::before {
+  content:""; position:absolute; left:0; right:0; top:10px; bottom:0; z-index:0;
+  background:var(--bg); box-shadow:0 -4px 15px rgba(129,166,199,.3);
+}
+body[data-ab="a"] .tab-items { position:relative; z-index:1; }
 .tab-items { display:flex; gap:10px; justify-content:center; padding:4px 12px 22px; }
 .tab {
   flex:1 1 0; min-width:0; height:42px; padding-top:6px;
@@ -348,6 +360,78 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
   position:absolute; top:3px; left:calc(50% + 10px); width:6px; height:6px;
   border-radius:50%; background:#e62d82;
 }
+
+/* ─────────────────── media picker sheet (matches the AI Agent one) ─────────────────── */
+.lpick-scrim { position:absolute; inset:0; z-index:70; background:rgba(0,0,0,.35); animation:lfade .2s both; }
+@keyframes lfade { from { opacity:0 } to { opacity:1 } }
+@keyframes lpickin { from { transform:translateY(100%) } to { transform:translateY(0) } }
+.lpick {
+  position:absolute; left:0; right:0; top:12px; bottom:0; z-index:71; overflow:hidden;
+  display:flex; flex-direction:column; background:#fff; border-radius:14px 14px 0 0;
+  animation:lpickin .3s cubic-bezier(.2,.8,.2,1) both;
+}
+.lpk-hd { display:flex; align-items:center; gap:14px; padding:12px 14px; border-bottom:1px solid #EFEFF2; }
+.lpk-x { border:0; background:none; padding:0; font-size:20px; line-height:1; color:var(--text); cursor:pointer; }
+.lpk-tab { font-size:17px; font-weight:700; color:#9C9CA8; }
+.lpk-tab.on { color:var(--text); }
+.lpk-tab.on::after { content:"⌄"; margin-left:4px; font-size:13px; vertical-align:2px; }
+.lpk-cam { margin-left:auto; display:flex; }
+.lpk-cam svg { width:24px; height:24px; display:block; }
+.lpk-seg { display:flex; border-bottom:1px solid #EFEFF2; }
+.lpk-seg button {
+  flex:1; position:relative; padding:11px 0; border:0; background:none; cursor:pointer;
+  font-size:14px; font-weight:600; color:var(--text-muted);
+}
+.lpk-seg button.on { color:#03ADE2; }
+.lpk-seg button.on::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2.5px; background:#03ADE2; }
+.lpk-up { display:flex; align-items:center; gap:10px; padding:12px 14px; }
+.lpk-up b { display:block; font-size:14px; font-weight:600; color:var(--text); }
+.lpk-up i { display:block; font-style:normal; font-size:12px; color:var(--text-muted); margin-top:2px; }
+.lpk-up > button {
+  margin-left:auto; flex-shrink:0; height:32px; padding:0 18px; border:0; border-radius:16px;
+  background:#F5A623; color:#fff; font-size:14px; font-weight:700; cursor:pointer;
+}
+.lpk-grid { flex:1; overflow-y:auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px; align-content:start; }
+.lgi {
+  position:relative; display:block; width:100%; height:0; padding-top:100%;
+  border:0; padding-left:0; padding-right:0; background:#EEF0F3; cursor:pointer; overflow:hidden;
+}
+.lgi img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+.lgi::after {
+  content:""; position:absolute; left:0; right:0; bottom:0; height:34px; pointer-events:none;
+  background:linear-gradient(180deg, rgba(0,0,0,0) 0, rgba(0,0,0,.28) 45%, rgba(0,0,0,.62) 100%);
+}
+.lgi .rz { position:absolute; left:5px; bottom:5px; z-index:1; color:#fff; font-size:9px; font-weight:600; }
+.lgi .du { position:absolute; right:5px; bottom:5px; z-index:1; color:#fff; font-size:10px; font-weight:700; }
+.lgi.on::before {
+  content:"Imported"; position:absolute; top:4px; left:4px; z-index:2; padding:2px 7px; border-radius:4px;
+  background:rgba(73,198,239,.62); color:#fff; font-size:11px; font-weight:600; text-shadow:0 1px 2px rgba(0,0,0,.4);
+}
+.lpick[data-f="v"] .lgi:not(.vid),
+.lpick[data-f="p"] .lgi.vid,
+.lpick[data-f="l"] .lgi { display:none; }
+.lpk-empty { display:none; grid-column:1/-1; padding:48px 0; text-align:center; color:#9C9CA8; font-size:13px; }
+.lpick[data-f="l"] .lpk-empty { display:block; }
+.lpk-sf { padding:12px 14px calc(10px + max(6px, var(--safe-bot))); border-top:1px solid #EFEFF2; }
+.lpk-top { display:flex; align-items:center; gap:10px; }
+.lpk-t b { display:block; font-size:17px; font-weight:700; color:var(--text); }
+.lpk-t i { display:block; font-style:normal; font-size:12px; color:var(--text-muted); margin-top:2px; }
+.lpk-next {
+  margin-left:auto; height:34px; padding:0 20px; border:0; border-radius:17px;
+  background:#49C6EF; color:#fff; font-size:15px; font-weight:600; cursor:pointer;
+}
+.lpk-next[disabled] { opacity:.4; }
+.lpk-tray { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:12px 10px 2px 2px; }
+.lpk-tray::-webkit-scrollbar { display:none; }
+.lpk-tray:empty { display:none; }
+.lpk-th { position:relative; flex:0 0 auto; width:46px; height:46px; }
+.lpk-th img { width:100%; height:100%; object-fit:cover; border-radius:2px; display:block; }
+.lpk-rm {
+  position:absolute; top:-6px; right:-6px; width:18px; height:18px; padding:0; border-radius:50%;
+  background:#fff; border:1.2px solid #49C6EF; display:flex; align-items:center; justify-content:center;
+  box-shadow:0 1px 3px rgba(33,33,39,.2); cursor:pointer;
+}
+.lpk-rm svg { width:10px; height:10px; }
 
 /* ─────────────────── launcher version A (ycv_new_library 4577:221906) ───────────────────
    Same page, same flow. A swaps the two wide tiles, puts AI Agent in the icon grid and
@@ -369,6 +453,7 @@ body[data-ab="a"] .tab.fab .ico,
 body[data-ab="a"] .tab.fab .lbl { display:none; }
 body[data-ab="a"] .tab.fab .fab-btn {
   display:flex; align-items:center; justify-content:center;
+  /* 10px proud of the white bar: the row sits 4px below its top edge */
   position:absolute; left:50%; top:-14px; margin-left:-22px; width:44px; height:44px;
   border-radius:50%; background:linear-gradient(180deg,#0189D5,#00EAF3);
   box-shadow:0 8px 14px rgba(1,160,220,.35); color:#fff;
@@ -376,15 +461,14 @@ body[data-ab="a"] .tab.fab .fab-btn {
 body[data-ab="a"] .tab.fab .fab-btn svg { width:14px; height:14px; display:block; }
 /* the A/B switch itself — prototype furniture, not part of the design */
 .ab-switch {
-  position:absolute; right:8px; bottom:calc(var(--safe-bot) + 76px); z-index:60;
-  display:flex; border-radius:11px; overflow:hidden; background:rgba(33,33,39,.5);
-  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  margin:0 auto; display:flex; border-radius:9px; overflow:hidden;
+  background:rgba(33,33,39,.12); border:.6px solid rgba(235,235,236,.7);
 }
 .ab-switch button {
-  width:26px; height:22px; border:0; background:none; cursor:pointer;
-  color:#fff; font-size:11px; font-weight:700; opacity:.55;
+  width:24px; height:18px; border:0; background:none; cursor:pointer;
+  color:var(--text); font-size:10px; font-weight:700; opacity:.5; line-height:1;
 }
-.ab-switch button.on { background:#fff; color:#212127; opacity:1; }
+.ab-switch button.on { background:var(--text); color:#fff; opacity:1; }
 
 @media (max-width:480px) {
   html, body { background:var(--bg); height:100lvh; }
@@ -424,6 +508,10 @@ body[data-ab="a"] .tab.fab .fab-btn svg { width:14px; height:14px; display:block
 
     <header class="hdr">
       <span class="hdr-logo" id="logo" role="img" aria-label="YouCam Video"></span>
+      <!-- prototype only: flip between the two launcher designs -->
+      <div class="ab-switch" id="ab-switch" role="group" aria-label="Launcher version">
+        <button type="button" data-v="a">A</button><button type="button" data-v="b">B</button>
+      </div>
       <span class="credit-pill" id="credit"><span id="credit-ico"></span>168</span>
     </header>
 
@@ -492,11 +580,6 @@ body[data-ab="a"] .tab.fab .fab-btn svg { width:14px; height:14px; display:block
 
     <!-- ycv-ai-agent-prototype-main/index.html is loaded in here on demand (AI Agent / Projects) -->
     <div class="agent-layer" id="agent-layer" aria-hidden="true"></div>
-
-    <!-- prototype only: flip between the two launcher designs -->
-    <div class="ab-switch" id="ab-switch" role="group" aria-label="Launcher version">
-      <button type="button" data-v="a">A</button><button type="button" data-v="b">B</button>
-    </div>
 
     <nav class="tab-bar">
       <div class="tab-items" id="tabs"></div>
@@ -718,14 +801,6 @@ function setAB(v) {
   grid.insertBefore(ag, grid.firstChild);
 })();
 
-/* the A-only wide tile reuses an existing sample still */
-(function autoEditTile() {
-  var slot = document.getElementById('auto-thumb'); if (!slot) return;
-  var im = document.createElement('img');
-  im.className = 'pst'; im.src = ATTACH[1] + '.jpg'; im.alt = ''; im.decoding = 'async';
-  im.onerror = function () { this.onerror = null; this.style.visibility = 'hidden'; };
-  slot.appendChild(im);
-})();
 
 /* ── media: poster + optional clip, loaded ≤2 at a time, on-screen first (2.6) ── */
 var VQ = { list: [], loading: 0 };
@@ -860,6 +935,17 @@ var MV_CLIP = LAUNCH + 'ai_mv.mp4';
   if (MV_CLIP) { slot.appendChild(makeVideo(MV_CLIP)); pump(); }
 })();
 
+/* version A's second wide tile plays the Auto-Edit intro clip, the same way AI MV does */
+var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4';
+(function autoEditTile() {
+  var slot = document.getElementById('auto-thumb'); if (!slot) return;
+  var im = document.createElement('img');
+  im.className = 'pst'; im.src = ATTACH[1] + '.jpg'; im.alt = ''; im.decoding = 'async';
+  im.onerror = function () { this.onerror = null; this.style.visibility = 'hidden'; };
+  slot.appendChild(im);
+  if (AUTO_CLIP) { slot.appendChild(makeVideo(AUTO_CLIP)); pump(); }
+})();
+
 (function buildTabs() {
   var host = document.getElementById('tabs');
   TABS.forEach(function (t) {
@@ -897,7 +983,7 @@ var MV_CLIP = LAUNCH + 'ai_mv.mp4';
 })();
 
 /* ═══════════════ link to the AI Agent prototype ═══════════════ */
-var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v=20261130n';   // bump v to defeat the iframe cache
+var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v=20261130t';   // bump v to defeat the iframe cache
 var agentFrame = null, agentReady = false, agentView = null;
 
 function agentInsets() {            // safe areas in layout px, as this frame resolved them (2.3)
@@ -909,7 +995,7 @@ var agentHand = null;              // what the launcher composer is handing over
 function agentSend() {
   if (!agentFrame || !agentReady || !agentView) return;
   var i = agentInsets(), k = 390 / 320;          // insets in the iframe's own (390-wide) px
-  var msg = { ycv:'show', view:agentView, st:i.st * k, sb:i.sb * k };
+  var msg = { ycv:'show', view:agentView, st:i.st * k, sb:i.sb * k, ab:AB };
   if (agentHand) { msg.hand = agentHand; agentHand = null; }   // hand over once, not on every resize
   agentFrame.contentWindow.postMessage(msg, '*');
 }
@@ -939,6 +1025,97 @@ window.addEventListener('message', function (e) {
   if (e.data.ycv === 'home')  { closeAgent(); }
 });
 window.addEventListener('resize', agentSend);
+
+/* ═══════════════ media picker (same sheet as the AI Agent prototype) ═══════════════
+   Tapping ＋ opens this; nothing is attached until something is picked here. */
+var PICK_POOL = (function () {
+  var out = [], i = 0;
+  ATTACH.forEach(function (b, k) { out.push({ jpg:b + '.jpg', mp4:b + '.mp4', d: k ? '0:41' : '0:23' }); });
+  SECTIONS.forEach(function (s) {
+    s.items.forEach(function (n) {
+      var base = LAUNCH + s.dir + '/' + n;
+      i++;
+      out.push({ jpg: base + '.jpg', mp4: base + '.mp4',
+                 d: (i % 4 === 3) ? null : '0:' + String(8 + (i * 7) % 40).padStart(2, '0') });
+    });
+  });
+  return out;
+})();
+
+function openLauncherPicker(onAdd) {
+  var host = document.getElementById('agent-layer').parentNode;
+  var sel = [];
+  var scrim = document.createElement('div'); scrim.className = 'lpick-scrim';
+  var sh = document.createElement('div'); sh.className = 'lpick'; sh.dataset.f = 'v';
+
+  var cells = PICK_POOL.map(function (it, i) {
+    return '<button class="lgi' + (it.d ? ' vid' : '') + '" data-i="' + i + '" type="button">' +
+             '<img src="' + it.jpg + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+             '<span class="rz">' + (i % 7 === 3 ? '1920 x 1080' : '1080 x 1920') + '</span>' +
+             (it.d ? '<span class="du">' + it.d + '</span>' : '') +
+           '</button>';
+  }).join('');
+
+  sh.innerHTML =
+    '<div class="lpk-hd"><button type="button" class="lpk-x" aria-label="Close">✕</button>' +
+      '<span class="lpk-tab on">Recents</span><span class="lpk-tab">Project</span>' +
+      '<span class="lpk-cam"><svg viewBox="0 0 24 24" fill="#03ADE2"><path d="M9.5 4h5l1.2 2H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.3L9.5 4z"/><circle cx="12" cy="13" r="3.6" fill="#fff"/></svg></span></div>' +
+    '<div class="lpk-seg"><button type="button" class="on" data-f="v">Videos</button>' +
+      '<button type="button" data-f="p">Photos</button><button type="button" data-f="l">Live Photos</button></div>' +
+    '<div class="lpk-up"><div><b>Remove time constraints</b><i>Upgrade for unlimited video length</i></div>' +
+      '<button type="button">Upgrade</button></div>' +
+    '<div class="lpk-grid">' + cells + '<div class="lpk-empty">No Live Photos</div></div>' +
+    '<div class="lpk-sf"><div class="lpk-top"><div class="lpk-t"><b>Selected Items</b><i>0 item(s) selected</i></div>' +
+      '<button type="button" class="lpk-next" disabled>Next &gt;</button></div><div class="lpk-tray"></div></div>';
+
+  var close = function () {
+    sh.style.animation = 'lpickin .22s reverse both'; scrim.style.opacity = 0;
+    setTimeout(function () { sh.remove(); scrim.remove(); }, 210);
+  };
+  var tray = sh.querySelector('.lpk-tray'), lab = sh.querySelector('.lpk-t i'),
+      next = sh.querySelector('.lpk-next');
+
+  function sync() {
+    lab.textContent = sel.length + ' item(s) selected';
+    next.disabled = !sel.length;
+    tray.innerHTML = '';
+    sel.forEach(function (i) {
+      var w = document.createElement('span'); w.className = 'lpk-th';
+      var im = document.createElement('img'); im.src = PICK_POOL[i].jpg; im.alt = '';
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'lpk-rm';
+      x.setAttribute('aria-label', 'Remove');
+      x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#49C6EF" stroke-width="2.8" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+      x.addEventListener('click', function () { toggle(i); });
+      w.appendChild(im); w.appendChild(x); tray.appendChild(w);
+    });
+  }
+  function toggle(i) {
+    var k = sel.indexOf(i);
+    if (k >= 0) sel.splice(k, 1); else sel.push(i);
+    Array.prototype.forEach.call(sh.querySelectorAll('.lgi'), function (b) {
+      b.classList.toggle('on', sel.indexOf(+b.dataset.i) >= 0);
+    });
+    sync();
+  }
+
+  sh.querySelector('.lpk-x').addEventListener('click', close);
+  scrim.addEventListener('click', close);
+  Array.prototype.forEach.call(sh.querySelectorAll('.lpk-seg button'), function (b) {
+    b.addEventListener('click', function () {
+      sh.dataset.f = b.dataset.f;
+      Array.prototype.forEach.call(sh.querySelectorAll('.lpk-seg button'), function (x) { x.classList.toggle('on', x === b); });
+    });
+  });
+  Array.prototype.forEach.call(sh.querySelectorAll('.lgi'), function (b) {
+    b.addEventListener('click', function () { toggle(+b.dataset.i); });
+  });
+  next.addEventListener('click', function () {
+    var items = sel.map(function (i) { return PICK_POOL[i]; });
+    close(); setTimeout(function () { onAdd(items); }, 230);
+  });
+
+  host.appendChild(scrim); host.appendChild(sh); sync();
+}
 
 /* ═══════════════ composer: C_1 ⇄ C_2 ═══════════════ */
 (function composer() {
@@ -1052,28 +1229,32 @@ window.addEventListener('resize', agentSend);
 
   function render() { row.innerHTML = ''; pin.innerHTML = ''; paint(); }
 
-  addBtn.addEventListener('click', function () {
-    if (attachN >= ATTACH.length) return;
-    attachN++;
+  /* ＋ opens the picker; the thumbnails only appear once something is chosen there */
+  var attachItems = [];          // what the picker handed over, in order, for the chat
+  function addAttach(item) {
+    attachN++; attachItems.push(item);
     var wrap = document.createElement('span'); wrap.className = 'attach';
-    var base = ATTACH[attachRow.children.length % ATTACH.length];
     var th = document.createElement('span'); th.className = 'th';
     var a = document.createElement('img');
-    a.className = 'pst'; a.src = base + '.jpg'; a.alt = 'Attached clip'; a.decoding = 'async';
+    a.className = 'pst'; a.src = item.jpg; a.alt = 'Attached clip'; a.decoding = 'async';
     a.onerror = function () { this.onerror = null; this.style.visibility = 'hidden'; };
     th.appendChild(a);
-    th.appendChild(makeVideo(base + '.mp4'));
+    if (item.mp4) th.appendChild(makeVideo(item.mp4));
     wrap.appendChild(th); pump();
     var x = document.createElement('span'); x.className = 'x'; x.textContent = '✕';
     x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Remove attachment');
     x.addEventListener('click', function (e) {
       e.stopPropagation(); wrap.remove(); attachN--;
+      var k = attachItems.indexOf(item); if (k >= 0) attachItems.splice(k, 1);
       attachRow.classList.toggle('on', attachN > 0); syncSend();
     });
     wrap.appendChild(x);
     attachRow.appendChild(wrap);
     attachRow.classList.add('on');
     syncSend();
+  }
+  addBtn.addEventListener('click', function () {
+    openLauncherPicker(function (items) { items.forEach(addAttach); });
   });
 
   prompt.addEventListener('input', function () {
@@ -1088,11 +1269,13 @@ window.addEventListener('resize', agentSend);
     if (!send.classList.contains('on')) return;
     if (send.animate) send.animate([{ transform:'scale(1)' }, { transform:'scale(.8)' }, { transform:'scale(1)' }], { duration:260 });
     var hand = { text: prompt.value.trim(), n: attachN,
-                 goal: picked ? picked.l : null, quick: pickedSub || null };
+                 goal: picked ? picked.l : null, quick: pickedSub || null,
+                 /* the exact stills the user picked, as the iframe will see them */
+                 atts: attachItems.map(function (it) { return { src: '../' + it.jpg, d: it.d || null }; }) };
     openAgent('agent', hand);
     setTimeout(function () {                      // leave the launcher composer clean behind the overlay
       prompt.value = ''; prompt.dispatchEvent(new Event('input'));
-      attachRow.innerHTML = ''; attachRow.classList.remove('on'); attachN = 0; syncSend();
+      attachRow.innerHTML = ''; attachRow.classList.remove('on'); attachN = 0; attachItems = []; syncSend();
     }, 260);
   });
 
