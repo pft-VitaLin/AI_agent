@@ -1895,7 +1895,7 @@ newChat(); S.view='projects'; renderProjects();
 }
 .tabbar.fg{display:flex;justify-content:center;align-items:flex-start;gap:calc(var(--u) * 10);
   height:var(--tabh);padding:calc(var(--u) * 4) calc(var(--u) * 12) 0!important;
-  background:#fff;border-top:0;position:relative;
+  background:#fff;border-top:0;position:absolute;left:0;right:0;bottom:0;   /* stays pinned to the foot */
   filter:drop-shadow(0 -4px 15px rgba(129,166,199,.5));   /* Figma nav_templates: #81A6C7 50% */
   font-size:calc(var(--u) * 9);font-weight:500;letter-spacing:-.24px;line-height:1.2;color:#676779}
 .tabbar.fg button{flex:1 1 0;min-width:0;height:calc(var(--u) * 42);padding-top:calc(var(--u) * 6);position:relative;
