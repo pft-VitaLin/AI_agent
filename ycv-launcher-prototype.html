@@ -367,8 +367,7 @@ body[data-ab="a"] .tab-items { position:relative; z-index:1; }
 @keyframes lfade { from { opacity:0 } to { opacity:1 } }
 @keyframes lpickin { from { transform:translateY(100%) } to { transform:translateY(0) } }
 .lpick {
-  position:absolute; left:0; right:0; top:12px; bottom:0; z-index:71; overflow:hidden;
-  padding-top:50px;                 /* every sheet clears the status bar */
+  position:absolute; left:0; right:0; top:80px; bottom:0; z-index:71; overflow:hidden;
   display:flex; flex-direction:column; background:#fff; border-radius:14px 14px 0 0;
   animation:lpickin .3s cubic-bezier(.2,.8,.2,1) both;
 }
@@ -386,7 +385,8 @@ body[data-ab="a"] .tab-items { position:relative; z-index:1; }
 }
 .lpk-seg button.on { color:#03ADE2; }
 .lpk-seg button.on::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2.5px; background:#03ADE2; }
-.lpk-up { display:flex; align-items:center; gap:10px; padding:12px 14px; }
+.lpk-up { display:none; }   /* upgrade banner removed, as in the AI Agent picker */
+.lpk-up-off { display:flex; align-items:center; gap:10px; padding:12px 14px; }
 .lpk-up b { display:block; font-size:14px; font-weight:600; color:var(--text); }
 .lpk-up i { display:block; font-style:normal; font-size:12px; color:var(--text-muted); margin-top:2px; }
 .lpk-up > button {
@@ -1000,7 +1000,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 })();
 
 /* ═══════════════ link to the AI Agent prototype ═══════════════ */
-var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v=20261201l'
+var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v=20261201q'
               + (/[?&]music=1/.test(location.search) ? '&music=1' : '');   // bump v to defeat the iframe cache
 var agentFrame = null, agentReady = false, agentView = null;
 
@@ -1046,17 +1046,32 @@ window.addEventListener('resize', agentSend);
 
 /* ═══════════════ media picker (same sheet as the AI Agent prototype) ═══════════════
    Tapping ＋ opens this; nothing is attached until something is picked here. */
+/* The same gallery the AI Agent prototype's picker shows, so both pickers hold identical
+   material. The images were lifted out of that file's inline data URIs into assets/images/picker. */
+var PICK_GSEC = [
+  ['Today', 'day', [['1545386673-7723f55e5490','0:21'],['510805e70a4d5530628653a8e1a73df0',null],['55254b856c0764bf04bd7b02eaab7b33',null],['1656466611069-6dbccda3406a','0:14'],['fd7fd7b28a2c898fb6b0ff7545ade759','0:18'],['1601134991665-a020399422e3','0:12']]],
+  ['Sat', 'party', [['1545696563-af8f6ec2295a','0:16'],['1600566209579-dd9691ed2ff0','0:11'],['1577998474517-7eeeed4e448a','0:09'],['1770135005669-0094609c733e','0:22'],['1583875762487-5f8f7c718d14','0:07']]],
+  ['Last weekend', 'kids', [['1770871821382-60ea99b0a941','0:19'],['1761662827034-13225b496e66','0:24'],['1630139026564-4a2bf5670879','0:13'],['1592753054398-9fa298d40e85','0:17']]],
+  ['Nov 20', 'fix', [['1543525469-65b61cc2bc06','1:48']]],
+  ['Nov 21', 'trip', [['b33857bbd2e2004ee9d442e0f21adf3e','0:24'],['1535471050552-d5a3fb50529f',null],['1589424987100-72303ec43d04',null],['0182413178c72c4f98a4fe501ba1075b','0:18'],['6ab06cc70f3f2def8319089dead71ad8','0:21'],['23e75120a3b3cf6eb149fe9d12e2e262','0:16'],['e6f585b1b1bc2077075951c821f18611','0:23'],['1760638260845-5d9cb690829b','0:19'],['1566371486037-6072a54daf1f','0:12']]],
+  ['Yesterday', 'food', [['fd7fd7b28a2c898fb6b0ff7545ade759','8:31'],['1614649672633-cb78b332a9a9','0:14'],['1775143904243-965ffff3e085','0:09'],['1780733434306-3839e3db07dd','0:11'],['1600326145359-3a44909d1a39','0:13'],['1755097791501-a5eef1e586d5','0:22'],['e91980b6113f646d2ddd4491964522bf','0:09']]],
+  ['Nov 19', 'shop', [['1511081692775-05d0f180a065','0:17'],['1601205741712-b261aff33a7d','0:21'],['1545418314-7ce0b9b53901','0:10'],['1792382873134-5e06dcbd9c3e','0:15'],['1587337657836-5084db88308c','0:12'],['3fceee1be9c538950a369753ecd401cd','0:31']]],
+  ['Nov 16', 'room', [['1583847268964-b28dc8f51f92','0:26'],['1757524503555-b62633f47670','0:18'],['1589834390005-5d4fb9bf3d32','0:14'],['1737898378296-94dc316cd443','0:16'],['1564078516393-cf04bd966897','0:11'],['6254fbb93a5e46ab6a31a3a768f00d53','0:27']]],
+  ['Nov 12', 'product', [['1764694187667-f28a05a52c0e','0:08'],['1615396899839-c99c121888b0','0:10'],['1608571423902-eed4a5ad8108','0:09'],['93e4716579855757067dc2ea2d36f553','0:14']]],
+];
 var PICK_POOL = (function () {
-  var out = [], i = 0;
-  ATTACH.forEach(function (b, k) { out.push({ jpg:b + '.jpg', mp4:b + '.mp4', d: k ? '0:41' : '0:23' }); });
-  SECTIONS.forEach(function (s) {
-    s.items.forEach(function (n) {
-      var base = LAUNCH + s.dir + '/' + n;
-      i++;
-      out.push({ jpg: base + '.jpg', mp4: base + '.mp4',
-                 d: (i % 4 === 3) ? null : '0:' + String(8 + (i * 7) % 40).padStart(2, '0') });
+  var out = [];
+  PICK_GSEC.forEach(function (g) {
+    g[2].forEach(function (it, k) {
+      out.push({ id: it[0], jpg: 'assets/images/picker/' + it[0] + '.webp', mp4: null,
+                 d: it[1], t: g[1], sec: k === 0 ? g[0] : null });
     });
   });
+  if (out.length > 4) {                                   // 4th thumb reads oddly early: send it last
+    var m = out[3];
+    if (m.sec && out[4] && !out[4].sec) out[4].sec = m.sec;
+    m.sec = null; out.splice(3, 1); out.push(m);
+  }
   return out;
 })();
 
@@ -1067,6 +1082,7 @@ function openLauncherPicker(onAdd) {
   var sh = document.createElement('div'); sh.className = 'lpick'; sh.dataset.f = 'v';
 
   var cells = PICK_POOL.map(function (it, i) {
+    /* the AI Agent picker hides its date headers, so this one carries none either */
     return '<button class="lgi' + (it.d ? ' vid' : '') + '" data-i="' + i + '" type="button">' +
              '<img src="' + it.jpg + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
              '<span class="rz">' + (i % 7 === 3 ? '1920 x 1080' : '1080 x 1920') + '</span>' +

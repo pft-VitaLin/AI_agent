@@ -2387,9 +2387,11 @@ body,#device{touch-action:manipulation}
 #vChat .addc.invite{animation:none;background:none}
 #vChat .pill .addc.invite{background:none}
 #vChat .att0 .addtile{animation:invite 1.4s ease-in-out infinite}
-/* every sheet clears the status bar with 50px of top padding */
-.sheet{padding-top:calc(var(--u)*50)}
-.sheet.pk .pkhd{padding-top:0}
+/* sheets sit flush with their own top edge — no extra band above the header */
+.sheet{padding-top:0}
+/* the picker sits lower on the screen and drops the upgrade banner */
+.sheet.pk{top:calc(var(--u)*80)}
+.sheet.pk .pkup{display:none}
 /* Projects page: the AI Agent tab carries no red dot */
 #vProjects .tabs .rdot,
 #vProjects .tabbar .ag .dot{display:none}
@@ -2911,6 +2913,17 @@ body,#device{touch-action:manipulation}
   }
 })();
 
+/* The 4th picker thumb reads oddly early, so it moves to the end of the gallery. Nothing else
+   changes: every lookup is by id, and the grid is drawn from this array as it stands. */
+(function moveFourthThumb() {
+  if (typeof GALLERY === 'undefined' || GALLERY.length < 5) return;
+  var it = GALLERY[3];
+  if (it.sec && GALLERY[4] && !GALLERY[4].sec) GALLERY[4].sec = it.sec;   // header stays with the group
+  it.sec = null;
+  GALLERY.splice(3, 1);
+  GALLERY.push(it);
+})();
+
 /* Marks the page as running inside the launcher's iframe, so the CSS above can size the
    device to the iframe box instead of the dynamic viewport. */
 if (window.parent !== window && /[?&]embed=1/.test(location.search)) {
@@ -2925,7 +2938,7 @@ if (window.parent !== window && /[?&]embed=1/.test(location.search)) {
   var COVERS = [
     '1511367461989-f85a21fda167',   // silhouette against light
     '1509114397022-ed747cca3f65',   // orange smoke on blue
-    '1487260211189-670c54da558d',   // walker on a snowfield
+    '1664111544499-aa9a6c7de16f',   // walker on a snowfield
     '1500530855697-b586d89ba3ee',   // desert road
     '1520262494112-9fe481d36ec3',   // lone tree
     '1651443039959-582bbea6be6a'    // abstract macro
