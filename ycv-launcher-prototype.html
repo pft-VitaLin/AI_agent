@@ -158,14 +158,16 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
    #chips itself does not scroll. The selected topic pill is PINNED in .chips-pin and the
    pills to its right scroll inside .chips-scroll, so the black pill never moves. */
 .chips {
-  width:100%; padding:8px 0 6px 0; display:flex; align-items:center;
+  width:100%; padding:8px 0 6px 0; display:flex; align-items:center; position:relative;
   margin-bottom:10px;          /* 6 padding + 10 = the 16px input_launcher pb */
 }
 .chips-pin { display:none; flex:0 0 auto; margin:0 2px 0 16px; position:relative; z-index:2; }
 .chips.has-pin .chips-pin { display:flex; }
 .chips-scroll {
   flex:1 1 auto; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
-  padding:5px 0 5px 16px; margin:-5px 0;      /* vertical room so pill shadows are not clipped */
+  /* 16px gutter on BOTH sides: a scroll container's own padding survives to the scroll end,
+     so the last pill still clears the screen edge when the strip is scrolled all the way. */
+  padding:5px 16px; margin:-5px 0;            /* vertical room so pill shadows are not clipped */
 }
 .chips.has-pin .chips-scroll { padding-left:2px; }   /* 2 + 2 = Figma's 4px gap after the pin */
 .chips-scroll::-webkit-scrollbar { display:none; }
@@ -178,7 +180,6 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
 }
 /* the pills live in an inner row so a FLIP slide can move them without touching scrollLeft */
 .chips-row { display:flex; gap:4px; align-items:center; will-change:transform; }
-.chips-row::after { content:""; flex:0 0 16px; }
 .chip {
   /* Figma agent_pill: 25 tall, radius 30, padding 6/10, text 11px with a 13px box,
      row gap 4. Height + align-items reproduces the 6px top/bottom exactly. */
@@ -367,6 +368,7 @@ body[data-ab="a"] .tab-items { position:relative; z-index:1; }
 @keyframes lpickin { from { transform:translateY(100%) } to { transform:translateY(0) } }
 .lpick {
   position:absolute; left:0; right:0; top:12px; bottom:0; z-index:71; overflow:hidden;
+  padding-top:50px;                 /* every sheet clears the status bar */
   display:flex; flex-direction:column; background:#fff; border-radius:14px 14px 0 0;
   animation:lpickin .3s cubic-bezier(.2,.8,.2,1) both;
 }
@@ -449,6 +451,17 @@ body[data-ab="a"] .b-only { display:none !important; }
 /* middle tab in A: a 44px gradient disc standing 10px proud of the bar */
 .tab.fab { overflow:visible; }
 .tab .fab-btn { display:none; }
+/* new AI Agent glyph: a mask, so the tab keeps tinting itself with currentColor */
+.tab.fab .ico svg { display:none; }
+.tab.fab .ico::after {
+  content:""; display:block; width:26px; height:26px; flex:0 0 26px;
+  background-color:currentColor;
+  -webkit-mask-image:url(data:image/png;base64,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);
+          mask-image:url(data:image/png;base64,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);
+  -webkit-mask-repeat:no-repeat;  mask-repeat:no-repeat;
+  -webkit-mask-position:center;   mask-position:center;
+  -webkit-mask-size:contain;      mask-size:contain;
+}
 body[data-ab="a"] .tab.fab .ico,
 body[data-ab="a"] .tab.fab .lbl { display:none; }
 body[data-ab="a"] .tab.fab .fab-btn {
@@ -987,7 +1000,8 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 })();
 
 /* ═══════════════ link to the AI Agent prototype ═══════════════ */
-var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v=20261201d';   // bump v to defeat the iframe cache
+var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v=20261201l'
+              + (/[?&]music=1/.test(location.search) ? '&music=1' : '');   // bump v to defeat the iframe cache
 var agentFrame = null, agentReady = false, agentView = null;
 
 function agentInsets() {            // safe areas in layout px, as this frame resolved them (2.3)
@@ -1168,8 +1182,23 @@ function openLauncherPicker(onAdd) {
      to where it now lives, instead of jumping. One single move — no pre-scroll, or the pill
      would travel twice. */
   var DUR = 320;
+  /* A copy of the pinned pill, left floating where it stood so it can slide out on its own
+     while the topic list slides back in. Removed when its animation ends. */
+  function ghostPin() {
+    var el = pin.firstChild; if (!el || !el.animate) return;
+    var r = el.getBoundingClientRect(), host = chips.getBoundingClientRect();
+    var g = el.cloneNode(true);
+    g.style.cssText = 'position:absolute;left:' + (r.left - host.left) + 'px;top:' + (r.top - host.top) +
+                      'px;margin:0;pointer-events:none;z-index:3';
+    chips.style.position = chips.style.position || 'relative';
+    chips.appendChild(g);
+    g.animate([{ opacity:1, transform:'translateX(0)' }, { opacity:0, transform:'translateX(-12px)' }],
+              { duration:DUR, easing:EASE }).onfinish = function () { g.remove(); };
+  }
+
   function rebuild(anchorEl, build, findTarget) {
     var from = anchorEl ? anchorEl.getBoundingClientRect().left : null;
+    if (anchorEl && anchorEl.parentNode === pin) ghostPin();      // closing: let the pill leave
     row.innerHTML = ''; pin.innerHTML = ''; scroller.scrollLeft = 0;
     build();
     var target = findTarget();
@@ -1285,6 +1314,9 @@ function openLauncherPicker(onAdd) {
 
   render();
   syncSend();
+
+  /* ?music=1 — jump straight into the agent so the music card can be checked. Debug only. */
+  if (/[?&]music=1/.test(location.search)) setTimeout(function () { openAgent('agent'); }, 100);
 })();
 
 /* ═══════════════ 2.3 mobile scale + safe-area ═══════════════ */
