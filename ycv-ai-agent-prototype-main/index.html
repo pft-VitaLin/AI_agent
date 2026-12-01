@@ -2341,6 +2341,9 @@ body,#device{touch-action:manipulation}
 
 /* empty Projects / AI Agent history: the sad-folder illustration, the two lines of copy
    and a blue Start pill. Same markup, same Start handler. */
+/* the empty block sits between header and tab bar, centred top-to-bottom */
+#vProjects .emptyw{top:calc(var(--st) + var(--u)*68);bottom:calc(var(--sb) + var(--u)*76);
+  padding:0 calc(var(--u)*15);display:flex;align-items:center;justify-content:center}
 #vProjects .emptyc{padding:0 calc(var(--u)*16)}
 #vProjects .eicon{display:block;width:calc(var(--u)*150);height:calc(var(--u)*100);overflow:hidden}
 #vProjects .eicon svg{width:100%!important;height:100%!important;display:block}
@@ -2350,8 +2353,13 @@ body,#device{touch-action:manipulation}
 #vProjects .emptyc p{margin:calc(var(--u)*6) 0 0;max-width:calc(var(--u)*210);
   font-size:calc(var(--u)*13);line-height:1.35;letter-spacing:.2px;color:#676779}
 #vProjects .startb{margin-top:calc(var(--u)*20);width:calc(var(--u)*210);height:calc(var(--u)*40);
-  border-radius:calc(var(--u)*25);background:linear-gradient(180deg,#74FBFF 29%,#28B1DE 67%);
+  border-radius:calc(var(--u)*25);background:linear-gradient(183deg,#74FBFF -29.03%,#28B1DE 66.64%);
   font-size:calc(var(--u)*15);font-weight:700;letter-spacing:.2px;color:#fff;box-shadow:none}
+/* Projects page: the AI Agent tab carries no red dot */
+#vProjects .tabs .rdot,
+#vProjects .tabbar .ag .dot{display:none}
+/* version A only: the ＋ Project pill sits 16px higher, clear of the raised bar */
+#vProjects:has(.tabbar.fg.ab-a) .pfab{bottom:calc(var(--tabh) + var(--u)*24)}
 /* version A's bar (nav_projects): the white strip starts 10px lower so the ＋ stands proud,
    and the shadow is lighter than variant B's */
 .tabbar.fg.ab-a{background:transparent;filter:none;bottom:0;height:calc(var(--u)*76);
