@@ -114,8 +114,8 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
 .input-type { padding:0 12px 8px; min-height:22px; }
 .prompt {
   width:100%; border:0; outline:0; resize:none; background:transparent; display:block;
-  font:400 12px/1.5 inherit; letter-spacing:.2px; color:var(--text);   /* Figma: SF Pro Regular 12 / +.2 */
-  height:36px; max-height:72px; overflow:hidden;
+  font:400 14px/1.5 inherit; letter-spacing:.2px; color:var(--text);
+  height:42px; max-height:84px; overflow:hidden;
 }
 .prompt::placeholder { color:var(--text); opacity:.5; }
 
@@ -990,7 +990,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 })();
 
 /* ═══════════════ link to the AI Agent prototype ═══════════════ */
-var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v=20261201s'
+var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v=20261201u'
               + (/[?&]music=1/.test(location.search) ? '&music=1' : '');   // bump v to defeat the iframe cache
 var agentFrame = null, agentReady = false, agentView = null;
 
