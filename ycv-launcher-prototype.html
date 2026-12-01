@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -990,8 +993,14 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 })();
 
 /* ═══════════════ link to the AI Agent prototype ═══════════════ */
-var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v=20261201u'
-              + (/[?&]music=1/.test(location.search) ? '&music=1' : '');   // bump v to defeat the iframe cache
+/* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
+   the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
+   ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
+var AGENT_BUILD = '20261201u';
+var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
+              + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
+                 || (/[?&]fresh=1/.test(location.search) ? Date.now() : AGENT_BUILD))
+              + (/[?&]music=1/.test(location.search) ? '&music=1' : '');
 var agentFrame = null, agentReady = false, agentView = null;
 
 function agentInsets() {            // safe areas in layout px, as this frame resolved them (2.3)
@@ -1421,6 +1430,43 @@ function openLauncherPicker(onAdd) {
   window.addEventListener('load', apply);
   window.addEventListener('pageshow', apply);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', apply);
+})();
+
+/* ═══════════════ update check ═══════════════
+   Asks the server for this file's ETag (never the cache). When it differs from the one the
+   running page was served with, a pill appears; tapping it reloads everything, iframe and all.
+   No version to bump by hand — publishing a new file is enough. */
+(function updateCheck() {
+  if (location.protocol === 'file:' || !window.fetch) return;
+  var url = location.pathname, seen = null, pill = null;
+
+  function tagOf(r) { return r.headers.get('etag') || r.headers.get('last-modified'); }
+
+  function show() {
+    if (pill) return;
+    pill = document.createElement('button');
+    pill.type = 'button';
+    pill.textContent = '新版本 · 點一下更新';
+    pill.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:999;' +
+      'border:0;border-radius:18px;padding:9px 16px;background:#212127;color:#fff;' +
+      'font:600 13px/1 -apple-system,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer';
+    pill.addEventListener('click', function () {
+      location.replace(location.pathname + '?fresh=1');
+    });
+    document.body.appendChild(pill);
+  }
+
+  function check() {
+    fetch(url, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      var t = tagOf(r); if (!t) return;
+      if (seen === null) { seen = t; return; }
+      if (t !== seen) show();
+    }).catch(function () {});
+  }
+
+  check();
+  setInterval(check, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
 })();
 </script>
 </body>
