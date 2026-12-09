@@ -2816,6 +2816,25 @@ body,#device{touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){#vChat .att .addtile,#vChat .att0 .addtile{animation:none}}
 /* with only the tile in the row there is nothing to scroll, so let the halo show past the row */
 #vChat .att:not(:has(.at)),#vChat .att0:not(:has(.at)){overflow:visible}
+
+/* vQUIET — the two secondary lines in a plan update ("You'll pick the voice after confirming." and
+   "Everything else stays the same.") were 14px against 12px body text. Same size as the body now;
+   only the grey marks them as secondary. */
+#vChat .vl,#vChat .quiet{font-size:inherit !important;line-height:inherit !important;color:#676779 !important}
+
+/* vCOMP3 — empty composer (Figma 1965:127478, box 288 x 93): the prompt line sits at the top and
+   ＋ / mic / send sit on the bottom row, the same arrangement the filled (c-tall) states use.
+   It was one row at the top with 40px of empty box under it. */
+#vChat .bigc:not(.c-tall) .brow1{flex:1 1 auto;flex-wrap:wrap;align-items:center;align-content:space-between;
+  column-gap:calc(var(--f)*6);row-gap:calc(var(--f)*4)}
+#vChat .bigc:not(.c-tall) textarea{order:-1;flex:1 0 100%;padding:calc(var(--f)*4) 0}
+#vChat .bigc:not(.c-tall) .brow1:not(.multi) textarea{height:calc(var(--f)*22)!important}
+#vChat .bigc:not(.c-tall) textarea::placeholder{color:#212127}
+#vChat .bigc:not(.c-tall) .addc{margin-right:auto;width:calc(var(--f)*23);height:calc(var(--f)*23)}
+
+/* vCOMP3b — "Tell me your idea…" is a placeholder: #212127 at 50%, in every composer state */
+#vChat .bigc textarea::placeholder,#vChat .bigc.c-tall textarea::placeholder,
+#vChat .bigc:not(.c-tall) textarea::placeholder{color:rgba(33,33,39,.5);opacity:1}
 </style>
 <script>
 /* Added when this prototype was linked to ../ycv-launcher-prototype.html.
@@ -3634,6 +3653,9 @@ if (window.parent !== window && /[?&]embed=1/.test(location.search)) {
   }
   function paintOne(t) {
     var el = node(t); if (!el) return;
+    /* The chat reply bar never shows the token: by the time it is on screen the command has
+       already been sent and reads in the user's bubble above (Vita, 2026-12-09). */
+    var cur = t.ta.id === 'cin' ? null : curSlash();
     var want = cur ? slugOf(cur) : '';
     if (el.textContent !== want) el.textContent = want;
     if (el.hidden !== !cur) el.hidden = !cur;
@@ -3645,6 +3667,7 @@ if (window.parent !== window && /[?&]embed=1/.test(location.search)) {
     if (ta.getAttribute('placeholder') !== ph) ta.setAttribute('placeholder', ph);
     placeOne(t, el);
   }
+  function curSlash() { return cur; }
   function paint() { targets().forEach(paintOne); }
 
   /* Lay the token over the first line of the field and indent that line past it, so the
@@ -3653,7 +3676,7 @@ if (window.parent !== window && /[?&]embed=1/.test(location.search)) {
   function placeOne(t, el) {
     var ta = t.ta;
     el = el || node(t); if (!el) return;
-    if (!cur) { ta.style.textIndent = ''; return; }
+    if (!cur || ta.id === 'cin') { ta.style.textIndent = ''; return; }
     var cs = getComputedStyle(ta);
     el.style.fontSize = cs.fontSize;              // follow whichever composer it sits in
     el.style.left = ta.offsetLeft + 'px';
@@ -3942,6 +3965,148 @@ document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('#vChat .tabbar [data-tab="projects"]');
   if (b && typeof switchTab === 'function') switchTab('projects');
 });
+/* vTRACKS — the music previews were all the same sound: sine chords, one every 2 s, so the
+   three tracks in a card could not be told apart. Each track now has its own instrument,
+   rhythm and register, still synthesised (there are no audio files in the prototype).
+   Voice previews do not pass through here: they have no entry in STYLE and use the original. */
+(function distinctPreviews() {
+  if (typeof playTrack !== 'function' || typeof stopTrack !== 'function') return;
+  /* n = steps per chord (a chord lasts 2 s) · pat = how the chord is played · hits = steps that sound */
+  var STYLE = {
+    'Lo-fi Morning':   { n:8, pat:'stab',  hits:[0,3,6],     wave:'triangle', len:1.7, oct:1, lp:1100, bass:[0,5],             kick:[0,5],     hat:[2,6],     hv:.05, vol:.11 },
+    'Soft Acoustic':   { n:8, pat:'arp',                     wave:'triangle', len:2.4, oct:2, lp:3400, bass:[0],                                               vol:.10 },
+    'Quiet Morning':   { n:4, pat:'arp',                     wave:'sine',     len:3.6, oct:2, harm:1,                                                          vol:.12 },
+    'Sunny Pop':       { n:8, pat:'stab',  hits:[0,2,3,5,6], wave:'square',   len:.7,  oct:1, lp:2400, bass:[0,3,6],           kick:[0,4],     hat:[1,3,5,7], hv:.09, vol:.06 },
+    'Bright Beat':     { n:8, pat:'stab',  hits:[2,6],       wave:'sawtooth', len:.9,  oct:1, lp:2000, bass:[0,1,2,3,4,5,6,7], kick:[0,2,4,6], hat:[1,3,5,7], hv:.10, vol:.055 },
+    'Golden Hour Run': { n:8, pat:'arp',                     wave:'sawtooth', len:.9,  oct:1, lp:1700, bass:[0,4],             kick:[0,4],     hat:[2,6],     hv:.07, vol:.06 },
+    'Easy Groove':     { n:8, pat:'stab',  hits:[2,6],       wave:'triangle', len:1.2, oct:1, lp:1800, bass:[0,3,4,7],                         hat:[0,2,4,6], hv:.04, vol:.10 },
+    'Gentle Keys':     { n:6, pat:'arp',                     wave:'sine',     len:2.6, oct:2, harm:1,                                                          vol:.11 },
+    'Open Road':       { n:4, pat:'strum',                   wave:'triangle', len:1.8, oct:2, lp:3000, bass:[0],                               hat:[1,3],     hv:.05, vol:.10 }
+  };
+  var _play = playTrack;
+  playTrack = function (row, chords) {
+    var nm = ((row.querySelector('.a') || {}).textContent || '').trim(), st = STYLE[nm];
+    if (!st || !chords || !chords.length) return _play.apply(this, arguments);
+    var same = NOW && NOW.row === row; stopTrack(); if (same) return;
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) {}
+    var dur = 8, nodes = [], g = null;
+    if (AC) {
+      var t0 = AC.currentTime + 0.03;
+      g = AC.createGain(); g.gain.value = 0; g.connect(AC.destination);
+      g.gain.setTargetAtTime(st.vol, t0, 0.04); g.gain.setTargetAtTime(0, t0 + dur - 0.4, 0.15);
+      var out = g;
+      if (st.lp) { var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = st.lp; lp.connect(g); out = lp; }
+      var keep = function (n) { nodes.push({ stop: function (t) { try { n.stop(t); } catch (e) {} } }); };
+      var note = function (f, at, len, wave, peak, dest) {
+        var o = AC.createOscillator(), og = AC.createGain();
+        o.type = wave; o.frequency.value = f;
+        og.gain.setValueAtTime(0.0001, at); og.gain.linearRampToValueAtTime(peak, at + 0.012);
+        og.gain.exponentialRampToValueAtTime(0.0008, at + len);
+        o.connect(og); og.connect(dest || out); o.start(at); o.stop(at + len + 0.05); keep(o);
+      };
+      var kick = function (at) {
+        var o = AC.createOscillator(), og = AC.createGain();
+        o.frequency.setValueAtTime(140, at); o.frequency.exponentialRampToValueAtTime(45, at + 0.12);
+        og.gain.setValueAtTime(1.6, at); og.gain.exponentialRampToValueAtTime(0.001, at + 0.22);
+        o.connect(og); og.connect(g); o.start(at); o.stop(at + 0.25); keep(o);
+      };
+      var nb = null;
+      var hat = function (at, v) {
+        if (!nb) { nb = AC.createBuffer(1, Math.floor(AC.sampleRate * 0.05), AC.sampleRate);
+          var d = nb.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+        var s = AC.createBufferSource(), hp = AC.createBiquadFilter(), hg = AC.createGain();
+        s.buffer = nb; hp.type = 'highpass'; hp.frequency.value = 7000;
+        hg.gain.setValueAtTime(v / st.vol, at); hg.gain.exponentialRampToValueAtTime(0.001, at + 0.05);
+        s.connect(hp); hp.connect(hg); hg.connect(g); s.start(at); s.stop(at + 0.06); keep(s);
+      };
+      var chordLen = dur / chords.length, step = chordLen / st.n;
+      chords.forEach(function (ch, ci) {
+        var base = t0 + ci * chordLen, ns = ch.map(function (f) { return f * st.oct; });
+        var seq = ns.concat(ns.slice(1, -1).reverse());                    // up then back down
+        for (var s = 0; s < st.n; s++) {
+          var at = base + s * step;
+          if (st.pat === 'stab' && st.hits.indexOf(s) >= 0) ns.forEach(function (f) { note(f, at, step * st.len, st.wave, 0.42); });
+          if (st.pat === 'arp') { var f = seq[s % seq.length]; note(f, at, step * st.len, st.wave, 0.7); if (st.harm) note(f * 2, at, step * st.len * 0.6, 'sine', 0.18); }
+          if (st.pat === 'strum') ns.forEach(function (f, k) { note(f, at + k * 0.035, step * st.len, st.wave, 0.45); });
+          if (st.bass && st.bass.indexOf(s) >= 0) note(ch[0] / 2, at, step * (st.bass.length > 4 ? 0.8 : 1.8), st.bass.length > 4 ? 'sawtooth' : 'sine', 0.75);
+          if (st.kick && st.kick.indexOf(s) >= 0) kick(at);
+          if (st.hat && st.hat.indexOf(s) >= 0) hat(at, st.hv);
+        }
+      });
+    }
+    row.classList.add('on'); row.querySelector('.pb').innerHTML = ICON.tpause;
+    var bar = row.querySelector('.bar i'); bar.style.cssText = 'width:0;transition:none';
+    requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.cssText = 'width:100%;transition:width ' + dur + 's linear'; }); });
+    NOW = { row: row, g: g, oscs: nodes, to: setTimeout(stopTrack, dur * 1000) };
+  };
+})();
+/* vVOICE — narration-voice previews speak. They used to play the same synthesised chords as
+   the music card, so "Lily" sounded like a tune. With no voice files in the prototype, the
+   browser's own speech synthesis reads one sample line, in the card's language; the four
+   voices differ by system voice (female / male where the device has both), pitch and rate.
+   Devices without speech synthesis fall back to the old tones. */
+(function spokenVoicePreviews() {
+  if (typeof playTrack !== 'function' || typeof stopTrack !== 'function') return;
+  var SS = window.speechSynthesis;
+  if (!SS || typeof SpeechSynthesisUtterance !== 'function') return;
+  var LANG = { 'English':'en-US', 'Spanish':'es-ES', 'Traditional Chinese':'zh-TW', 'Simplified Chinese':'zh-CN', 'Japanese':'ja-JP',
+               'Korean':'ko-KR', 'German':'de-DE', 'French':'fr-FR', 'Italian':'it-IT', 'Portuguese':'pt-BR' };
+  var LINE = { en:'Hi, I’m {n}. This is how I’ll sound in your video.', es:'Hola, soy {n}. Así sonará mi voz en tu video.',
+               'zh-TW':'嗨，我是{n}。這是我在影片中的聲音。', 'zh-CN':'嗨，我是{n}。这是我在视频中的声音。',
+               ja:'こんにちは、{n}です。動画ではこの声でお話しします。', ko:'안녕하세요, {n}입니다. 영상에서는 이런 목소리로 들립니다.',
+               de:'Hallo, ich bin {n}. So klinge ich in deinem Video.', fr:'Bonjour, je suis {n}. Voici ma voix dans votre vidéo.',
+               it:'Ciao, sono {n}. Ecco come suonerò nel tuo video.', pt:'Olá, eu sou {n}. É assim que vou soar no seu vídeo.' };
+  var FEMALE = /samantha|karen|moira|tessa|victoria|allison|ava|susan|zoe|fiona|female|mei-?jia|ting-?ting|sin-?ji|monica|paulina|kyoko|yuna|anna|amelie|amélie|alice|luciana|joana|zira|hazel|aria|jenny|xiaoxiao|hanhan|nanami|sunhi|flo\b|sandy|shelley|\u7f8e\u4f73|\u5a77\u5a77/i;
+  var MALE   = /daniel|alex|tom\b|aaron|rishi|oliver|diego|jorge|juan|otoya|thomas|luca|male|david|mark|guy|yunxi|yunjhe|keita|injoon|reed|eddy/i;   // novelty voices (Fred, Grandpa, Rocko) left out
+  var TRAIT = { cheerful:[0.15, 1.08], warm:[-0.05, 0.94], neutral:[0, 1], serious:[-0.12, 0.9], calm:[-0.08, 0.9] };
+  SS.getVoices(); if (SS.addEventListener) SS.addEventListener('voiceschanged', function () { SS.getVoices(); });
+  function pick(lang, male, nth) {
+    var all = SS.getVoices() || [], pre = lang.split('-')[0];
+    var inLang = all.filter(function (v) { return v.lang === lang; });
+    if (!inLang.length) inLang = all.filter(function (v) { return v.lang && v.lang.split(/[-_]/)[0] === pre; });
+    var g = inLang.filter(function (v) { return (male ? MALE : FEMALE).test(v.name) && !(male ? FEMALE : MALE).test(v.name); });
+    return g.length ? g[nth % g.length] : (inLang[0] || null);
+  }
+  var speaking = null;
+  var _stop = stopTrack;
+  stopTrack = function () {
+    if (speaking) { var u = speaking; speaking = null; u.onend = u.onerror = null; try { SS.cancel(); } catch (e) {} }
+    return _stop.apply(this, arguments);
+  };
+  var _play = playTrack;
+  playTrack = function (row) {
+    var isVoice = row && row.querySelector && row.querySelector('img.vav') && !row.querySelector('img.vav.mic');
+    if (!isVoice) return _play.apply(this, arguments);
+    var same = NOW && NOW.row === row; stopTrack(); if (same) return;
+    var name = ((row.querySelector('.a') || {}).textContent || '').trim();
+    var sub = ((row.querySelector('.b') || {}).textContent || '').toLowerCase();
+    var male = /^male/.test(sub), trait = TRAIT[(sub.split('·')[1] || '').trim()] || TRAIT.neutral;
+    var lname = (typeof voLang === 'function' ? voLang() : 'English'), lang = LANG[lname] || 'en-US';
+    var rows = Array.prototype.slice.call(row.parentNode.querySelectorAll('.mrow'));
+    var sameGenderBefore = rows.slice(0, rows.indexOf(row)).filter(function (r) { return /^male/i.test(((r.querySelector('.b') || {}).textContent || '')) === male; }).length;
+    var u = new SpeechSynthesisUtterance((LINE[lang] || LINE[lang.split('-')[0]] || LINE.en).replace('{n}', name));
+    u.lang = lang; var v = pick(lang, male, sameGenderBefore); if (v) u.voice = v;
+    u.pitch = Math.max(0.1, Math.min(2, (male ? 0.8 : 1.2) + trait[0])); u.rate = trait[1]; u.volume = 1;
+    var dur = 5;
+    row.classList.add('on'); row.querySelector('.pb').innerHTML = ICON.tpause;
+    var bar = row.querySelector('.bar i'); if (bar) { bar.style.cssText = 'width:0;transition:none';
+      requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.cssText = 'width:100%;transition:width ' + dur + 's linear'; }); }); }
+    var done = function () { if (speaking === u) { speaking = null; if (NOW && NOW.row === row) stopTrack(); } };
+    u.onend = done; u.onerror = done;
+    NOW = { row: row, g: { gain: { cancelScheduledValues: function () {}, setTargetAtTime: function () {} } }, oscs: [], to: setTimeout(function () { if (NOW && NOW.row === row) stopTrack(); }, 12000) };
+    speaking = u;
+    try { SS.cancel(); SS.speak(u); } catch (e) { done(); }
+  };
+  window.__voicePreviewInfo = function (row) {            // for checking which voice a row would use
+    var sub = ((row.querySelector('.b') || {}).textContent || '').toLowerCase(), male = /^male/.test(sub);
+    var lang = LANG[typeof voLang === 'function' ? voLang() : 'English'] || 'en-US'; var v = pick(lang, male, 0);
+    return { lang: lang, male: male, voice: v && v.name, voices: (SS.getVoices() || []).length };
+  };
+})();
+
+/* vQUIET — tag the "Everything else stays the same." line so CSS can size it (it is set inline at 14px). */
+(function quietLine(){ if (typeof line !== 'function') return; var _l = line;
+  line = function (c, t) { var e = _l.apply(this, arguments); if (e && t === 'Everything else stays the same.') e.classList.add('quiet'); return e; }; })();
 </script>
 </body>
 </html>

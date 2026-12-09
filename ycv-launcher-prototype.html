@@ -265,6 +265,18 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
   z-index:1; opacity:0; transition:opacity .3s;
 }
 .tile-mv .thumb video.live { opacity:1; }
+/* AI MV thumb: a loading ring until the clip plays; after that a still of the clip sits under
+   the video, so a clip the browser pauses or drops (the agent layer opening over it) never
+   falls back to the feature icon. */
+.tile-mv .thumb.mv .pst { object-fit:cover; padding:0; opacity:0; }
+.tile-mv .thumb.mv.seen .pst { opacity:1; }
+.tile-mv .thumb.mv .ring {
+  position:absolute; left:50%; top:50%; width:16px; height:16px; margin:-8px 0 0 -8px; z-index:0;
+  border-radius:50%; border:2px solid rgba(2,154,203,.22); border-top-color:#49C6EF;
+  animation:mvspin .8s linear infinite;
+}
+.tile-mv .thumb.mv.seen .ring { display:none; }
+@keyframes mvspin { to { transform:rotate(360deg) } }
 .tile-mv .lbl { position:relative; z-index:2; font-size:12px; font-weight:600; line-height:14px; color:var(--text); }
 .hot-badge { position:absolute; top:0; right:0; width:14px; height:14px; z-index:3; }
 .hot-badge svg { display:block; width:14px; height:14px; }
@@ -977,16 +989,26 @@ function assetURL(dir, stem, ext) {
   pump();
 })();
 
-/* AI MV tile — ai_mv.mp4 plays over icon_ai_mv.png; the icon is what shows when the clip
-   cannot play (Low Power Mode, no inline playback, headless). Set MV_CLIP = null for icon only. */
+/* AI MV tile — ai_mv.mp4 plays over ai_mv.jpg (a still of the clip); the still is what shows when
+   the clip cannot play (Low Power Mode, no inline playback, headless). Set MV_CLIP = null for the still only. */
 var MV_CLIP = LAUNCH + 'ai_mv.mp4';
 (function buildAiMv() {
   var slot = document.getElementById('mv-thumb');
-  var im = document.createElement('img');
-  im.className = 'pst'; im.src = LAUNCH + 'icon_ai_mv.png'; im.alt = ''; im.decoding = 'async';
+  slot.classList.add('mv');
+  var ring = document.createElement('span'); ring.className = 'ring'; slot.appendChild(ring);
+  var im = document.createElement('img');                    // a still of the clip, not the icon
+  im.className = 'pst'; im.src = LAUNCH + 'ai_mv.jpg'; im.alt = ''; im.decoding = 'async';
   im.onerror = function () { this.onerror = null; this.style.visibility = 'hidden'; };
   slot.appendChild(im);
-  if (MV_CLIP) { slot.appendChild(makeVideo(MV_CLIP)); pump(); }
+  var seen = function () { slot.classList.add('seen'); };
+  if (MV_CLIP) {
+    var v = makeVideo(MV_CLIP);
+    v.addEventListener('playing', seen);
+    v.addEventListener('error', seen);                       // cannot play: the still, no endless ring
+    v.addEventListener('webkitbeginfullscreen', seen);
+    slot.appendChild(v); pump();
+    setTimeout(seen, 8000);                                  // blocked autoplay (Low Power Mode)
+  } else seen();
 })();
 
 /* version A's second wide tile plays the Auto-Edit intro clip, the same way AI MV does */
@@ -1040,7 +1062,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 /* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
    the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
    ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
-var AGENT_BUILD = '20261209a';
+var AGENT_BUILD = '20261209b';
 var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
               + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
                  /* opened from disk the browser keeps its own copy of the iframe, and a
