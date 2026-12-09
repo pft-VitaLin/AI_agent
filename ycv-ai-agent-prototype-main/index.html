@@ -2804,6 +2804,18 @@ body,#device{touch-action:manipulation}
 /* scrolled to the end, the last row stops 16 above the floating button:
    20 (button above the bar) + 40 (button) + 16 = 76 of bottom padding */
 #vProjects .pjlist,#vProjects .plist{padding-bottom:calc(var(--u)*76)}
+/* collapsed card: the chevron points up, as in Figma 1940:29475 (tap to open upward) */
+#vChat .choose.folded .cv svg{transform:none}
+/* vHINT — while no media is attached, a faint halo in main-blue (#49C6EF) breathes around the
+   Add media tile, stronger close in and fading outward. The tile's own fill and dashed edge
+   do not change, and there is no extra text. Replaces the older, stronger "invite" glow. */
+#vChat .att .addtile,#vChat .att0 .addtile{animation:tilehalo 1.8s ease-in-out infinite}
+@keyframes tilehalo{
+  0%,100%{box-shadow:0 0 0 0 rgba(73,198,239,0),0 0 0 0 rgba(73,198,239,0)}
+  50%{box-shadow:0 0 calc(var(--f)*6) calc(var(--f)*1) rgba(73,198,239,.45),0 0 calc(var(--f)*12) calc(var(--f)*3) rgba(73,198,239,.18)}}
+@media (prefers-reduced-motion:reduce){#vChat .att .addtile,#vChat .att0 .addtile{animation:none}}
+/* with only the tile in the row there is nothing to scroll, so let the halo show past the row */
+#vChat .att:not(:has(.at)),#vChat .att0:not(:has(.at)){overflow:visible}
 </style>
 <script>
 /* Added when this prototype was linked to ../ycv-launcher-prototype.html.
