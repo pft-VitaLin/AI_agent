@@ -206,6 +206,13 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
   -webkit-mask-image:linear-gradient(90deg, rgba(0,0,0,0) 0, rgba(0,0,0,.35) 12px, #000 34px, #000 calc(100% - 34px), rgba(0,0,0,.35) calc(100% - 12px), rgba(0,0,0,0) 100%);
           mask-image:linear-gradient(90deg, rgba(0,0,0,0) 0, rgba(0,0,0,.35) 12px, #000 34px, #000 calc(100% - 34px), rgba(0,0,0,.35) calc(100% - 12px), rgba(0,0,0,0) 100%);
 }
+/* nothing picked yet: the strip still runs off the right edge, so it fades out there too
+   (right only — on the left the first pill starts at the 16px gutter) */
+.chips:not(.has-pin) .chips-scroll { transition:-webkit-mask-image .18s linear, mask-image .18s linear; }
+.chips:not(.has-pin) .chips-scroll.fade-r {
+  -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 34px), rgba(0,0,0,.35) calc(100% - 12px), rgba(0,0,0,0) 100%);
+          mask-image:linear-gradient(90deg, #000 calc(100% - 34px), rgba(0,0,0,.35) calc(100% - 12px), rgba(0,0,0,0) 100%);
+}
 /* the pills live in an inner row so a FLIP slide can move them without touching scrollLeft */
 .chips-row { display:flex; gap:4px; align-items:center; will-change:transform;
              /* max-content so the row's own box wraps the pills — otherwise it is stretched to
@@ -1062,7 +1069,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 /* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
    the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
    ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
-var AGENT_BUILD = '20261209c';
+var AGENT_BUILD = '20261209d';
 var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
               + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
                  /* opened from disk the browser keeps its own copy of the iframe, and a
