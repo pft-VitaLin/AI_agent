@@ -1069,7 +1069,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 /* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
    the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
    ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
-var AGENT_BUILD = '20261209d';
+var AGENT_BUILD = '20261209e';
 var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
               + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
                  /* opened from disk the browser keeps its own copy of the iframe, and a
@@ -1316,33 +1316,60 @@ function openLauncherPicker(onAdd) {
      has already started and the pill appears to drop. */
   function resetPromptHeight() { prompt.style.height = '20px'; }
 
+  /* Topic open / close (Vita, 2026-12-09). The main pill reads as ONE element: it travels
+     between its slot in the list and the pinned slot, changing colour on the way — no copy
+     fading out beside it.
+       open  : the pill moves left (MOVE); the sub-chips wait for it to land, then slide in.
+       close : the sub-chips fade out at once (SUB_OUT); then the topic list is put back where
+               it was and the pill travels home while the others fade in around it. */
+  var MOVE = 200, SUB_IN = 240, SUB_OUT = 140, chipBusy = false, openScroll = 0;
+
   function rebuild(anchorEl, build, findTarget) {
+    if (chipBusy) return;
+    var closing = !!(anchorEl && anchorEl.parentNode === pin);
+    if (closing && row.animate && row.children.length) {
+      chipBusy = true;
+      var out = row.animate([{ opacity:1 }, { opacity:0 }], { duration:SUB_OUT, easing:'linear', fill:'forwards' });
+      var go = function () {
+        if (!chipBusy) return; chipBusy = false;
+        try { out.cancel(); } catch (e) {}
+        swapChips(anchorEl, build, findTarget, true);
+      };
+      out.onfinish = go; setTimeout(go, SUB_OUT + 120);      // the timer covers a throttled tab
+      return;
+    }
+    swapChips(anchorEl, build, findTarget, closing);
+  }
+
+  function swapChips(anchorEl, build, findTarget, closing) {
     resetPromptHeight();
     var from = anchorEl ? anchorEl.getBoundingClientRect().left : null;
-    if (anchorEl && anchorEl.parentNode === pin) ghostPin();      // closing: let the pill leave
+    var a = anchorEl ? getComputedStyle(anchorEl) : null;
+    var was = a ? { bg:a.backgroundColor, fg:a.color } : null;
+    if (!closing) openScroll = scroller.scrollLeft;          // where the list stood when it was left
     row.innerHTML = ''; pin.innerHTML = ''; scroller.scrollLeft = 0;
     build();
+    if (closing) { scroller.scrollLeft = openScroll; syncChipFades(); }   // every pill back in its place
     var target = findTarget();
     if (!target || !target.animate) return;
     var d = (from == null) ? 0 : from - target.getBoundingClientRect().left;
-    if (target.parentNode === pin) {
-      /* opening a topic: the tapped pill glides into the pinned slot, its sub-chips
-         fade up behind it once it is nearly there */
-      if (Math.abs(d) >= 1) {
-        target.animate([{ transform:'translateX(' + d + 'px)' }, { transform:'translateX(0)' }],
-                       { duration:DUR, easing:EASE });
-      }
-      row.animate([
-        { opacity:0, transform:'translateX(20px)' },
-        { opacity:0, transform:'translateX(20px)', offset:.2 },
-        { opacity:1, transform:'translateX(0)' }
-      ], { duration:DUR, easing:EASE });
+    var b = getComputedStyle(target);
+    var k0 = { transform:'translateX(' + d + 'px)' }, k1 = { transform:'translateX(0)' };
+    if (was) { k0.backgroundColor = was.bg; k0.color = was.fg; k1.backgroundColor = b.backgroundColor; k1.color = b.color; }
+    target.style.position = 'relative'; target.style.zIndex = '3';       // rides over its neighbours
+    target.animate([k0, k1], { duration:MOVE, easing:EASE }).onfinish = function () {
+      target.style.position = ''; target.style.zIndex = '';
+    };
+    if (!closing) {
+      var x = target.querySelector('.x');
+      if (x && x.animate) x.animate([{ opacity:0 }, { opacity:.9 }], { duration:MOVE, easing:'linear' });
+      /* the sub-chips hold back until the pill has landed, then slide in from the right */
+      row.animate([{ opacity:0, transform:'translateX(20px)' }, { opacity:1, transform:'translateX(0)' }],
+                  { duration:SUB_IN, delay:MOVE, easing:EASE, fill:'backwards' });
     } else {
-      /* closing a topic: the full topic list slides back in from where the pill sat,
-         so nothing swaps in place */
-      var dx = Math.abs(d) >= 1 ? d : 14;
-      row.animate([{ opacity:0, transform:'translateX(' + dx + 'px)' }, { opacity:1, transform:'translateX(0)' }],
-                  { duration:DUR, easing:EASE });
+      Array.prototype.forEach.call(row.children, function (c) {
+        if (c !== target && c.animate) c.animate([{ opacity:0 }, { opacity:1 }], { duration:MOVE, easing:'linear' });
+      });
     }
   }
 
