@@ -2829,7 +2829,7 @@ body,#device{touch-action:manipulation}
 #vChat .bigc:not(.c-tall) textarea::placeholder{color:rgba(33,33,39,.5);opacity:1}
 
 /* vBUBBLE — a picked skill reads as its /command in the user's bubble, the way it did in the composer */
-#vChat .me .sl,#vSample .me .sl{color:#28B1DE;font-weight:600}   /* ycv/dark-blue, same as the composer token; what the user typed after it stays main-text (Vita) */
+#vChat .me .sl,#vSample .me .sl{color:#28B1DE;font-weight:600;font-size:inherit;line-height:inherit;letter-spacing:inherit}   /* ycv/dark-blue, same as the composer token; what the user typed after it stays main-text (Vita) */
 
 /* vMETA — the agent's status strings ("Thought 1s", "Worked through 3 steps", "Finished 1 step · 12s")
    were 12px, the same as the reply under them. 11px now, the size "Handed to Video Agent" uses. */
@@ -2878,6 +2878,17 @@ body,#device{touch-action:manipulation}
 
 /* vPLNT — plan title ("Calm morning diary plan") 14 -> 13.5 (Vita) */
 #vChat .plnt{font-size:calc(var(--f)*13.5)}
+
+/* vSTEPD — the opened step's detail lines ("0:04  Coffee by the window", "+ 4 more shots") were
+   14px with a 13px time chip, larger than the 12px step rows above them. 11px now (Vita). */
+#vChat .sd{gap:calc(var(--f)*4)}
+#vChat .sdl{font-size:calc(var(--f)*11);line-height:calc(var(--f)*14);gap:calc(var(--f)*6);align-items:center}
+#vChat .ts{font-size:calc(var(--f)*11);line-height:calc(var(--f)*14);padding:calc(var(--f)*1) calc(var(--f)*6);
+  border-radius:calc(var(--f)*6)}
+
+/* vSTEPR — step rows ("Picked the best moments  3 clips → 7 shots") 12 -> 11, the same size as
+   the "Finished 5 steps" line above them and the detail lines inside (Vita) */
+#vChat .steps .st{font-size:calc(var(--f)*11);line-height:calc(var(--f)*14)}
 </style>
 <script>
 /* Added when this prototype was linked to ../ycv-launcher-prototype.html.
