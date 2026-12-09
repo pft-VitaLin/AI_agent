@@ -2835,6 +2835,9 @@ body,#device{touch-action:manipulation}
 /* vCOMP3b — "Tell me your idea…" is a placeholder: #212127 at 50%, in every composer state */
 #vChat .bigc textarea::placeholder,#vChat .bigc.c-tall textarea::placeholder,
 #vChat .bigc:not(.c-tall) textarea::placeholder{color:rgba(33,33,39,.5);opacity:1}
+
+/* vBUBBLE — a picked skill reads as its /command in the user's bubble, the way it did in the composer */
+#vChat .me .sl,#vSample .me .sl{color:#212127;font-weight:600}   /* main-text, not the composer's blue (Vita) */
 </style>
 <script>
 /* Added when this prototype was linked to ../ycv-launcher-prototype.html.
@@ -3248,6 +3251,7 @@ body,#device{touch-action:manipulation}
   function handoff(d) {
     var text = (d.text || '').trim(), n = Math.max(0, d.n || 0);
     if (d.goal === 'Video Editing') { S.goal = d.goal; S.quick = d.quick || null; }
+    window.__handSlash = (d.quick && d.sub) ? { label:d.quick, base:d.sub } : null;   // vBUBBLE, below
     if (d.atts && d.atts.length) {
       /* the launcher picked specific stills — register them so I() resolves them, and use
          exactly those instead of standing in with gallery items */
@@ -3304,6 +3308,9 @@ body,#device{touch-action:manipulation}
     var dev = document.getElementById('device');
     window.addEventListener('message', function (e) {
       if (e.source !== parent || !e.data || e.data.ycv !== 'show') return;
+      /* the launcher keeps this frame covered until the view it asked for is really up —
+         otherwise the previous view (Projects, an old chat) shows for a frame or two */
+      setTimeout(function () { parent.postMessage({ ycv:'shown' }, '*'); }, e.data.hand ? 240 : 60);
       // the launcher owns the safe areas; inside an iframe env() cannot be trusted
       dev.style.setProperty('--st', (e.data.st || 0) + 'px');
       dev.style.setProperty('--sb', (e.data.sb || 0) + 'px');
@@ -4107,6 +4114,36 @@ document.addEventListener('click', function (e) {
 /* vQUIET — tag the "Everything else stays the same." line so CSS can size it (it is set inline at 14px). */
 (function quietLine(){ if (typeof line !== 'function') return; var _l = line;
   line = function (c, t) { var e = _l.apply(this, arguments); if (e && t === 'Everything else stays the same.') e.classList.add('quiet'); return e; }; })();
+
+/* vBUBBLE — the first user bubble shows the picked skill as "/daily-vlog", then a space and
+   whatever the user typed after it, instead of the sentence the command expands to
+   ("Make a daily vlog from my clips"). Display only: the scenario matching still gets the
+   sentence, so the flow is unchanged. */
+(function slashBubble() {
+  if (typeof add !== 'function' || typeof esc !== 'function') return;
+  function slug(l) { return '/' + String(l).toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+  var _add = add;
+  add = function (html) {
+    var m = typeof html === 'string' && /^<div class="me">([\s\S]*)<\/div>$/.exec(html);
+    if (m && !document.querySelector('#msgs .me')) {
+      var pairs = [];
+      if (window.__handSlash) pairs.push(window.__handSlash);
+      if (typeof S === 'object' && S && S.goal && S.quick && typeof quickPrompt === 'function') {
+        var b = quickPrompt(S.goal, S.quick); if (b) pairs.push({ label:S.quick, base:b });
+      }
+      window.__handSlash = null;
+      for (var i = 0; i < pairs.length; i++) {
+        var base = esc(pairs[i].base), t = m[1];
+        if (t === base || t.indexOf(base + ' ') === 0) {
+          var rest = t.slice(base.length).trim();
+          arguments[0] = '<div class="me"><span class="sl">' + esc(slug(pairs[i].label)) + '</span>' + (rest ? ' ' + rest : '') + '</div>';
+          break;
+        }
+      }
+    }
+    return _add.apply(this, arguments);
+  };
+})();
 </script>
 </body>
 </html>

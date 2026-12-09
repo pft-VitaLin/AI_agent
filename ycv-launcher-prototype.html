@@ -392,6 +392,15 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
 /* The agent prototype is designed 390 wide. Lay it out at 390 and scale it to this 320 frame
    (x 320/390), so it keeps its own proportions instead of being squeezed. */
 .agent-layer { overflow:hidden; }
+/* While the agent frame is loading or switching view it stays covered by the layer's own
+   white, with a ring — so whatever view it was last on never flashes by. */
+.agent-layer.wait iframe { opacity:0; pointer-events:none; }
+.agent-layer.wait::after {
+  content:''; position:absolute; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px;
+  border-radius:50%; border:2.5px solid rgba(2,154,203,.2); border-top-color:#49C6EF;
+  animation:mvspin .8s linear infinite, lfade .2s linear .35s both;   /* only on a slow load */
+}
+.agent-layer iframe { transition:opacity .12s linear; }
 .agent-layer iframe { display:block; border:0; width:121.875%; height:121.875%;
   transform:scale(.8205128); transform-origin:0 0; }
 
@@ -1078,7 +1087,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 /* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
    the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
    ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
-var AGENT_BUILD = '20261209f';
+var AGENT_BUILD = '20261209g';
 var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
               + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
                  /* opened from disk the browser keeps its own copy of the iframe, and a
@@ -1111,10 +1120,14 @@ function openAgent(view, hand) {
     agentFrame.src = AGENT_SRC;
     layer.appendChild(agentFrame);
   }
+  layer.classList.add('wait');                       // uncovered on the agent's 'shown'
+  clearTimeout(agentWaitT);
+  agentWaitT = setTimeout(function () { layer.classList.remove('wait'); }, 4000);   // an agent build that never answers
   layer.classList.add('on'); layer.setAttribute('aria-hidden', 'false');
   var sw = document.getElementById('ab-switch'); if (sw) sw.style.display = 'none';   // launcher-only control
   agentSend();
 }
+var agentWaitT = 0;
 function closeAgent() {
   var layer = document.getElementById('agent-layer');
   layer.classList.remove('on'); layer.setAttribute('aria-hidden', 'true');
@@ -1125,6 +1138,7 @@ window.addEventListener('message', function (e) {
   if (!agentFrame || e.source !== agentFrame.contentWindow || !e.data) return;
   if (e.data.ycv === 'ready') { agentReady = true; agentSend(); }
   if (e.data.ycv === 'home')  { closeAgent(); }
+  if (e.data.ycv === 'shown') { clearTimeout(agentWaitT); document.getElementById('agent-layer').classList.remove('wait'); }
 });
 window.addEventListener('resize', agentSend);
 
@@ -1489,6 +1503,8 @@ function openLauncherPicker(onAdd) {
     var outText = subPrompt ? (typed ? subPrompt + ' ' + typed : subPrompt) : typed;
     var hand = { text: outText, n: attachN,
                  goal: picked ? picked.l : null, quick: pickedSub || null,
+                 /* the sentence the picked chip stands for, so the chat can show it as /command again */
+                 sub: subPrompt || null,
                  /* the exact stills the user picked, as the iframe will see them */
                  atts: attachItems.map(function (it) { return { src: '../' + it.jpg, d: it.d || null }; }) };
     openAgent('agent', hand);
