@@ -2757,10 +2757,6 @@ body,#device{touch-action:manipulation}
 /* vREC — Recommended sits on its own line above the title as a compact pill (14 high, 2 above
    the title). It is taken out of the flow, so the number badge centres on title + subline
    only, like every other row, however many lines the title takes. */
-#vChat .choose .opt.rec{position:relative;padding-top:calc(var(--f)*24)}
-#vChat .choose .opt.rec .rtag{position:absolute;top:calc(var(--f)*8);left:calc(var(--f)*32);margin:0;
-  padding:0 calc(var(--f)*4);border-radius:calc(var(--f)*4);background:rgba(73,198,239,.2);color:#212127;
-  font-size:calc(var(--f)*10);font-weight:500;line-height:calc(var(--f)*14);letter-spacing:.2px;white-space:nowrap}
 /* player rail tiles: 34 rounded squares, r9.2 (Figma 1866:11737) */
 .player .pside button svg{border-radius:calc(var(--p)*9.2)}
 /* vSTART2 — start page to Figma 1886:547985 ("AI Agent · Start (v2)"): title 16 under the
@@ -2791,10 +2787,6 @@ body,#device{touch-action:manipulation}
 .tabbar .ag{animation:none}
 /* vREC2 — in the chat answer list, Recommended sits on its own line above the title, the same
    place it has in the choice card; the number stays level with the title, not with the tag. */
-#vChat .pi > div:has(> .rtag.rin){display:flex;flex-direction:column;align-items:flex-start}
-#vChat .pi > div:has(> .rtag.rin) > br{display:none}
-#vChat .pi .rtag.rin{order:-1;margin:0 0 calc(var(--f)*2);line-height:calc(var(--f)*14)}
-#vChat .pi:has(.rtag.rin) > .n{margin-top:calc(var(--f)*16)}
 /* card note sits 2 under the title text, as title + subtitle do in Figma's .sheet-head
    (gap 2). The head row is a 24 box around a 17 line and the card gap is 8, so pull it up. */
 #vChat .choose .cnote{margin-top:calc(var(--f)*-9.5);pointer-events:none}
@@ -2854,6 +2846,38 @@ body,#device{touch-action:manipulation}
    higher and the ✕ strokes 0.6 lower than that, so each is nudged onto it. */
 #vChat .choose > .t .pg{margin-top:calc(var(--f)*4.93)}   /* +1: Vita asked for it a touch lower than the cap line */
 #vChat .choose > .t .xbtn{margin-top:calc(var(--f)*-0.6)}
+
+/* vHAIR — the Tools buttons had a 0.5px border. On the phone the left edge of the left column
+   was not drawn at all (a hairline at a fractional x is rounded away). A full 1px in a lighter
+   tone reads the same weight and always renders. */
+#vChat .qi.tl{border:1px solid rgba(201,206,215,.72)}
+
+/* vREC3 — Recommended sits right AFTER the first option's title, on the same line
+   (Figma 1973:27558), in the chat answer list and in the choice card alike. This replaces the
+   earlier "tag on its own line above the title" (vREC / vREC2, removed). */
+#vChat .rtag,#vChat .pi .rtag.rin,#vChat .choose .opt.rec .rtag{
+  display:inline-block;padding:0 calc(var(--f)*4);border-radius:calc(var(--f)*4);
+  background:rgba(73,198,239,.2);color:#212127;white-space:nowrap;
+  font-size:calc(var(--f)*10);font-weight:500;line-height:calc(var(--f)*14);letter-spacing:.2px}
+#vChat .pi .rtag.rin{margin:0 0 0 calc(var(--f)*4);vertical-align:calc(var(--f)*1)}
+/* card row: title and tag share the first line, the subline takes the next one */
+/* (the tag is moved after the title in the DOM by recAfterTitle below, so it flows inline and
+   follows the last word even when the title wraps) */
+/* "Keep the current order" + tag is 7px wider than the text column, so the tag is tightened
+   (no tracking, 3px side padding, a plain space as the gap) and the column borrows 4px of the
+   row's right padding. If it still cannot fit it wraps to the next line, flush left. */
+#vChat .choose .opt.rec > div{display:block;text-align:left;font-size:calc(var(--f)*12);line-height:calc(var(--f)*14);
+  margin-right:calc(var(--f)*-4)}
+#vChat .choose .opt.rec > div > .a{display:inline}
+#vChat .choose .opt.rec > div > .rtag{margin:0;vertical-align:top;letter-spacing:0;padding:0 calc(var(--f)*3)}
+#vChat .choose .opt.rec > div > .b{display:block;margin-top:calc(var(--f)*3)}
+
+/* vGOAL — the start-page goal tiles: the shadow only showed under the tile. An even ambient
+   layer is added so a little of it is visible along the top edge as well. */
+#vChat .goal{box-shadow:0 0 calc(var(--f)*5) rgba(33,33,39,.12),0 calc(var(--f)*3) calc(var(--f)*4) rgba(33,33,39,.16)}
+
+/* vPLNT — plan title ("Calm morning diary plan") 14 -> 13.5 (Vita) */
+#vChat .plnt{font-size:calc(var(--f)*13.5)}
 </style>
 <script>
 /* Added when this prototype was linked to ../ycv-launcher-prototype.html.
@@ -4159,6 +4183,22 @@ document.addEventListener('click', function (e) {
     }
     return _add.apply(this, arguments);
   };
+})();
+
+/* vREC3 — card rows are built as [tag][title][subline]; the tag is moved to sit after the title. */
+(function recAfterTitle() {
+  function fix() {
+    var tags = document.querySelectorAll('#panel .choose .opt.rec > div > .rtag');
+    for (var i = 0; i < tags.length; i++) {
+      var t = tags[i], a = t.parentNode.querySelector('.a');
+      if (!a || a.nextSibling === t) continue;
+      if (a.nextSibling && a.nextSibling.nodeType === 3 && a.nextSibling.nextSibling === t) continue;   // already placed
+      a.parentNode.insertBefore(t, a.nextSibling);
+      a.parentNode.insertBefore(document.createTextNode(' '), t);        // the gap, so a wrapped tag starts flush left
+    }
+  }
+  new MutationObserver(fix).observe(document.body, { subtree:true, childList:true });
+  fix();
 })();
 </script>
 </body>
