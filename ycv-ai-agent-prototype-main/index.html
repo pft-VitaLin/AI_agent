@@ -2838,6 +2838,11 @@ body,#device{touch-action:manipulation}
 
 /* vBUBBLE — a picked skill reads as its /command in the user's bubble, the way it did in the composer */
 #vChat .me .sl,#vSample .me .sl{color:#28B1DE;font-weight:600}   /* ycv/dark-blue, same as the composer token; what the user typed after it stays main-text (Vita) */
+
+/* vMETA — the agent's status strings ("Thought 1s", "Worked through 3 steps", "Finished 1 step · 12s")
+   were 12px, the same as the reply under them. 11px now, the size "Handed to Video Agent" uses. */
+#vChat .meta,#vChat .meta b,#vChat .ag .link,#vChat .agc .link{
+  font-size:calc(var(--f)*11);line-height:calc(var(--f)*14)}
 </style>
 <script>
 /* Added when this prototype was linked to ../ycv-launcher-prototype.html.
