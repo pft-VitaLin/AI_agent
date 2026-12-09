@@ -2843,6 +2843,17 @@ body,#device{touch-action:manipulation}
    were 12px, the same as the reply under them. 11px now, the size "Handed to Video Agent" uses. */
 #vChat .meta,#vChat .meta b,#vChat .ag .link,#vChat .agc .link{
   font-size:calc(var(--f)*11);line-height:calc(var(--f)*14)}
+
+/* vPAGER — the "1 of 7" step counter is top-aligned with the card title (Figma 1977:29659),
+   not centred on it. The row aligns to the top and the title keeps its old place with a 3.5
+   offset (it used to be centred in the 24px row), so a title that wraps stays aligned too. */
+#vChat .choose > .t{align-items:flex-start}
+#vChat .choose > .t > span:first-child{margin-top:calc(var(--f)*3.5)}
+#vChat .choose > .t > .tri{align-items:flex-start}
+/* title, counter and ✕ share one visual top: the title's cap line. The counter's caps sat 0.4
+   higher and the ✕ strokes 0.6 lower than that, so each is nudged onto it. */
+#vChat .choose > .t .pg{margin-top:calc(var(--f)*4.93)}   /* +1: Vita asked for it a touch lower than the cap line */
+#vChat .choose > .t .xbtn{margin-top:calc(var(--f)*-0.6)}
 </style>
 <script>
 /* Added when this prototype was linked to ../ycv-launcher-prototype.html.
