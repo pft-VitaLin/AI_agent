@@ -781,12 +781,8 @@ var TABS = [
    prototype — https://ycv-ai-agent-prototype.vercel.app (its QUICK / VTOOLS tables and
    quickPrompt()). "Video Editing" there is QUICK + VTOOLS, which is why it has 11. */
 var TOPICS = [
+  /* Vita 2026-12-10: Video Editing comes first in the chips row */
   { l:'Video Editing', subs:[
-      ['Daily vlog',           'Make a daily vlog from my clips'],
-      ['Travel memo',          'Make a travel memo from my clips'],
-      ['Destination Guide',    'Make a destination guide from my clips'],
-      ['Kids & family',        'Make a sweet family video of the kids from my clips'],
-      ['Celebrate a moment',   'Make a birthday video from my clips'],
       /* the Tools half of Video Editing (Figma 1973-26106), after the Auto Edit set;
          prompts match the agent prototype's toolScn / SCN.clips (Vita 2026-12-10) */
       ['Video Enhance',        'Enhance the quality of my video'],
@@ -794,7 +790,30 @@ var TOPICS = [
       ['Relighting',           'Relight my video with warm sunset light'],
       ['Video Denoise',        'Clean up the noise in my video'],
       ['Video Expansion',      'Expand my video to 16:9'],
-      ['Long Video to Clips',  'Cut my long video into short clips']
+      ['Long Video to Clips',  'Cut my long video into short clips'],
+      /* the launcher's own Video Editing features, names unchanged (Vita 2026-12-10).
+         Hidden for now (Vita 2026-12-10: 先 hide) — move them out of this comment to show them again.
+      ["Mosaic Blur", "Blur out the faces and plates in my video"],
+      ["Remove BG", "Remove the background from my video"],
+      ["Stabilize", "Stabilize my shaky video"],
+      ["Frame Interpolation", "Make my video smoother with frame interpolation"],
+      ["Speed", "Speed up the slow parts of my video"],
+      ["Reverse", "Play my video in reverse"],
+      ["Crop & Rotate", "Crop my video to 9:16 and straighten it"],
+      ["Filters", "Add a warm film filter to my video"],
+      ["Effects", "Add fun effects to my video"],
+      ["Stickers", "Add cute stickers to my video"],
+      ["Text", "Add a title text to my video"],
+      ["Adjust", "Brighten my video and boost the contrast"],
+      */
+    ] },
+  /* Vita 2026-12-10: Auto Edit is its own topic (the five styles); Video Editing keeps only tools */
+  { l:'Auto Edit', subs:[
+      ['Daily vlog',           'Make a daily vlog from my clips'],
+      ['Travel memo',          'Make a travel memo from my clips'],
+      ['Destination Guide',    'Make a destination guide from my clips'],
+      ['Kids & family',        'Make a sweet family video of the kids from my clips'],
+      ['Celebrate a moment',   'Make a birthday video from my clips']
     ] },
   /* AI Shorts: the nine Short styles from Figma 1465-9032 (Vita 2026-12-10) */
   { l:'AI Shorts', subs:[
@@ -830,7 +849,7 @@ var TOPICS = [
       ['Enhance Quality',    'Enhance the quality of my photo'],
       ['Replace Background', 'Replace the background in my photo'],
       ['AI Lighting',        'Relight this photo with warm sunset light'],
-      ['Restore Old Photo',  'Restore this old photo and fix the scratches']
+      ['AI Repair',  'Restore this old photo and fix the scratches']
     ] },
   /* AI MV: the three categories from Vita (2026-12-08); the prompts are sample copy and
      match QUICK['AI MV'] / MVP in the agent prototype. */
