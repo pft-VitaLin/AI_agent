@@ -4262,8 +4262,7 @@ function slideFold(card, on) {
     '.tplprev .vol{width:calc(var(--u)*20);height:calc(var(--u)*20)}',
     /* reply-bar chip + bubble */
     '#vChat .pill.has-tchip{position:relative}',
-    '#vChat .pill .tchip{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:calc(var(--f)*3);white-space:nowrap;padding:calc(var(--f)*2) calc(var(--f)*4) calc(var(--f)*2) calc(var(--f)*3);border-radius:999px;background:rgba(73,198,239,.14);color:#1A9BC9;font-size:calc(var(--f)*12);line-height:calc(var(--f)*14);font-weight:600}',
-    '#vChat .pill .tchip i{width:calc(var(--f)*12);height:calc(var(--f)*16);border-radius:3px;background:center/cover no-repeat}',
+    '#vChat .pill .tchip{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:calc(var(--f)*3);white-space:nowrap;padding:calc(var(--f)*2) calc(var(--f)*6) calc(var(--f)*2) calc(var(--f)*8);border-radius:999px;background:rgba(73,198,239,.14);color:#1A9BC9;font-size:calc(var(--f)*12);line-height:calc(var(--f)*14);font-weight:600}',
     '#vChat .pill .tchip button{border:0;background:none;padding:0;width:calc(var(--f)*16);height:calc(var(--f)*16);display:flex;align-items:center;justify-content:center;color:#1A9BC9;cursor:pointer}',
     '#vChat .pill .tchip svg{width:calc(var(--f)*10);height:calc(var(--f)*10)}',
     '#vChat .me .tmini{display:inline-block;width:calc(var(--f)*12);height:calc(var(--f)*16);border-radius:3px;background:center/cover no-repeat;vertical-align:calc(var(--f)*-3);margin-right:calc(var(--f)*4)}'
@@ -4436,7 +4435,7 @@ function slideFold(card, on) {
       el = document.createElement('span'); el.className = 'tchip';
       pill.insertBefore(el, cin);
     }
-    el.innerHTML = '<i style="background-image:url(&quot;' + picked.jpg + '&quot;)"></i>' + esc(picked.name) + '<button type="button" aria-label="Remove ' + esc(picked.name) + '">' + XS + '</button>';
+    el.innerHTML = esc(picked.name) + '<button type="button" aria-label="Remove ' + esc(picked.name) + '">' + XS + '</button>';
     el.querySelector('button').onclick = function (e) { e.preventDefault(); e.stopPropagation(); picked = null; mark(); chipPaint(); };
     pill.classList.add('has-tchip');
     var cs = getComputedStyle(cin);
@@ -4955,6 +4954,33 @@ document.addEventListener('click', function (e) {
     window.IMG[id] = '../assets/images/agent/' + id + '.jpg'; g.img = id;
   });
   if (typeof renderGoals === 'function' && document.getElementById('goals')) renderGoals();
+})();
+
+/* vGOALVID — Figma 1973:25990 tiles that use a clip (Vita 2026-12-11). Each clip is a 240px square
+   in ../assets/videos/goal/, muted and looping over the tile's still; if it cannot play, the still stays. */
+(function goalVideos() {
+  if (typeof renderGoals !== 'function') return;
+  var GV = '../assets/videos/goal/';
+  var CLIP = { 'Auto Edit':'goal-auto-edit', 'Video Editing':'goal-video-editing',
+               'Beauty':'goal-beauty', 'AI MV':'goal-ai-mv' };
+  function addClips() {
+    document.querySelectorAll('#goals .goal').forEach(function (b) {
+      var g = GOALS[b.dataset.i], im = b.querySelector('img');
+      if (!g || !CLIP[g.k] || !im || b.querySelector('video')) return;
+      var cs = getComputedStyle(im), v = document.createElement('video');
+      v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+      v.style.cssText = 'width:' + cs.width + ';height:' + cs.height + ';border-radius:' + cs.borderRadius +
+                        ';object-fit:cover;flex-shrink:0;display:block';
+      v.poster = GV + CLIP[g.k] + '.jpg'; v.src = GV + CLIP[g.k] + '.mp4';
+      v.onerror = function () { v.remove(); im.style.display = ''; };
+      im.style.display = 'none'; im.after(v);
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+    });
+  }
+  var _rg = renderGoals;
+  renderGoals = function () { var r = _rg.apply(this, arguments); addClips(); return r; };
+  if (document.querySelector('#goals .goal')) addClips();
 })();
 
 /* vHEROCOMP (Vita 2026-12-10) — on the start screen (.nav-on) the visible composer is the reply bar

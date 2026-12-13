@@ -118,10 +118,15 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
 /* Figma 1875-436165: the picked sub-chip shows as a #28b1de semibold command token. It is
    not part of the textarea's value — the user keeps typing to the right of it. */
 .slash {
-  flex:0 0 auto; height:20px; display:flex; align-items:center; white-space:nowrap;
-  font-size:13px; font-weight:600; line-height:1.5; letter-spacing:.2px;
-  color:var(--accent-2); user-select:none; -webkit-user-select:none;
+  /* Figma agent_tpl_chip: tinted pill, name + ✕ (no leading /) */
+  flex:0 0 auto; height:18px; margin-top:1px; display:inline-flex; align-items:center; gap:3px;
+  white-space:nowrap; padding:0 4px 0 8px; border-radius:999px; background:rgba(73,198,239,.14);
+  font-size:12px; font-weight:600; line-height:14px; color:#1A9BC9;
+  user-select:none; -webkit-user-select:none;
 }
+.slash-x { border:0; background:none; padding:0; width:14px; height:14px; display:flex;
+  align-items:center; justify-content:center; color:#1A9BC9; cursor:pointer; }
+.slash-x svg { width:9px; height:9px; }
 .slash[hidden] { display:none; }
 .prompt {
   flex:1 1 auto; min-width:0; border:0; outline:0; resize:none; background:transparent; display:block;
@@ -606,7 +611,7 @@ body, .phone-frame { touch-action:manipulation; }
           <div class="input-card">
             <div class="input-type">
               <!-- C_2: the picked sub-chip becomes a blue /slash token; the user types after it -->
-              <span class="slash" id="slash" hidden></span>
+              <span class="slash" id="slash" hidden><span class="slash-t" id="slash-t"></span><button type="button" class="slash-x" id="slash-x" aria-label="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
               <textarea class="prompt" id="prompt" rows="2"
                 placeholder="Describe the video you want to make"
                 aria-label="Describe the video you want to make"></textarea>
@@ -1292,16 +1297,18 @@ function openLauncherPicker(onAdd) {
   var PH_DEFAULT = prompt.getAttribute('placeholder');
   var subPrompt  = '';      // the full sentence the picked sub-chip stands for
 
-  /* 'Kids & family' -> /kids-family */
+  /* 'Kids & family' -> kids-family (shown in a chip, no leading /) */
   function slashOf(label) {
-    return '/' + label.toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-')
+    return label.toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-')
                       .replace(/^-+|-+$/g, '');
   }
   function setSlash(label, text) {
     // with a token in front the field shows no hint at all — typing after it is optional
-    if (label) { slash.textContent = slashOf(label); slash.hidden = false;
+    var st = document.getElementById('slash-t');
+    if (label) { st.textContent = slashOf(label); slash.hidden = false;
+                 document.getElementById('slash-x').setAttribute('aria-label', 'Remove ' + slashOf(label));
                  subPrompt = text; prompt.placeholder = ''; }
-    else       { slash.textContent = ''; slash.hidden = true;
+    else       { st.textContent = ''; slash.hidden = true;
                  subPrompt = ''; prompt.placeholder = PH_DEFAULT; }
   }
   var picked   = null;    // topic object, or null = C_1
@@ -1503,13 +1510,18 @@ function openLauncherPicker(onAdd) {
     openLauncherPicker(function (items) { items.forEach(addAttach); });
   });
 
-  /* Backspace with nothing typed removes the token, the way a real command chip behaves */
-  prompt.addEventListener('keydown', function (e) {
-    if (e.key !== 'Backspace' || slash.hidden || prompt.value !== '') return;
-    e.preventDefault();
+  /* Backspace with nothing typed, or the chip's ✕, removes the token */
+  function dropSlash() {
     pickedSub = null;
     Array.prototype.forEach.call(row.querySelectorAll('.chip.sub'), function (c) { c.classList.remove('sub-on'); });
     setSlash(null); syncSend();
+  }
+  prompt.addEventListener('keydown', function (e) {
+    if (e.key !== 'Backspace' || slash.hidden || prompt.value !== '') return;
+    e.preventDefault(); dropSlash();
+  });
+  document.getElementById('slash-x').addEventListener('click', function (e) {
+    e.preventDefault(); e.stopPropagation(); dropSlash(); prompt.focus();
   });
 
   var chipFill = false;          // true while a sub-chip is writing into the prompt
