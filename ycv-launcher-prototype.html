@@ -1449,7 +1449,8 @@ function openLauncherPicker(onAdd) {
 
   function paint() {
     chips.classList.toggle('has-pin', !!picked);
-    if (!picked) { TOPICS.forEach(function (t) { row.appendChild(topicChip(t)); }); return; }
+    /* Vita 2026-12-14: AI MV is hidden from the composer's options for now (its entry stays in TOPICS) */
+    if (!picked) { TOPICS.forEach(function (t) { if (t.l !== 'AI MV') row.appendChild(topicChip(t)); }); return; }
 
     var was = picked.l;
     var on = chip(picked.l, 'topic-on', function () {

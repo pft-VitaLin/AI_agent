@@ -4644,6 +4644,18 @@ function slideFold(card, on) {
     cin.style.textIndent = Math.round(el.offsetWidth + parseFloat(cs.fontSize) * 0.4) + 'px';
     if (typeof updSend === 'function') updSend();
   }
+  /* Vita 2026-12-14: the chip is placed against the field, so it is placed again whenever the bar
+     changes shape — after voice input (v-on off) or when the text wraps (multi) — and on typing */
+  (function chipFollow() {
+    var cin = document.getElementById('cin'); if (!cin) return;
+    var pill = cin.closest('.pill'), sig = '';
+    var again = function () { if (picked) requestAnimationFrame(chipPaint); };
+    cin.addEventListener('input', again);
+    new MutationObserver(function () {
+      var s = (pill.classList.contains('multi') ? 'm' : '') + (pill.classList.contains('v-on') ? 'v' : '');
+      if (s !== sig) { sig = s; again(); }                            // only real layout changes: chipPaint itself touches the class too
+    }).observe(pill, { attributes:true, attributeFilter:['class'] });
+  })();
   function use(t) {
     picked = t;
     if (savedSug === null) { savedSug = S.suggestion || ''; S.suggestion = ''; }
@@ -5496,13 +5508,13 @@ document.addEventListener('click', function (e) {
   document.addEventListener('click', function (e) {
     var q = e.target.closest && e.target.closest('#qs .qi'); if (!q) return;
     setTimeout(function () {
-      if (on() && q.classList.contains('on') && !(S.atts || []).some(function (a) { return !a.d; }) && !document.querySelector('.sheet.pk')) openI2VPicker();
+      if (on() && !TOOLS[S.quick].text && q.classList.contains('on') && !(S.atts || []).some(function (a) { return !a.d; }) && !document.querySelector('.sheet.pk')) openI2VPicker();
     }, 450);
   });
 
   /* 2 — send: read the photo, offer the templates */
   var _send = sendFirst;
-  sendFirst = function () { if (on()) return i2vSend(); return _send.apply(this, arguments); };
+  sendFirst = function () { if (on()) return TOOLS[S.quick].text ? t2Send() : i2vSend(); return _send.apply(this, arguments); };
   async function i2vSend() {
     var ph = (S.atts || []).filter(function (a) { return !a.d; });
     if (!ph.length) { toast('Pick a photo with a person in it'); openI2VPicker(); return; }
@@ -5574,24 +5586,27 @@ document.addEventListener('click', function (e) {
   }
   async function make2(snd) {
     var tl = TL(), img = tl.kind === 'img', t = S.i2v.tpl || tl.mode.fit[0], named = !!S.i2v.tpl;
+    var cfg = tl.text ? T2S[tl.set] : null, quiet = !!cfg && !img, many = img && cfg && +cfg.n > 1 ? +cfg.n : 0;   // text tools: no sound, the chosen settings
     lockInput(true); S.making = true; updSend(); setInput('Follow up…', '', 'free');
     var c = agent();
-    await stream(c, 'On it: making your ' + (named ? t.name + ' ' : '') + tl.noun + (img ? '.' : snd ? ' with audio.' : ', no audio.'));
+    await stream(c, 'On it: making your ' + (many ? many + ' ' : '') + (named ? t.name + ' ' : '') + tl.noun + (many ? 's' : '') + (cfg ? ' (' + t2Sum(tl.set) + ').' : img ? '.' : snd ? ' with audio.' : ', no audio.'));
     var st = line(c, '<b class="shim">Making your ' + tl.noun + '…</b><div class="sts"></div>', 'meta');
     var steps = tl.steps(named, t, snd);
     for (var i = 0; i < steps.length; i++) { var x = $('.sts', st); x.style.opacity = 0; await sleep(150); x.textContent = 'Step ' + (i + 1) + ' of 3: ' + steps[i]; x.style.opacity = 1; await sleep(1300); }
     c.innerHTML = ''; S.making = false; S.videos = 1; S.busy = false; updSend();
     line(c, '<b>Finished</b> 3 steps · ' + (img ? '12s' : '32s'), 'meta');
-    await stream(c, tl.done + (img ? '' : snd ? ' Tap the speaker to hear it.' : ' It plays without sound.'));
+    await stream(c, (many ? 'Here are your images!' : tl.done) + (img || quiet ? '' : snd ? ' Tap the speaker to hear it.' : ' It plays without sound.'));
     /* Vita 2026-12-14: synced to Figma 30 · Result and Follow-up (1973:28115, agent_result): r12 card with a
        1px #C9CED7 line, share in a glass circle top-right, Edit pill bottom-right, then the round buttons
        6 below. Figma's card is 137x241 (9:16); here it is 241 high with the clip's own width (at most 288). */
-    var r = t.r || 4 / 3, H = 241, Wd = Math.min(288, Math.round(H * r)); if (Wd === 288) H = Math.round(288 / r);
+    var r = (cfg && t2R(cfg.ratio)) || t.r || 4 / 3, H = 241, Wd = Math.min(288, Math.round(H * r)); if (Wd === 288) H = Math.round(288 / r);
+    if (many) { Wd = 288; H = Math.round((288 - 6) / 2 / r) * Math.ceil(many / 2) + 6 * (Math.ceil(many / 2) - 1); }
     var out = line(c, '<div class="i2vout" style="width:calc(var(--f)*' + Wd + ');height:calc(var(--f)*' + H + ')">' +
-      (img ? '<img alt="" src="' + t.jpg + '">' : '<video muted loop autoplay playsinline poster="' + t.jpg + '" src="' + t.mp4 + '"></video>') +
+      (many ? '<div class="t2grid">' + t2Pics(t, many).map(function (j) { return '<img alt="" src="' + j + '">'; }).join('') + '</div>' :
+       img ? '<img alt="" src="' + t.jpg + '">' : '<video muted loop autoplay playsinline poster="' + t.jpg + '" src="' + t.mp4 + '"></video>') +
       '<button type="button" class="ish" aria-label="Share">' + NODES + '</button>' +
       '<button type="button" class="ved" aria-label="Edit">' + PEN + 'Edit</button>' +
-      (img ? '' : snd ? '<button type="button" class="snd" aria-label="Sound on" aria-pressed="false">' + VOL0 + '</button>' : '<span class="nosnd">No audio</span>') + '</div>');
+      (img || quiet ? '' : snd ? '<button type="button" class="snd" aria-label="Sound on" aria-pressed="false">' + VOL0 + '</button>' : '<span class="nosnd">No audio</span>') + '</div>');
     out.querySelector('.ish').onclick = function () { toast('Share sheet opens here'); };
     out.querySelector('.ved').onclick = function () { toast('Opens in YCV feature room'); };
     var v = out.querySelector('video'), sb = out.querySelector('.snd');
@@ -5625,9 +5640,9 @@ document.addEventListener('click', function (e) {
     var k = S.i2v.tool, tl = TL();
     return [['Make another ' + k, function () { again(); }]].concat(tl.other.map(function (o) { return ['Try ' + o, function (t) { otherTool(t, o); }]; }));
   }
-  async function otherTool(t, tool) {
+  async function otherTool(t, tool, say) {
     me(t); lockInput(true); var c = agent();
-    await stream(c, 'Sure! Let’s start ' + tool + ' in a new chat.');
+    await stream(c, say || 'Sure! Let’s start ' + tool + ' in a new chat.');
     await sleep(900); newChat();
     await sleep(300);
     var g = [].slice.call(document.querySelectorAll('#goals .goal')).filter(function (x) { return /AI Creation/.test(x.textContent); })[0];
@@ -5637,6 +5652,7 @@ document.addEventListener('click', function (e) {
     if (q) q.click();
   }
   async function again() {
+    if (TL().text) return otherTool('Make another ' + S.i2v.tool, S.i2v.tool, 'Sure! Let’s make another one.');
     me('Make another ' + S.i2v.tool); window.TPLMODE(null); window.__tplPick = null;
     lockInput(true); var c = agent();
     await stream(c, 'Sure! Pick a photo with a person in it.');
@@ -5659,6 +5675,204 @@ document.addEventListener('click', function (e) {
     await sleep(400);
     return analyze('');
   }
+  /* vT2 (Vita 2026-12-14) — Text to Video and Text to Image start from words, not media:
+     no picker; the composer asks for a prompt first, with Add Tags and Inspiration (Text to Video
+     only; Inspiration fills a preset prompt) and Settings under it, like the app's own screens.
+     Text to Video = Kling 4.0 Flash: Aspect Ratio 16:9 / 1:1 / 9:16 / 21:9, Duration 5–20s.
+     Text to Image (Settings only) = Kling Image 4.0: Aspect Ratio Auto / 1:1 / 3:4 / 4:3 / 9:16 / 16:9 / 21:9,
+     Quality 2K / 4K / 8K, Number of Output 1–4.
+     After send the agent offers templates (tray + See all); a template or "go ahead" makes it. */
+  var T2V_CATS = [{ k:'Text to Video', root:'../assets/images/launcher/Category_ 13601600 - 🎬 Text to video motion prompter/', r:864 / 450,
+    items:['Bubble Dream', 'Cat Belly Rub', 'Corn Chef', 'Egg Village', 'Fireworks', 'Sky Bloom', 'Winter Elf'] }];
+  var MODE_T2V = { cats:T2V_CATS, why:'your prompt', dots:[], canUse:canI,
+    fit:T2V_CATS[0].items.map(function (n) { return T(T2V_CATS[0], n); }),
+    kw:[{ cat:'Text to Video', w:['bubble', 'cat', 'firework', 'winter', 'snow', 'sky', 'egg', 'chef'] }] };
+  var MODE_T2I = Object.assign({}, MODE_IMG, { why:'your prompt' });
+  var T2S = { t2v:{ ratio:'16:9', dur:'5s' }, t2i:{ ratio:'Auto', q:'2K', n:'1' } };
+  var T2M = { t2v:'Kling 4.0 Flash', t2i:'Kling Image 4.0' };
+  var T2OPT = { t2v:[['ratio', 'Aspect Ratio', ['16:9', '1:1', '9:16', '21:9'], 3],
+                     ['dur', 'Duration', '5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20'.split(' ').map(function (x) { return x + 's'; }), 3]],
+                t2i:[['ratio', 'Aspect Ratio', ['Auto', '1:1', '3:4', '4:3', '9:16', '16:9', '21:9'], 3],
+                     ['q', 'Quality of image', ['2K', '4K', '8K'], 3],
+                     ['n', 'Number of Output', ['1', '2', '3', '4'], 4]] };
+  var TAGS = [['Lens', ['Zoom in', 'Zoom out', 'Follow the moving subject', 'Handheld camera', 'Stationary camera', 'Rotates around the subject', 'Fisheye lens']],
+              ['Perspective', ['Long shot', 'High Angle', 'Low Angle', 'Medium shot', 'Close shot', 'Depth of Field', 'Front view', 'Bird’s-eye view']],
+              ['Lighting', ['Sunlight', 'Neon light', 'Soft light', 'Nature light', 'Diffused light', 'Warm light', 'City night light', 'Candle light', 'Sunset sunshine']],
+              ['Atmosphere/Mood', ['Mysterious', 'Colorful', 'Vivid', 'Heartwarming', 'Serene', 'Delightful', 'Emotional', 'Romantic']]];
+  /* Inspiration: the first is the app's own sample; the others are sample copy */
+  var INSP = ['A giant humanoid fluffy bear with a cute style, wearing a blue bag, is walking through a colorful candy-made wonderland with bubbles floating around. The camera follows the subject, dynamically tracking its movement.',
+              'A little fox in a red scarf runs across a snowy forest at dawn, soft light falling through the trees. Slow motion, the camera tracks beside it.',
+              'A paper boat sails down a rainy city street at night, neon signs reflecting in the water. Low angle, the camera glides along with the boat.',
+              'An astronaut floats inside a glass greenhouse on the Moon, the plants glowing softly. The camera slowly rotates around the subject.'];
+  var inspI = 0;
+  var T2PH = 'Describe anything, any details. E.g. A cute cat with a red hat';
+  TOOLS['Text to Video'] = { mode:MODE_T2V, kind:'video', audio:false, text:true, set:'t2v', tags:true, insp:true, agent:'Video Agent', noun:'video',
+    look:function () { var d = T2S.t2v.dur; return 'Nice idea. I’ll make it ' + (/^(8|11|18)s$/.test(d) ? 'an ' : 'a ') + d.replace('s', '-second') + ' video at ' + T2S.t2v.ratio + '.'; },
+    ask:'Want a template for the look? Pick one below, or say go ahead and I’ll make it from your prompt as is.', sample:'Go ahead',
+    fitLine:function (t) { return t.name + ' fits your idea. I’ll make your video in its style'; },
+    freeLine:'Got it. I’ll make the video straight from your prompt.',
+    steps:function (named, t) { return ['Reading your prompt', named ? 'Generating with ' + t.name : 'Generating the video', 'Finishing up']; },
+    done:'Here’s your video!', other:['Text to Image', 'Image to Video'] };
+  TOOLS['Text to Image'] = Object.assign({}, IMGTOOL, { mode:MODE_T2I, text:true, set:'t2i', tags:false, insp:false,   // the app's AI Image screen has no Add Tags / Inspiration
+   
+    look:function () { var n = +T2S.t2i.n; return 'Nice idea. I’ll make ' + (n > 1 ? n + ' images' : 'it') + ' in ' + T2S.t2i.q + (T2S.t2i.ratio === 'Auto' ? '' : ' at ' + T2S.t2i.ratio) + '.'; },
+    ask:'Want a style for it? Pick one below, or say go ahead and I’ll make it from your prompt as is.', sample:'Go ahead',
+    fitLine:function (t) { return t.name + ' suits your idea. I’ll make the image in that style'; },
+    freeLine:'Got it. I’ll make it straight from your prompt.',
+    steps:function (named, t) { return ['Reading your prompt', named ? 'Applying ' + t.name : 'Generating the image', 'Finishing up']; },
+    other:['Text to Video', 'Image to Image'] });
+
+  function t2R(x) { var m = /^(\d+):(\d+)$/.exec(x || ''); return m ? +m[1] / +m[2] : 0; }
+  function t2Sum(k) { var s = T2S[k]; return k === 't2v' ? s.ratio + ' · ' + s.dur : s.ratio + ' · ' + s.q + (+s.n > 1 ? ' · ' + s.n + ' images' : ''); }
+  function t2Pics(t, n) {                                             // the picked style first, then its neighbours in the same tab
+    var c = T2I_CATS.filter(function (x) { return x.k === t.cat; })[0] || T2I_CATS[0], i = Math.max(0, c.items.indexOf(t.name)), out = [];
+    for (var k = 0; k < n; k++) out.push(T(c, c.items[(i + k) % c.items.length]).jpg);
+    return out;
+  }
+  /* the quick action types no sample prompt for these two: the user writes it */
+  var _qp = quickPrompt;
+  quickPrompt = function (g, l) { if (g === 'AI Creation' && TOOLS[l] && TOOLS[l].text) return ''; return _qp.apply(this, arguments); };
+
+  /* the tool row under the composer */
+  var IC_TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7.5V18a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2V7.5L14.5 4h-4z"/><circle cx="12.5" cy="8" r="1.1"/><path d="M19 9v10a3 3 0 0 1-3 3"/></svg>';
+  var IC_BULB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 6a5 5 0 0 0-3 9c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a5 5 0 0 0-3-9z"/><path d="M12 2v1.5M5.6 4.6l1 1M18.4 4.6l-1 1"/></svg>';
+  var IC_SET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="10" cy="18" r="2" fill="#fff"/></svg>';
+  var IC_X = '<svg viewBox="0 0 24 24" fill="none" stroke="#212127" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var IC_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="#28B1DE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>';
+  function t2Tool() { return typeof S === 'object' && S && S.goal === 'AI Creation' && TOOLS[S.quick] && TOOLS[S.quick].text ? TOOLS[S.quick] : null; }
+  function t2Row() {
+    var bc = document.getElementById('bigc'), ta = document.getElementById('bta'); if (!bc || !ta) return;
+    var old = bc.querySelector('.t2row'); if (old) old.remove();
+    var tl = t2Tool();
+    if (!tl) { if (ta.placeholder === T2PH) ta.placeholder = ta.dataset.ph0 = 'Tell me your idea…'; return; }
+    ta.placeholder = ta.dataset.ph0 = T2PH;                             // ph0: vREQ puts this back on every click
+    var dv = document.getElementById('device'); if (dv) setTimeout(function () { dv.scrollLeft = 0; }, 60);   // focusing the field can nudge the frame sideways
+    var row = document.createElement('div'); row.className = 't2row';
+    row.innerHTML = (tl.tags ? '<button type="button" data-k="tags">' + IC_TAG + '<span>Add Tags</span></button>' : '') +
+      (tl.insp ? '<button type="button" data-k="insp">' + IC_BULB + '<span>Inspiration</span></button>' : '') +
+      '<button type="button" data-k="set">' + IC_SET + '<span>Settings</span></button>';
+    row.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
+      var k = b.dataset.k;
+      if (k === 'insp') { ta.value = INSP[inspI++ % INSP.length]; ta.dispatchEvent(new Event('input', { bubbles:true })); ta.focus(); return; }
+      if (k === 'tags') return tagSheet(tl);
+      setSheet(tl.set);
+    }; });
+    bc.appendChild(row);
+  }
+  var _rb = renderBig;
+  renderBig = function () { var r = _rb.apply(this, arguments); t2Row(); return r; };
+  document.addEventListener('ycv:quickcleared', function () { setTimeout(t2Row, 0); });
+
+  function t2Open(html) {
+    var host = document.getElementById('vChat'), sc = document.createElement('div'), sh = document.createElement('div');
+    sc.className = 't2scrim'; sh.className = 't2sh'; sh.innerHTML = html; host.append(sc, sh);
+    function close() { sh.classList.add('out'); sc.style.opacity = 0; setTimeout(function () { sh.remove(); sc.remove(); }, 220); }
+    sc.onclick = close; sh.querySelector('.x').onclick = close;
+    return { sh:sh, close:close };
+  }
+  function tagSheet(tl) {
+    var ta0 = document.getElementById('bta'), tab = 0;
+    var o = t2Open('<div class="hd"><button type="button" class="x" aria-label="Close">' + IC_X + '</button><b>Add Tags</b><button type="button" class="ok" aria-label="Done">' + IC_OK + '</button></div>' +
+      '<textarea class="t2ta" placeholder="' + T2PH + '"></textarea><div class="t2tabs" role="tablist"></div><div class="t2chips"></div>');
+    var ta = o.sh.querySelector('.t2ta'), tabs = o.sh.querySelector('.t2tabs'), chips = o.sh.querySelector('.t2chips');
+    ta.value = ta0.value;
+    var has = function (w) { return ta.value.toLowerCase().indexOf(w.toLowerCase()) >= 0; };
+    function paint() {
+      tabs.innerHTML = TAGS.map(function (g, i) { return '<button type="button" role="tab" class="' + (i === tab ? 'on' : '') + '" data-i="' + i + '">' + g[0] + '</button>'; }).join('');
+      chips.innerHTML = TAGS[tab][1].map(function (w) { return '<button type="button" class="' + (has(w) ? 'on' : '') + '">' + w + '</button>'; }).join('');
+      tabs.querySelectorAll('button').forEach(function (b) { b.onclick = function () { tab = +b.dataset.i; paint(); b.scrollIntoView && tabs.querySelector('.on').scrollIntoView({ inline:'center', block:'nearest' }); }; });
+      chips.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
+        var w = b.textContent, v = ta.value;
+        if (has(w)) { var re = new RegExp('(,\\s*)?' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\s*,)?', 'i'); v = v.replace(re, function (m, a, z) { return a && z ? ',' : ''; }).replace(/^\s*,\s*/, '').trim(); }
+        else v = (v.trim() ? v.replace(/[\s,.]*$/, '') + ', ' : '') + w;
+        ta.value = v; paint();
+      }; });
+    }
+    ta.addEventListener('input', paint); paint();
+    o.sh.querySelector('.ok').onclick = function () { ta0.value = ta.value; ta0.dispatchEvent(new Event('input', { bubbles:true })); o.close(); };
+  }
+  function setSheet(k) {
+    var cur = Object.assign({}, T2S[k]);
+    function tile(f, v) {
+      var r = t2R(v), ic = '';
+      if (f === 'ratio') ic = v === 'Auto' ? '<svg class="au" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>'
+        : '<i style="width:calc(var(--f)*' + (r >= 1 ? 16 : Math.round(16 * r)) + ');height:calc(var(--f)*' + (r >= 1 ? Math.max(6, Math.round(16 / r)) : 16) + ')"></i>';
+      return '<button type="button" class="op' + (cur[f] === v ? ' on' : '') + '" data-f="' + f + '" data-v="' + v + '">' + ic + '<span>' + v + '</span></button>';
+    }
+    var o = t2Open('<div class="hd"><button type="button" class="x" aria-label="Close">' + IC_X + '</button><b>' + T2M[k] + '</b><button type="button" class="ok" aria-label="Done">' + IC_OK + '</button></div>' +
+      T2OPT[k].map(function (s) { return '<div class="lb">' + s[1] + '</div><div class="gr g' + s[3] + '">' + s[2].map(function (v) { return tile(s[0], v); }).join('') + '</div>'; }).join(''));
+    o.sh.querySelectorAll('.op').forEach(function (b) { b.onclick = function () {
+      cur[b.dataset.f] = b.dataset.v;
+      o.sh.querySelectorAll('.op[data-f="' + b.dataset.f + '"]').forEach(function (x) { x.classList.toggle('on', x === b); });
+    }; });
+    o.sh.querySelector('.ok').onclick = function () { T2S[k] = cur; o.close(); toast(T2M[k] + ': ' + t2Sum(k)); };
+  }
+
+  /* send: the prompt (no media), the settings, then the templates */
+  async function t2Send() {
+    var tool = S.quick, tl = TOOLS[tool], ta = document.getElementById('bta'), text = ta ? ta.value.trim() : '';
+    if (!text) { toast('Enter your prompt first'); if (ta) ta.focus(); return; }
+    S.atts = []; S.title = text; S.thumb = null; S.scn = 'day'; S.convo = true; S.project = true;
+    S.i2v = { tool:tool, photo:null, note:text, tpl:null, prompt:text };
+    $('#bigc').classList.add('hide'); $('#qs').classList.add('hide'); $('#hero').style.display = 'none'; setBackX(false);
+    msgs.style.display = 'flex'; $('#fade').style.opacity = 1;
+    $('#bTop').innerHTML = ICON.newc; $('#bTop').setAttribute('aria-label', 'New chat');
+    await sleep(150);
+    add('<div class="me">' + esc(text) + '</div>');
+    add('<div class="chose"><div>' + ICON.ckb + '<span>' + T2M[tl.set] + '</span><strong>' + t2Sum(tl.set) + '</strong></div></div>');
+    $('#dock').style.display = 'block'; setInput('Reply…', '', 'i2v'); lockInput(true);
+    await sleep(500);
+    add('<div class="hand">Handed to <span style="display:inline-flex;transform:scale(.67)">' + AV + '</span><span style="color:#676779;margin-left:-4px">' + tl.agent + '</span></div>');
+    await sleep(400);
+    var c = agent();
+    await working(c, 'Thinking', '<b>Thought</b> 1s', 1000);
+    await stream(c, tl.look());
+    await stream(c, tl.ask);
+    window.TPLMODE(tl.mode);
+    lockInput(false); setInput('Reply…', tl.sample, 'i2v');
+  }
+
+  var t2css = document.createElement('style');
+  t2css.textContent = [
+    '#vChat .bigc:has(.t2row) .att[data-auto],#vChat .bigc:has(.t2row) #bAdd{display:none}',   /* no media for these two */
+    '#vChat .bigc:has(.t2row) textarea{min-height:calc(var(--f)*58)!important}',   /* room for a prompt, like the app’s box */
+    '#vChat .bigc:has(.t2row) .mic{margin-left:auto}',
+    '#vChat .bigc .t2row{display:flex;gap:calc(var(--f)*6);margin-top:calc(var(--f)*8)}',
+    '#vChat .bigc .t2row button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:calc(var(--f)*5);height:calc(var(--f)*30);border:0;border-radius:calc(var(--f)*8);background:#F4F5F7;color:#212127;font-size:calc(var(--f)*11);font-weight:500;white-space:nowrap;cursor:pointer}',
+    '#vChat .bigc .t2row button:active{transform:scale(.97)}',
+    '#vChat .bigc .t2row svg{flex:none;width:calc(var(--f)*15);height:calc(var(--f)*15)}',
+    '#vChat .t2scrim{position:absolute;inset:0;z-index:90;background:rgba(0,0,0,.35);transition:opacity .2s}',
+    '#vChat .t2sh{position:absolute;left:0;right:0;bottom:0;z-index:91;max-height:88%;overflow:auto;box-sizing:border-box;background:#fff;border-radius:calc(var(--f)*16) calc(var(--f)*16) 0 0;padding:0 calc(var(--f)*16) max(var(--bb, 0px), calc(var(--f)*28));animation:sheet .3s cubic-bezier(.2,.8,.2,1) both}',
+    '#vChat .t2sh.out{transform:translateY(100%);transition:transform .22s}',
+    '#vChat .t2sh .hd{display:flex;align-items:center;justify-content:space-between;height:calc(var(--f)*50)}',
+    '#vChat .t2sh .hd b{font-size:calc(var(--f)*15);font-weight:600;color:#212127}',
+    '#vChat .t2sh .hd button{width:calc(var(--f)*28);height:calc(var(--f)*28);padding:calc(var(--f)*3);border:0;background:none;cursor:pointer}',
+    '#vChat .t2sh .hd svg{width:100%;height:100%;display:block}',
+    '#vChat .t2sh .lb{margin:calc(var(--f)*10) 0 calc(var(--f)*8);font-size:calc(var(--f)*13);font-weight:600;color:#212127}',
+    '#vChat .t2sh .gr{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--f)*8)}',
+    '#vChat .t2sh .gr.g4{grid-template-columns:repeat(4,1fr)}',
+    '#vChat .t2sh .op{display:flex;align-items:center;justify-content:center;gap:calc(var(--f)*6);height:calc(var(--f)*36);box-sizing:border-box;border:1px solid #E6E8EE;border-radius:calc(var(--f)*8);background:#fff;color:#212127;font-size:calc(var(--f)*12);font-weight:600;cursor:pointer}',
+    '#vChat .t2sh .op.on{border:2px solid #28B1DE;background:#F2FBFE}',
+    '#vChat .t2sh .op i{display:block;flex:none;border-radius:calc(var(--f)*2);background:#C9CED7}',
+    '#vChat .t2sh .op.on i{background:#28B1DE}',
+    '#vChat .t2sh .op .au{width:calc(var(--f)*16);height:calc(var(--f)*16);color:#9C9CAA}',
+    '#vChat .t2sh .op.on .au{color:#28B1DE}',
+    '#vChat .t2sh .t2ta{display:block;width:100%;height:calc(var(--f)*120);box-sizing:border-box;padding:calc(var(--f)*10) calc(var(--f)*12);border:1px solid #E6E8EE;border-radius:calc(var(--f)*12);font:inherit;font-size:calc(var(--f)*12);line-height:1.45;color:#212127;resize:none;outline:none}',
+    '#vChat .t2sh .t2ta:focus{border-color:#49C6EF}',
+    '#vChat .t2sh .t2tabs{display:flex;gap:calc(var(--f)*4);overflow-x:auto;margin:calc(var(--f)*12) calc(var(--f)*-16) calc(var(--f)*10);padding:0 calc(var(--f)*16);scrollbar-width:none}',
+    '#vChat .t2sh .t2tabs::-webkit-scrollbar{display:none}',
+    '#vChat .t2sh .t2tabs button{flex:none;height:calc(var(--f)*26);padding:0 calc(var(--f)*12);border:0;border-radius:calc(var(--f)*13);background:none;color:#676779;font-size:calc(var(--f)*12);font-weight:500;cursor:pointer}',
+    '#vChat .t2sh .t2tabs button.on{background:#49C6EF;color:#fff}',
+    '#vChat .t2sh .t2chips{display:flex;flex-wrap:wrap;gap:calc(var(--f)*8);min-height:calc(var(--f)*150);align-content:flex-start}',
+    '#vChat .t2sh .t2chips button{height:calc(var(--f)*30);padding:0 calc(var(--f)*12);border:1px solid #C9CED7;border-radius:calc(var(--f)*6);background:#fff;color:#212127;font-size:calc(var(--f)*12);cursor:pointer}',
+    '#vChat .t2sh .t2chips button.on{border-color:#28B1DE;background:#F2FBFE;color:#28B1DE}',
+    '#vChat .i2vout:has(.t2grid){border:0;background:none;border-radius:0}',
+    '#vChat .i2vout .t2grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--f)*6);width:100%;height:100%}',
+    '#vChat .i2vout .t2grid img{width:100%;height:100%;object-fit:cover;display:block;border-radius:calc(var(--f)*10);border:1px solid #C9CED7;box-sizing:border-box}',
+    '#vChat .i2vout:has(.t2grid) .ish,#vChat .i2vout:has(.t2grid) .ved{display:none}'
+  ].join('');
+  document.head.appendChild(t2css);
+
   var NODES = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.32 10.76 15.7 6.42M8.32 13.24l7.38 4.34"/></svg>';
   var PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.83 2.83 0 1 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>';
   var VOL0 = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="#fff"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
