@@ -3052,6 +3052,11 @@ body,#device{touch-action:manipulation}
   (function backStack() {
     var b = document.getElementById('bBack'); if (!b) return;
     b.addEventListener('click', function (e) {
+      /* Vita 2026-12-15: opened from the launcher on an AI Creation tool, ✕ goes straight back to the launcher */
+      if (b.dataset.x && window.__fromLauncher && !(document.getElementById('msgs') || {}).children.length) {
+        e.stopImmediatePropagation(); e.preventDefault(); window.__fromLauncher = false; goHome();
+        setTimeout(function () { cancelGoal(); }, 300); return;
+      }
       if (b.dataset.x) return;                       // "Cancel" state keeps its own behaviour
       var m = document.getElementById('msgs');
       var inConversation = m && m.style.display !== 'none' && m.children.length > 0;
@@ -3407,6 +3412,7 @@ body,#device{touch-action:manipulation}
      lands here and the conversation starts on it. Nothing new is invented — it fills the
      same composer the user would have filled, then presses the same Send. */
   function handoff(d) {
+    if (d.start && d.goal === 'AI Creation' && window.AICSTART) { window.AICSTART(d); return; }   // Vita 2026-12-15: launcher tool → start screen
     var text = (d.text || '').trim(), n = Math.max(0, d.n || 0);
     if (d.goal === 'Video Editing' || d.goal === 'Auto Edit') { S.goal = d.goal; S.quick = d.quick || null; }
     window.__handSlash = (d.quick && d.sub) ? { label:d.quick, base:d.sub } : null;   // vBUBBLE, below
@@ -4802,6 +4808,8 @@ function slideFold(card, on) {
     '#vChat .ttray .va svg{width:F13;height:F13}',
     '#vChat .ttray .bd{overflow:hidden;transition:height .28s cubic-bezier(.2,.8,.2,1),opacity .22s}',
     '#vChat .ttray.drag .bd{transition:none}',
+    '#vChat .ttray.fold .bd{opacity:0}',
+    '#vChat .ttray.fold .hd{cursor:pointer}',
     '#vChat .ttray.min .bd{opacity:0}',
     '#vChat .ttray.min{padding-bottom:F10}',
     '#vChat .ttray .ls{display:flex;gap:F8;overflow-x:auto;scrollbar-width:none;padding:F10 F14 0;scroll-snap-type:x proximity;scroll-padding-left:F14}',
@@ -4854,6 +4862,9 @@ function slideFold(card, on) {
     '@media (prefers-reduced-motion:reduce){#vChat .ttray.min{animation:none}}',
     /* Vita 2026-12-14: open and folded both say "Try Templates"; the fitted title stays hidden */
     '#vChat .ttray .tt .tm{display:none}',
+    /* Vita 2026-12-15: "(optional)" says a template is a nice-to-try, not a must — same grey as "Quick Start from Tools (optional)" */
+    '#vChat .ttray .tt .ttopt{display:inline;font-weight:400;color:#676779}','#vChat .ttray .tt,#vChat .ttray .tt .to{white-space:nowrap}',
+    '#vChat .ttray.min .tt .ttopt{display:none}',
     '#vChat .ttray.min .bd{width:0}',
     '#vChat .ttray.min .hd .tt{flex:0 1 auto}',
     '#vChat .ttray.min .gb{height:F3;margin-bottom:F4}',
@@ -4873,14 +4884,21 @@ function slideFold(card, on) {
   var FITT = null, bar = null, shown = null, hush = null, mini = false;
   function hideBar() { if (bar) { bar.remove(); bar = null; } shown = null; }
   function full() { var ls = bar && bar.querySelector('.ls'); return ls ? ls.offsetHeight : 0; }
+  /* Vita 2026-12-15: a tap or a drag on the grab bar folds / unfolds the thumbnails. Folded keeps the
+     full-width header ("Try Templates (optional) · See all"), so the change is one smooth height move. */
   function setMin(v) {
-    v = false;   // Vita 2026-12-14: no folded tab — the tray always stays open (a drag on the grab bar springs back)
     mini = v; if (!bar) return;
-    bar.classList.toggle('min', v);
-    var bd = bar.querySelector('.bd');   // Vita 2026-12-14: open = auto height, so thumbs laid out later (iOS) are never cut off
-    if (v) bd.style.height = '0px';
-    else if (bd.style.height) { bd.style.height = full() + 'px'; setTimeout(function () { if (!mini && bar && bar.querySelector('.bd') === bd) bd.style.height = ''; }, 320); }   // spring back from a drag, then let go
-    bar.querySelector('.gb').setAttribute('aria-label', v ? 'Show templates' : 'Shrink templates');
+    var bd = bar.querySelector('.bd');   // open = auto height, so thumbs laid out later (iOS) are never cut off
+    bar.classList.toggle('fold', v);
+    if (v) {
+      if (!bd.style.height) { bd.style.height = full() + 'px'; void bd.offsetHeight; }   // from auto to a number, so it can animate
+      bd.style.height = '0px';
+    } else if (bd.style.height) {
+      bd.style.height = full() + 'px';
+      setTimeout(function () { if (!mini && bar && bar.querySelector('.bd') === bd) bd.style.height = ''; }, 320);
+    }
+    bar.querySelector('.gb').setAttribute('aria-label', v ? 'Show templates' : 'Hide templates');
+    bar.querySelector('.gb').setAttribute('aria-expanded', v ? 'false' : 'true');
   }
   function addThumb(ls, t, list, i, first) {
     var b = thumb(t); if (!(MODE && MODE.still)) b.querySelector('i').insertAdjacentHTML('beforeend', '<em>' + PLAY + '</em>');
@@ -4898,7 +4916,7 @@ function slideFold(card, on) {
       if (y0 === null) return;
       var dy = (e.clientY - y0) / k; if (Math.abs(dy) > 3) moved = true; if (!moved) return;
       var h = Math.max(0, Math.min(H, h0 - dy));
-      bar.classList.remove('min'); bd.style.height = h + 'px'; bd.style.opacity = H ? Math.max(.1, h / H) : 1;
+      bar.classList.remove('fold'); bd.style.height = h + 'px'; bd.style.opacity = H ? Math.max(.1, h / H) : 1;
     });
     function end(e) {
       if (y0 === null) return;
@@ -4908,7 +4926,7 @@ function slideFold(card, on) {
     }
     gb.addEventListener('pointerup', end); gb.addEventListener('pointercancel', end);
     gb.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMin(!mini); } });
-    bar.addEventListener('click', function (e) { if (mini && !e.target.closest('.va,.gb')) setMin(false); });   // the whole folded tab opens it
+    bar.addEventListener('click', function (e) { if (mini && e.target.closest('.hd') && !e.target.closest('.va')) setMin(false); });   // the folded header opens it too
   }
   /* Vita 2026-12-14: the start screen shows the tray too (AI Creation, a tool picked): it sits on the
      composer, and a template picked there goes with the first send (vI2V reads TPLMODE.pick). */
@@ -4935,7 +4953,7 @@ function slideFold(card, on) {
     hideBar(); shown = src.key;
     bar = document.createElement('div'); bar.className = 'ttray' + (mini ? ' min' : '');
     bar.innerHTML = '<div class="gb" role="button" tabindex="0"><i></i></div>' +
-      '<div class="hd">' + SPARK + '<span class="tt"><span class="to">Try Templates</span><span class="tm">' + src.title + '</span></span><span class="mini">' +
+      '<div class="hd">' + SPARK + '<span class="tt"><span class="to">Try Templates<span class="ttopt"> (optional)</span></span><span class="tm">' + src.title + '</span></span><span class="mini">' +
       src.items.slice(0, 3).map(function (t) { return '<span style="background-image:url(&quot;' + t.jpg + '&quot;)"></span>'; }).join('') +
       '</span><button type="button" class="va">See all' + CHEV + '</button></div><div class="bd"><div class="ls"></div></div>';
     var ls = bar.querySelector('.ls'), items = src.items.slice();
@@ -4944,7 +4962,7 @@ function slideFold(card, on) {
     bar.querySelector('.va').onclick = function (e) { e.stopPropagation(); openSheet(); };
     if (homeNow) { var bc = document.getElementById('bigc'); bar.classList.add('home'); bc.parentNode.insertBefore(bar, bc); }
     else dock.insertBefore(bar, dock.querySelector('.comp'));
-    wireGrab(); setMin(mini); mark(); if (homeNow) homePlace();
+    wireGrab(); bar.classList.add('drag'); setMin(mini); void bar.offsetHeight; bar.classList.remove('drag'); mark(); if (homeNow) homePlace();   // a rebuilt tray takes the fold state without animating
   }
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'cin') { if (!e.target.value.trim()) hush = null; sugPaint(); } });
   setInterval(sugPaint, 300);                                        // shows / hides with the direction step
@@ -5746,16 +5764,29 @@ document.addEventListener('click', function (e) {
   }
   /* Vita 2026-12-15: the new chat opens straight on AI Creation › <tool> — no launcher home in between
      (it used to flash the goals, then the quick actions) — and photo tools open the picker at once. */
-  function freshTool(tool) {
+  function freshTool(tool, atts, text) {
     newChat();
     S.goal = 'AI Creation';
     var h = $('#hero'); h.style.transition = 'none'; h.classList.add('dim'); void h.offsetHeight; h.style.transition = '';
     renderGoals(); renderQuick();
     var q = [].slice.call(document.querySelectorAll('#qs .qi')).filter(function (x) { return x.textContent.trim() === tool; })[0];
     if (!q) return;
+    if (atts && atts.length && TOOLS[tool] && !TOOLS[tool].text) S.atts = atts;   // a photo picked in the launcher comes along
     q.click();
+    if (text) setTimeout(function () { var ta = document.getElementById('bta'); if (ta) { ta.value = text; ta.dispatchEvent(new Event('input', { bubbles:true })); } }, 900);
     if (TOOLS[tool] && !TOOLS[tool].text && !hasPhoto() && !document.querySelector('.sheet.pk')) openI2VPicker();
   }
+  /* Vita 2026-12-15: the launcher's AI Creation tools open here, on the same start screen (picker,
+     template tray, Add Tags …), instead of jumping straight into a chat */
+  window.AICSTART = function (d) {
+    var atts = (d.atts || []).filter(function (a) { return !a.d; }).slice(0, 1).map(function (a, i) {
+      var id = 'hand' + Date.now() + '_' + i; window.IMG = window.IMG || {}; IMG[id] = a.src; return { id:id, d:null, t:null };
+    });
+    freshTool(d.quick, atts, (d.text || '').trim());
+    window.__fromLauncher = true;
+  };
+  (function () { var _nc = newChat; newChat = function () { window.__fromLauncher = false; return _nc.apply(this, arguments); }; })();   // any other new chat forgets the launcher entry
+  window.AICTOOLS = Object.keys(TOOLS);
   async function again() {
     if (TL().text) return otherTool('Make another ' + S.i2v.tool, S.i2v.tool, 'Sure! Let’s make another one.');
     me('Make another ' + S.i2v.tool); window.TPLMODE(null); window.__tplPick = null;
@@ -6120,10 +6151,10 @@ document.addEventListener('click', function (e) {
     await sleep(500);
     add('<div class="hand">Handed to <span style="display:inline-flex;transform:scale(.67)">' + AV + '</span><span style="color:#676779;margin-left:-4px">' + tl.agent + '</span></div>');
     await sleep(400);
+    if (hp) return goPicked(hp);   // Vita 2026-12-15 QA: a template picked → one reply ("<template> suits your idea…"), not two
     var c = agent();
     await working(c, 'Thinking', '<b>Thought</b> 1s', 1000);
     await stream(c, tl.look());
-    if (hp) return goPicked(hp);
     await stream(c, tl.ask);
     window.TPLMODE(tl.mode);
     lockInput(false); setInput('Reply…', tl.sample, 'i2v');

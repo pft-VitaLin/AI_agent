@@ -1121,7 +1121,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 /* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
    the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
    ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
-var AGENT_BUILD = '20261209l';
+var AGENT_BUILD = '20261215a';
 var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
               + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
                  /* opened from disk the browser keeps its own copy of the iframe, and a
@@ -1462,6 +1462,15 @@ function openLauncherPicker(onAdd) {
     picked.subs.forEach(function (pair) {
       var label = pair[0], text = pair[1];
       var b = chip(label, 'sub' + (pickedSub === label ? ' sub-on' : ''), function () {
+        /* Vita 2026-12-15: an AI Creation tool opens the agent's AI Creation start screen on that tool
+           (photo picker, template tray, Add Tags …), the same flow as picking it inside the agent */
+        if (picked.l === 'AI Creation' && AIC_START.indexOf(label) >= 0) {
+          b.classList.add('sub-on');
+          openAgent('agent', { start:true, goal:'AI Creation', quick:label, text:prompt.value.trim(), n:attachN,
+                               atts:attachItems.map(function (it) { return { src:'../' + it.jpg, d:it.d || null }; }) });
+          setTimeout(function () { b.classList.remove('sub-on'); clearComposer(); }, 260);
+          return;
+        }
         // sub-chips only toggle a class — no rebuild
         pickedSub = (pickedSub === label) ? null : label;
         Array.prototype.forEach.call(row.querySelectorAll('.chip.sub'), function (c) { c.classList.remove('sub-on'); });
@@ -1550,11 +1559,14 @@ function openLauncherPicker(onAdd) {
                  /* the exact stills the user picked, as the iframe will see them */
                  atts: attachItems.map(function (it) { return { src: '../' + it.jpg, d: it.d || null }; }) };
     openAgent('agent', hand);
-    setTimeout(function () {                      // leave the launcher composer clean behind the overlay
-      prompt.value = ''; setSlash(null); prompt.dispatchEvent(new Event('input'));
-      attachRow.innerHTML = ''; attachRow.classList.remove('on'); attachN = 0; attachItems = []; syncSend();
-    }, 260);
+    setTimeout(clearComposer, 260);               // leave the launcher composer clean behind the overlay
   });
+  function clearComposer() {
+    pickedSub = null; Array.prototype.forEach.call(row.querySelectorAll('.chip.sub'), function (c) { c.classList.remove('sub-on'); });
+    prompt.value = ''; setSlash(null); prompt.dispatchEvent(new Event('input'));
+    attachRow.innerHTML = ''; attachRow.classList.remove('on'); attachN = 0; attachItems = []; syncSend();
+  }
+  var AIC_START = ['Image to Video', 'Image to Image', 'Motion Swap', 'Text to Video', 'Text to Image'];   // the tools the agent runs end to end
 
   render();
   syncSend();
