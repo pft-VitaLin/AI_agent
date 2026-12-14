@@ -4761,6 +4761,9 @@ function slideFold(card, on) {
     '#vChat .ttray{z-index:0;margin:0;padding:0;border:0;border-radius:F20 F20 0 0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}',
     '#vChat .ttray::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:calc(F231 + 400px);border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,0) F106,#fff F231),linear-gradient(90deg,#FFECF6,#E2F7FF)}',
     '#vChat .ttray ~ .comp{position:relative;z-index:1}',
+    '#vChat .ttray{animation-fill-mode:backwards}',   /* Vita 2026-12-14: no transform left after the slide-in (iOS painted the tray over the reply bar) */
+    '#vChat .ttray ~ .comp{-webkit-transform:translateZ(0);transform:translateZ(0)}',   /* keep the reply bar on its own layer above the tray */
+    '#vChat .ttray .ls{padding-bottom:F6!important}',   /* room for the picked ring and shadow */
     '#vChat .ttray .gb{height:F13;align-items:flex-end}',
     '#vChat .ttray .gb i{background:rgba(33,33,39,.2)}',
     '#vChat .ttray .gb:hover i,#vChat .ttray.drag .gb i{background:rgba(33,33,39,.32)}',
@@ -4813,7 +4816,9 @@ function slideFold(card, on) {
     v = false;   // Vita 2026-12-14: no folded tab — the tray always stays open (a drag on the grab bar springs back)
     mini = v; if (!bar) return;
     bar.classList.toggle('min', v);
-    bar.querySelector('.bd').style.height = (v ? 0 : full()) + 'px';
+    var bd = bar.querySelector('.bd');   // Vita 2026-12-14: open = auto height, so thumbs laid out later (iOS) are never cut off
+    if (v) bd.style.height = '0px';
+    else if (bd.style.height) { bd.style.height = full() + 'px'; setTimeout(function () { if (!mini && bar && bar.querySelector('.bd') === bd) bd.style.height = ''; }, 320); }   // spring back from a drag, then let go
     bar.querySelector('.gb').setAttribute('aria-label', v ? 'Show templates' : 'Shrink templates');
   }
   function addThumb(ls, t, list, i, first) {
