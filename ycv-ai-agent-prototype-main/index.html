@@ -6098,8 +6098,9 @@ document.addEventListener('click', function (e) {
       return '<button type="button" class="op' + (cur[f] === v ? ' on' : '') + '" data-f="' + f + '" data-v="' + v + '">' + ic + '<span>' + v + '</span></button>';
     }
     p.innerHTML = '<div class="choose i2va t2c" data-pick="1" role="group" aria-label="Settings">' +
-      '<div class="t"><span>Settings</span><span class="tri"><button id="oX" class="xbtn" aria-label="Dismiss">' + XSVG + '</button></span></div>' +
-      T2OPT[k].map(function (s) { return '<div class="lb">' + s[1] + '</div>' + (s[0] === 'dur' ? bar(s) : '<div class="gr">' + s[2].map(function (v) { return tile(s[0], v); }).join('') + '</div>'); }).join('') +
+      /* Vita 2026-12-15: no "Settings" title — the ✕ sits on the first option label's row */
+      '<div class="t t2notitle"><span class="tri"><button id="oX" class="xbtn" aria-label="Dismiss">' + XSVG + '</button></span></div>' +
+      T2OPT[k].map(function (s) { return '<div class="lb">' + s[1] + '</div>' + (s[0] === 'dur' ? bar(s) : '<div class="gr g-' + s[0] + '">' + s[2].map(function (v) { return tile(s[0], v); }).join('') + '</div>'); }).join('') +
       '<div class="cwrap"><button class="cbtn" id="sGo" type="button">Generate</button></div></div>';
     p.querySelectorAll('.op').forEach(function (b) { b.onclick = function () {
       cur[b.dataset.f] = b.dataset.v;
@@ -6162,6 +6163,8 @@ document.addEventListener('click', function (e) {
 
   var t2css = document.createElement('style');
   t2css.textContent = [
+    '#vChat .t2c{position:relative}',
+    '#vChat .t2c > .t.t2notitle{position:absolute;right:calc(var(--f)*14);margin:calc(var(--f)*10) 0 0;padding:0;height:auto;z-index:1}',
     '#vChat .bigc:has(.t2row) .att[data-auto],#vChat .bigc:has(.t2row) #bAdd{display:none}',   /* no media for these two */
     '#vChat .bigc:has(.t2row) textarea{min-height:calc(var(--f)*58)!important}',   /* room for a prompt, like the app’s box */
     '#vChat .bigc:has(.t2row) .mic{margin-left:auto}',
@@ -6182,6 +6185,9 @@ document.addEventListener('click', function (e) {
     '#device #vChat #panel .t2c .t2bar + .lb{margin-top:calc(var(--f)*14)}',
     '#device #vChat #panel .t2c .gr::-webkit-scrollbar{display:none}',
     '#device #vChat #panel .t2c .op{flex:none;min-width:calc(var(--f)*54);display:flex;align-items:center;justify-content:center;gap:calc(var(--f)*5);height:calc(var(--f)*34);padding:0 calc(var(--f)*10);box-sizing:border-box;border:1px solid #E6E8EE;border-radius:calc(var(--f)*8);background:#fff;color:#212127;font-size:calc(var(--f)*12);font-weight:600;cursor:pointer}',
+    /* Vita 2026-12-15: Aspect Ratio — three to a row, filling the card width */
+    '#device #vChat #panel .t2c .gr.g-ratio{display:grid;grid-template-columns:repeat(3,1fr)}',
+    '#device #vChat #panel .t2c .gr.g-ratio .op{min-width:0;width:100%}',
     '#device #vChat #panel .t2c .op.on{border:2px solid #28B1DE;background:#F2FBFE}',
     '#device #vChat #panel .t2c .op i{display:block;flex:none;border-radius:calc(var(--f)*2);background:#C9CED7}',
     '#device #vChat #panel .t2c .op.on i{background:#28B1DE}',
