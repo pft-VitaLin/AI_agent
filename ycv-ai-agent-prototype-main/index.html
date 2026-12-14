@@ -6188,6 +6188,9 @@ document.addEventListener('click', function (e) {
     /* Vita 2026-12-15: Aspect Ratio — three to a row, filling the card width */
     '#device #vChat #panel .t2c .gr.g-ratio{display:grid;grid-template-columns:repeat(3,1fr)}',
     '#device #vChat #panel .t2c .gr.g-ratio .op{min-width:0;width:100%}',
+    /* every other option row shares the full width equally (Quality 3 → thirds, Number of Output 4 → quarters) */
+    '#device #vChat #panel .t2c .gr:not(.g-ratio){display:grid;grid-auto-flow:column;grid-auto-columns:1fr}',
+    '#device #vChat #panel .t2c .gr:not(.g-ratio) .op{min-width:0;width:100%}',
     '#device #vChat #panel .t2c .op.on{border:2px solid #28B1DE;background:#F2FBFE}',
     '#device #vChat #panel .t2c .op i{display:block;flex:none;border-radius:calc(var(--f)*2);background:#C9CED7}',
     '#device #vChat #panel .t2c .op.on i{background:#28B1DE}',
