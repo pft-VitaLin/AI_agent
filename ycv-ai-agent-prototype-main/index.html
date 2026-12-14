@@ -6073,7 +6073,7 @@ document.addEventListener('click', function (e) {
       var H = host.getBoundingClientRect(), B = bc.getBoundingClientRect(), f = parseFloat(getComputedStyle(host).getPropertyValue('--f')) || 1;
       cd.style.bottom = (H.bottom - B.top + 8 * f) + 'px';
       var tg = document.querySelector('#qs:not(.hide) .tgrid'), lim = tg ? tg.getBoundingClientRect().bottom + 30 * f : H.top + 100 * f;   // stays under the tool buttons (and the A / B pill)
-      cd.querySelector('.bd').style.maxHeight = Math.max(90 * f, B.top - 8 * f - lim - 44 * f - 17 * f - 44 * f) + 'px';
+      cd.querySelector('.bd').style.maxHeight = Math.max(90 * f, B.top - 8 * f - lim - 44 * f - 17 * f - 40 * f) + 'px';
     }
     var ro = window.ResizeObserver ? new ResizeObserver(place) : null;
     var onIn = function () { paint(); place(); };
@@ -6243,15 +6243,15 @@ document.addEventListener('click', function (e) {
     '#vChat .t2tc .hd .x svg{width:100%;height:100%;display:block}',
     '#vChat .t2tc .bd{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding-top:calc(var(--f)*12)}',
     /* Vita 2026-12-15: parent = underlined category tabs on a hairline; child = small grey pills under it */
-    '#vChat .t2tc .t2tabs{display:flex;gap:calc(var(--f)*18);overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;margin:0 calc(var(--f)*-13);padding:0 calc(var(--f)*13);border-bottom:1px solid #E6E8EE;scrollbar-width:none}',
+    '#vChat .t2tc .t2tabs{display:flex;gap:calc(var(--f)*14);overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;margin:0 calc(var(--f)*-13);padding:0 calc(var(--f)*13);border-bottom:1px solid #E6E8EE;scrollbar-width:none}',
     '#vChat .t2tc .t2tabs::-webkit-scrollbar,#vChat .t2tc .bd::-webkit-scrollbar{display:none}',
-    '#vChat .t2tc .t2tabs button{flex:none;position:relative;height:calc(var(--f)*32);padding:0;border:0;background:none;color:#9C9CAB;font-size:calc(var(--f)*13);font-weight:600;cursor:pointer;transition:color .15s}',
+    '#vChat .t2tc .t2tabs button{flex:none;position:relative;height:calc(var(--f)*28);padding:0;border:0;background:none;color:#9C9CAB;font-size:calc(var(--f)*10.4);font-weight:600;cursor:pointer;transition:color .15s}',
     '#vChat .t2tc .t2tabs button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:1px;background:#49C6EF;transform:scaleX(0);transition:transform .2s}',
     '#vChat .t2tc .t2tabs button.on{color:#212127}',
     '#vChat .t2tc .t2tabs button.on::after{transform:scaleX(1)}',
     '#vChat .t2tc .t2chips{display:flex;flex-wrap:wrap;gap:calc(var(--f)*5)}',
-    /* Vita 2026-12-15: child tags at 80% of the tab text (13 → 10.4), pills scaled down with them */
-    '#vChat .t2tc .t2chips button{height:calc(var(--f)*22);padding:0 calc(var(--f)*8);border:1px solid transparent;border-radius:calc(var(--f)*11);background:#EEF0F3;color:#454552;font-size:calc(var(--f)*10.4);font-weight:400;cursor:pointer}',
+    /* Vita 2026-12-15: tabs and tags both at 80% (tabs 13 → 10.4 bold, tags 11 → 8.8 regular); the pills shrink with them */
+    '#vChat .t2tc .t2chips button{height:calc(var(--f)*20);padding:0 calc(var(--f)*7);border:1px solid transparent;border-radius:calc(var(--f)*10);background:#EEF0F3;color:#454552;font-size:calc(var(--f)*8.8);font-weight:400;cursor:pointer}',
     '#vChat .t2tc .t2chips button.on{border-color:#28B1DE;background:#E6F7FD;color:#1A9BC9}',
     '#vChat.tagc-on .ttray.home{visibility:hidden}',
     '#vChat .i2vout:has(.t2grid){border:0;background:none;border-radius:0}',
