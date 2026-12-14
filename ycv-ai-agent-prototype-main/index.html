@@ -5716,9 +5716,12 @@ document.addEventListener('click', function (e) {
        1px #C9CED7 line, share in a glass circle top-right, Edit pill bottom-right, then the round buttons
        6 below. Figma's card is 137x241 (9:16); here it is 241 high with the clip's own width (at most 288). */
     var r = (cfg && t2R(cfg.ratio)) || t.r || 4 / 3, H = 241, Wd = Math.min(288, Math.round(H * r)); if (Wd === 288) H = Math.round(288 / r);
-    if (many) { Wd = 288; H = Math.round((288 - 6) / 2 / r) * Math.ceil(many / 2) + 6 * (Math.ceil(many / 2) - 1); }
+    /* Vita 2026-12-15: several images stay small — upright ones in one row, square / wide ones two to a row */
+    var cols = 1;
+    if (many) { cols = r < 1 ? many : Math.min(many, 2); var tw = r < 1 ? Math.floor((288 - 6 * (cols - 1)) / cols) : r >= 1.3 ? 141 : 112, rows = Math.ceil(many / cols);
+                Wd = tw * cols + 6 * (cols - 1); H = Math.round(tw / r) * rows + 6 * (rows - 1); }
     var out = line(c, '<div class="i2vout" style="width:calc(var(--f)*' + Wd + ');height:calc(var(--f)*' + H + ')">' +
-      (many ? '<div class="t2grid">' + t2Pics(t, many).map(function (j) { return '<img alt="" src="' + j + '">'; }).join('') + '</div>' :
+      (many ? '<div class="t2grid" style="grid-template-columns:repeat(' + cols + ',1fr)">' + t2Pics(t, many).map(function (j) { return '<img alt="" src="' + j + '">'; }).join('') + '</div>' :
        img ? '<img alt="" src="' + t.jpg + '">' : '<video muted loop autoplay playsinline poster="' + t.jpg + '" src="' + t.mp4 + '"></video>') +
       '<button type="button" class="ish" aria-label="Share">' + NODES + '</button>' +
       '<button type="button" class="ved" aria-label="Edit">' + PEN + 'Edit</button>' +
@@ -6051,7 +6054,7 @@ document.addEventListener('click', function (e) {
     if (tagc) { closeTagCard(); return; }                               // Add Tags again closes it
     var host = document.getElementById('vChat'), bc = document.getElementById('bigc'), ta0 = document.getElementById('bta'), tab = 0;
     var cd = document.createElement('div'); cd.className = 't2tc'; cd.setAttribute('role', 'dialog'); cd.setAttribute('aria-label', 'Add Tags');
-    cd.innerHTML = '<div class="hd"><b>Add Tags</b><button type="button" class="x" aria-label="Close">' + IC_X + '</button></div><div class="bd"><div class="t2tabs" role="tablist"></div><div class="t2chips"></div></div>';
+    cd.innerHTML = '<div class="hd"><b>Add Tags</b><button type="button" class="x" aria-label="Close">' + IC_X + '</button></div><div class="t2tabs" role="tablist"></div><div class="bd"><div class="t2chips"></div></div>';   // Vita 2026-12-15: tabs stay put (sideways only); only the tags scroll, up and down
     var tabs = cd.querySelector('.t2tabs'), chips = cd.querySelector('.t2chips');
     var has = function (w) { return ta0.value.toLowerCase().indexOf(w.toLowerCase()) >= 0; };
     function paint() {
@@ -6070,7 +6073,7 @@ document.addEventListener('click', function (e) {
       var H = host.getBoundingClientRect(), B = bc.getBoundingClientRect(), f = parseFloat(getComputedStyle(host).getPropertyValue('--f')) || 1;
       cd.style.bottom = (H.bottom - B.top + 8 * f) + 'px';
       var tg = document.querySelector('#qs:not(.hide) .tgrid'), lim = tg ? tg.getBoundingClientRect().bottom + 30 * f : H.top + 100 * f;   // stays under the tool buttons (and the A / B pill)
-      cd.querySelector('.bd').style.maxHeight = Math.max(90 * f, B.top - 8 * f - lim - 44 * f - 17 * f) + 'px';
+      cd.querySelector('.bd').style.maxHeight = Math.max(90 * f, B.top - 8 * f - lim - 44 * f - 17 * f - 44 * f) + 'px';
     }
     var ro = window.ResizeObserver ? new ResizeObserver(place) : null;
     var onIn = function () { paint(); place(); };
@@ -6170,6 +6173,8 @@ document.addEventListener('click', function (e) {
     '#vChat .bigc:has(.t2row) .mic{margin-left:auto}',
     '#vChat .bigc .t2row{display:flex;gap:calc(var(--f)*6);margin:calc(var(--f)*8) calc(var(--f)*8) 0 calc(var(--f)*10)}',   /* Vita 2026-12-15: lines up with the text and the send button */
     '#vChat .bigc .t2row.nil{display:none}',
+    /* Vita 2026-12-15: Text to Image has no Add Tags / Inspiration row — the box hugs its content, no empty strip under it */
+    '#vChat .bigc:has(.t2row.nil){min-height:0!important;height:auto!important}',
     '#vChat .bigc:has(.t2row) .att:not([data-auto]){display:none}',   /* Vita 2026-12-14: the photo hides with a text tool, back with a photo tool */
     '#device #vChat #panel .t2c .lb{margin:0 0 calc(var(--f)*8);font-size:calc(var(--f)*13);font-weight:600;color:#212127}',
     '#device #vChat #panel .t2c .gr + .lb{margin-top:calc(var(--f)*14)}',
@@ -6236,17 +6241,21 @@ document.addEventListener('click', function (e) {
     '#vChat .t2tc .hd b{font-size:calc(var(--f)*15);font-weight:600;color:#212127}',
     '#vChat .t2tc .hd .x{width:calc(var(--f)*24);height:calc(var(--f)*24);padding:calc(var(--f)*4);border:0;background:none;cursor:pointer}',
     '#vChat .t2tc .hd .x svg{width:100%;height:100%;display:block}',
-    '#vChat .t2tc .bd{overflow-y:auto;scrollbar-width:none}',
-    '#vChat .t2tc .t2tabs{display:flex;gap:calc(var(--f)*4);overflow-x:auto;margin:0 calc(var(--f)*-13) calc(var(--f)*10);padding:0 calc(var(--f)*13);scrollbar-width:none}',
+    '#vChat .t2tc .bd{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding-top:calc(var(--f)*12)}',
+    /* Vita 2026-12-15: parent = underlined category tabs on a hairline; child = small grey pills under it */
+    '#vChat .t2tc .t2tabs{display:flex;gap:calc(var(--f)*18);overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;margin:0 calc(var(--f)*-13);padding:0 calc(var(--f)*13);border-bottom:1px solid #E6E8EE;scrollbar-width:none}',
     '#vChat .t2tc .t2tabs::-webkit-scrollbar,#vChat .t2tc .bd::-webkit-scrollbar{display:none}',
-    '#vChat .t2tc .t2tabs button{flex:none;height:calc(var(--f)*26);padding:0 calc(var(--f)*12);border:0;border-radius:calc(var(--f)*13);background:none;color:#676779;font-size:calc(var(--f)*12);font-weight:500;cursor:pointer}',
-    '#vChat .t2tc .t2tabs button.on{background:#49C6EF;color:#fff}',
-    '#vChat .t2tc .t2chips{display:flex;flex-wrap:wrap;gap:calc(var(--f)*8)}',
-    '#vChat .t2tc .t2chips button{height:calc(var(--f)*30);padding:0 calc(var(--f)*12);border:1px solid #E6E8EE;border-radius:calc(var(--f)*8);background:#fff;color:#212127;font-size:calc(var(--f)*12);font-weight:500;cursor:pointer}',
-    '#vChat .t2tc .t2chips button.on{border:2px solid #28B1DE;padding:0 calc(var(--f)*11);background:#F2FBFE;color:#212127}',
+    '#vChat .t2tc .t2tabs button{flex:none;position:relative;height:calc(var(--f)*32);padding:0;border:0;background:none;color:#9C9CAB;font-size:calc(var(--f)*13);font-weight:600;cursor:pointer;transition:color .15s}',
+    '#vChat .t2tc .t2tabs button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:1px;background:#49C6EF;transform:scaleX(0);transition:transform .2s}',
+    '#vChat .t2tc .t2tabs button.on{color:#212127}',
+    '#vChat .t2tc .t2tabs button.on::after{transform:scaleX(1)}',
+    '#vChat .t2tc .t2chips{display:flex;flex-wrap:wrap;gap:calc(var(--f)*6)}',
+    '#vChat .t2tc .t2chips button{height:calc(var(--f)*26);padding:0 calc(var(--f)*10);border:1px solid transparent;border-radius:calc(var(--f)*13);background:#EEF0F3;color:#454552;font-size:calc(var(--f)*11);font-weight:500;cursor:pointer}',
+    '#vChat .t2tc .t2chips button.on{border-color:#28B1DE;background:#E6F7FD;color:#1A9BC9}',
     '#vChat.tagc-on .ttray.home{visibility:hidden}',
     '#vChat .i2vout:has(.t2grid){border:0;background:none;border-radius:0}',
-    '#vChat .i2vout .t2grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--f)*6);width:100%;height:100%}',
+    '#vChat .i2vout .t2grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:calc(var(--f)*6);width:100%;height:100%}',
+    '#vChat .i2vout .t2grid img{min-height:0}',
     '#vChat .i2vout .t2grid img{width:100%;height:100%;object-fit:cover;display:block;border-radius:calc(var(--f)*10);border:1px solid #C9CED7;box-sizing:border-box}',
     '#vChat .i2vout:has(.t2grid) .ish,#vChat .i2vout:has(.t2grid) .ved{display:none}'
   ].join('');
