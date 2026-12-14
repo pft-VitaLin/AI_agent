@@ -3359,7 +3359,8 @@ body,#device{touch-action:manipulation}
       if (b.querySelector('.du')) b.classList.add('vid');
       if (!b.querySelector('.rz')) {
         var z = document.createElement('span'); z.className = 'rz';
-        z.textContent = (i % 7 === 3) ? '1920 x 1080' : '1080 x 1920';
+        var im = b.querySelector('img'), por = im && /portrait-\d+\.jpg/.test(im.getAttribute('src') || '');   // the portraits are all upright (Vita 2026-12-14)
+        z.textContent = (!por && i % 7 === 3) ? '1920 x 1080' : '1080 x 1920';
         b.appendChild(z);
       }
     });
@@ -4380,6 +4381,8 @@ function slideFold(card, on) {
     '.tplprev .use{position:absolute;right:calc(var(--u)*10);bottom:calc(var(--u)*52);height:calc(var(--u)*36);padding:0 calc(var(--u)*20);border:0;border-radius:999px;background:linear-gradient(180deg,#59E1F3,#28B1DE 65%);color:#16171A;font-family:-apple-system,\'SF Pro Text\',system-ui,sans-serif;font-size:calc(var(--u)*14);line-height:calc(var(--u)*17);font-weight:600;letter-spacing:calc(var(--u)*0.2);cursor:pointer}',
     /* reply-bar chip + bubble */
     '#vChat .pill.has-tchip{position:relative}',
+    /* Vita 2026-12-14: while recording, the chip joins the row and the wave starts after it (they overlapped) */
+    '#vChat .pill.v-on .tchip{position:static;flex:none;margin-right:calc(var(--f)*6)}',
     '#vChat .pill .tchip{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:calc(var(--f)*3);white-space:nowrap;padding:calc(var(--f)*2) calc(var(--f)*6) calc(var(--f)*2) calc(var(--f)*8);border-radius:999px;background:rgba(73,198,239,.14);color:#1A9BC9;font-size:calc(var(--f)*12);line-height:calc(var(--f)*14);font-weight:600}',
     '#vChat .pill .tchip button{border:0;background:none;padding:0;width:calc(var(--f)*16);height:calc(var(--f)*16);display:flex;align-items:center;justify-content:center;color:#1A9BC9;cursor:pointer}',
     '#vChat .pill .tchip svg{width:calc(var(--f)*10);height:calc(var(--f)*10)}',
@@ -5393,7 +5396,7 @@ document.addEventListener('click', function (e) {
 })();
 /* vI2V (Vita 2026-12-14) — AI Creation › Image to Video, end to end.
    1. Tapping the Image to Video tool opens the media picker on Photos; one photo of a person.
-      Five portraits (Unsplash, assets/images/portrait/) sit at the top of Photos.
+      Fifteen portraits (Unsplash, assets/images/portrait/) sit at the top of Photos (6–15 added 2026-12-14).
    2. Send: the agent reads the photo and offers Image to Video templates — the tray above the
       reply bar and See all, with the app's own tabs (Hot, New, Holiday, Dance, Transform,
       Figurines, Portrait, Animal, Funny, Creative, Fantasy, Product; dot on Product. Horror dropped 2026-12-14 at Vita's ask). Templates: content/Image2Video (368 live; 下架 / 不上架 / 改上架 / test clips left out),
@@ -5403,7 +5406,7 @@ document.addEventListener('click', function (e) {
 (function imageToVideo() {
   if (typeof GALLERY === 'undefined' || !window.TPLMODE || typeof sendFirst !== 'function') return;
   var PR = '../assets/images/portrait/', VR = '../assets/videos/i2v_template/';
-  var ps = [1, 2, 3, 4, 5].map(function (i) { var id = 'portrait-' + i; window.IMG[id] = PR + id + '.jpg'; return { id:id, d:null, t:'day', sec:null }; });
+  var ps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(function (i) { var id = 'portrait-' + i; window.IMG[id] = PR + id + '.jpg'; return { id:id, d:null, t:'day', sec:null }; });
   GALLERY.splice.apply(GALLERY, [1, 0].concat(ps));                 // first in Photos, inside Today
 
   var I2V_RS = {"3D Toon": 1.0, "A Cat's Love": 1.0, "Anamorphic Ad": 1.0, "Animal Dance": 1.0, "Animal Faces": 1.0, "Apple Bite": 1.0, "Birthday Fire": 1.0, "Calm Waters": 1.0, "Candy Burst City": 1.0, "Celeb Flash": 1.0, "Celestial Blade": 1.0, "Celestial Sword": 0.75, "Christmas Building": 1.0, "Circus Transform": 1.0, "Cyber Skater": 0.75, "Dragon Egg": 0.75, "Dragon Knight": 1.0, "Dreamscape": 0.75, "Elf in a Box": 1.7667, "Extreme Challenge": 1.0, "Floral Bloom": 1.0, "Food Explosion": 1.0, "Forest Essence": 1.0, "Full Throttle": 1.0, "Furry Birthday": 1.0, "Furry Headshake": 1.0, "Glamour Pet": 1.0, "Hair Dressup": 1.0, "Hair Swap": 1.0, "Halloween Spell": 0.75, "Holiday Fur-riends": 0.75, "Hook the Sun": 1.0, "Inflated balloon": 1.0, "Library Kung Fu": 1.0, "Little Dino Ride": 1.0, "London Skate": 1.0, "Lost Atlantis": 1.0, "Mermaid Princess": 0.75, "Monday Morning": 1.0, "Money Flex": 1.0, "Money Rain": 1.0, "My Highlight Reel": 1.0, "Ocean Odyssey": 0.75, "Ocean Reverie": 1.0, "Ocean Sonata": 1.0, "Oil Painting Goddess": 1.0, "Origami Skies": 1.0, "Ornament Doll": 1.0, "Parallel Lives": 0.75, "Parisian Stroll": 0.75, "Pet Moto Rider": 1.0, "Pick Me Up": 1.0, "Product Spin": 1.0, "Pumpkin Carnival": 0.75, "Queen of Hearts": 0.75, "Rainbow Pony": 1.0, "Reindeer Christmas": 1.0, "Rouge Runway": 0.75, "Ruins Runner": 0.75, "Santa Squad": 1.0, "Santa Transform": 1.0, "Shark Alert": 1.0, "Snow Globe": 1.0, "Splash Showcase": 1.0, "Sticker Jive": 1.0, "Storefront Beauty": 1.0, "Surf's Up": 1.0, "Tiny Muncher": 1.0, "Underwater Portrait": 1.0, "Witch in Traffic": 1.0, "Witchy Pet": 1.0, "Wonderland Dreams": 1.0, "Working Pet": 1.0, "Xmas Dress Up": 1.0, "Xmas Tree Dance": 1.0};
@@ -5614,7 +5617,8 @@ document.addEventListener('click', function (e) {
     }; });
     setTimeout(scrollEnd, 60);
   }
-  var AGAIN = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>';
+  /* Vita 2026-12-14: magic wand (was a refresh arrow) */
+  var AGAIN = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 15 9"/><path d="M13.5 7.5l3 3"/><path d="M17 2.5v3M15.5 4h3"/><path d="M20.5 7.5v2.5M19.25 8.75h2.5"/><path d="M9.5 3v2.5M8.25 4.25h2.5"/></svg>';
   var ARR = '<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
   /* make another of this tool, then two other AI Creation tools that suit a portrait */
   function sugs() {
