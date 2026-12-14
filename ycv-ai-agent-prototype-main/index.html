@@ -4356,7 +4356,10 @@ function slideFold(card, on) {
        85px fade at the video bottom into the page colour; AI badge, sound, Next Template, Use It laid out as in Figma.
        Vita 2026-12-14 (2135:200692): header bar 44→84 with Figma back chevron + template name as title (SF Pro Medium 15);
        sound button uses the Figma volume on/off icons and toggles the video sound. */
-    '.tplprev{position:absolute;inset:0;z-index:70;background:#16171A;color:#fff;animation:fadein .2s both}',
+    '.tplprev{position:absolute;inset:0;z-index:70;background:#16171A;color:#fff;animation:fadein .2s both;touch-action:none;user-select:none;-webkit-user-select:none}',
+    /* Vita 2026-12-15: each template is a layer (.stg) in a clip under the header, so a switch slides whole layers */
+    '.tplprev .clip{position:absolute;inset:0;z-index:0;overflow:hidden;clip-path:inset(calc(var(--u)*84) 0 0 0)}',
+    '.tplprev .stg{position:absolute;inset:0;will-change:transform}',
     '.tplprev .phd{position:absolute;left:0;right:0;top:calc(var(--u)*44);height:calc(var(--u)*40);z-index:3}',
     '.tplprev .bk{position:absolute;left:calc(var(--u)*10);top:calc(var(--u)*10);border:0;background:none;padding:0;width:calc(var(--u)*24);height:calc(var(--u)*24);cursor:pointer}',
     '.tplprev .bk svg{width:100%;height:100%;display:block}',
@@ -4566,49 +4569,101 @@ function slideFold(card, on) {
     prev.innerHTML = '<div class="phd"><button type="button" class="bk" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.16 4.7L8.18 11.68M15.11 18.79L8.09 11.77"/></svg></button><div class="nm"></div></div>' +
       /* Vita 2026-12-14: Motion Swap follows Figma 2126:191052 — Before (the template's source still) over
          After (its video), with the user's photo in a circle; still templates show one image, no sound */
+      '<div class="clip"><div class="stg">' +
       (PK === 'ba' ? '<div class="pane bf"><img alt=""><span class="lb">Before</span></div><div class="pane af"><video muted playsinline loop autoplay></video><span class="lb">After</span></div>'
         : PK === 'img' ? '<div class="pane one im"><img alt=""></div>'
         : '<div class="pane af one"><video muted playsinline loop autoplay></video></div>') +
+      '</div></div>' +
       (MODE && MODE.face ? '<div class="pface"><img alt="" src="' + MODE.face() + '"></div>' : '') +
       '<span class="aib">AI</span>' +
       '<div class="ft"><button type="button" class="vol" aria-label="Sound off" aria-pressed="false"><svg class="off" viewBox="0 0 18 18" fill="none"><path d="M7.37 3.54L4.18 6.34H2.61c-.41 0-.74.38-.74.84v3.96c0 .47.33.84.74.84h1.56l3.21 2.81c.57.5 1.37.05 1.37-.78V4.3c0-.8-.82-1.26-1.38-.76z" fill="#fff"/><rect x="15.13" y="6.84" width=".8" height="5.2" rx=".4" transform="rotate(45 15.13 6.84)" fill="#fff"/><rect x="11.45" y="7.4" width=".8" height="5.2" rx=".4" transform="rotate(-45 11.45 7.4)" fill="#fff"/></svg><svg class="on" viewBox="6 10 37 30" fill="none"><path d="M20.62 11.92l-7.67 6.74H9.2c-.98 0-1.77.9-1.77 2.01v9.51c0 1.12.79 2.02 1.77 2.02h3.75l7.7 6.74c1.36 1.19 3.28.1 3.28-1.88V13.76c0-1.91-1.96-3.03-3.31-1.84z" fill="#fff"/><path d="M32.11 19.73c.3-.03.6.05.84.26 1.48 1.27 2.41 3.17 2.41 5.32s-.96 4.12-2.47 5.35c-.22.18-.51.25-.78.21-.29-.04-.57-.18-.77-.43-.22-.27-.33-.58-.32-.87.01-.27.13-.53.35-.69 1.05-.81 1.72-2.1 1.72-3.58 0-1.37-.6-2.62-1.55-3.43-.26-.22-.41-.52-.44-.83-.04-.3.04-.62.24-.88.2-.26.47-.4.77-.43z" fill="#fff"/><path d="M36.45 15.54c.28-.02.56.05.79.23 2.81 2.24 4.59 5.68 4.62 9.55 0 3.84-1.82 7.28-4.62 9.51-.24.19-.54.26-.83.23-.3-.04-.58-.18-.78-.42-.22-.3-.3-.6-.26-.89.03-.27.16-.53.4-.72 2.26-1.83 3.73-4.64 3.73-7.75s-1.47-5.88-3.73-7.74c-.24-.19-.37-.47-.4-.75-.03-.29.06-.6.25-.84.26-.26.55-.39.84-.41z" fill="#fff"/></svg></button>' +
       '<button type="button" class="nx"><svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M26 26L20 20L14 26"/></svg>Next Template</button>' +
       '<button type="button" class="use">Use It</button></div>';
-    var v = prev.querySelector('video'), im = prev.querySelector('.pane img'), nm = prev.querySelector('.nm'), k = i;
+    /* Vita 2026-12-15: swipe up = next, swipe down = previous. Each template is its own layer, so the
+       old video keeps its last frame while it leaves and the new one shows its poster at once (no jump to
+       a still, no black half-loaded frame). The layers follow the finger, then finish or spring back. */
+    var clip = prev.querySelector('.clip'), stg = clip.querySelector('.stg'), blank = stg.cloneNode(true),
+        nm = prev.querySelector('.nm'), k = i, snd = false, busy = false, nb = null, nd = 0;
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (PK === 'img') prev.classList.add('still');
-    function show() { var t = l[k]; nm.textContent = t.name;
+    function fill(st, t) {
+      var im = st.querySelector('img'), v = st.querySelector('video');
       if (im) im.src = t.jpg;
-      if (v) { v.style.objectFit = (t.r && PK !== 'ba') ? 'contain' : ''; v.poster = t.jpg; v.src = t.mp4; v.play && v.play().catch(function () {}); } }
-    show();
-    /* Vita 2026-12-10: Next Template / swipe up — the next one slides in from the bottom and pushes
-       the current one out the top (inside the video area), the name rides along. */
-    var busy = false;
-    function next() {
-      if (busy) return;
-      var pane = prev.querySelector('.pane.one') || prev.querySelector('.pane.af'), cur = l[k];
-      k = (k + 1) % l.length;
-      var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (calm || !pane || !pane.animate) { show(); return; }
-      busy = true;
-      var g = document.createElement('img'); g.alt = ''; g.src = cur.jpg;
-      g.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:' + (cur.r ? 'contain' : 'cover') + ';z-index:1';
-      pane.appendChild(g);
-      show();
-      var o = { duration:380, easing:'cubic-bezier(.2,.8,.2,1)' };
-      g.animate([{ transform:'translateY(0)' }, { transform:'translateY(-100%)' }], o);
-      (v || im).animate([{ transform:'translateY(100%)' }, { transform:'translateY(0)' }], o);
-      nm.animate([{ opacity:0 }, { opacity:1 }], o);
-      setTimeout(function () { g.remove(); busy = false; }, 400);
+      if (v) { v.style.objectFit = (t.r && PK !== 'ba') ? 'contain' : ''; v.muted = true; v.poster = t.jpg; v.src = t.mp4; v.play && v.play().catch(function () {}); }
+      return st;
     }
-    prev.querySelector('.nx').onclick = next;
+    function vid() { return stg.querySelector('video'); }
+    function H() { return clip.offsetHeight; }
+    function at(d) { return l[(k + d + l.length) % l.length]; }
+    function neighbour(d) {                                          // the layer that comes in: +1 below, -1 above
+      if (nb && nd === d) return nb;
+      if (nb) nb.remove();
+      nd = d; nb = fill(blank.cloneNode(true), at(d));
+      nb.style.transform = 'translateY(' + (d * H()) + 'px)';
+      clip.appendChild(nb); return nb;
+    }
+    function place(dy) {
+      stg.style.transform = 'translateY(' + dy + 'px)';
+      if (nb) nb.style.transform = 'translateY(' + (dy + nd * H()) + 'px)';
+    }
+    function settle(go) {
+      busy = true;
+      var h = H(), d = nd, a = stg, b = nb, T = calm ? 0 : 380;
+      [a, b].forEach(function (x) { if (x) x.style.transition = T ? 'transform ' + T + 'ms cubic-bezier(.2,.8,.2,1)' : 'none'; });
+      void clip.offsetHeight;
+      if (go && b) {
+        a.style.transform = 'translateY(' + (-d * h) + 'px)'; b.style.transform = 'translateY(0)';
+        k = (k + d + l.length) % l.length; nm.textContent = l[k].name;
+        if (T && nm.animate) nm.animate([{ opacity:0 }, { opacity:1 }], { duration:T });
+      } else {
+        a.style.transform = 'translateY(0)'; if (b) b.style.transform = 'translateY(' + (d * h) + 'px)';
+      }
+      setTimeout(function () {
+        if (go && b) { a.remove(); stg = b; } else if (b) b.remove();
+        stg.style.transition = ''; stg.style.transform = '';
+        var v = vid(); if (v) v.muted = !snd;
+        nb = null; nd = 0; busy = false;
+      }, T + 20);
+    }
+    function step(d) { if (busy) return; neighbour(d); place(0); settle(true); }
+    fill(stg, l[k]); nm.textContent = l[k].name;
+    prev.querySelector('.nx').onclick = function () { step(1); };
     var vol = prev.querySelector('.vol');
-    if (!v) vol.remove(); else vol.onclick = function () { v.muted = !v.muted; vol.classList.toggle('snd', !v.muted); vol.setAttribute('aria-pressed', String(!v.muted)); vol.setAttribute('aria-label', v.muted ? 'Sound off' : 'Sound on'); if (!v.muted && v.play) v.play().catch(function () {}); };
-    var y0 = null;
-    prev.addEventListener('pointerdown', function (e) { if (!e.target.closest('button')) y0 = e.clientY; });
-    prev.addEventListener('pointerup', function (e) { if (y0 !== null && y0 - e.clientY > 60) next(); y0 = null; });
+    if (!vid()) vol.remove(); else vol.onclick = function () {
+      var v = vid(); snd = !snd; v.muted = !snd;
+      vol.classList.toggle('snd', snd); vol.setAttribute('aria-pressed', String(snd)); vol.setAttribute('aria-label', snd ? 'Sound on' : 'Sound off');
+      if (snd && v.play) v.play().catch(function () {});
+    };
+    // finger / mouse drag
+    var y0 = null, t0 = 0, dy = 0, drag = false;
+    prev.addEventListener('pointerdown', function (e) {
+      if (busy || e.target.closest('button')) return;
+      y0 = e.clientY; t0 = e.timeStamp; dy = 0; drag = false;
+      try { prev.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    prev.addEventListener('pointermove', function (e) {
+      if (y0 === null) return;
+      dy = e.clientY - y0;
+      if (!drag && Math.abs(dy) < 6) return;
+      drag = true; neighbour(dy < 0 ? 1 : -1); place(dy);
+    });
+    function up(e) {
+      if (y0 === null) return; y0 = null;
+      if (!drag) return; drag = false;
+      var fast = Math.abs(dy) / Math.max(1, e.timeStamp - t0) > 0.5;
+      settle(e.type === 'pointerup' && (Math.abs(dy) > H() * 0.18 || (fast && Math.abs(dy) > 20)));
+    }
+    prev.addEventListener('pointerup', up); prev.addEventListener('pointercancel', up);
+    // trackpad / wheel: one switch per gesture
+    var wl = -1e9;
+    prev.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      if (e.timeStamp - wl > 250 && Math.abs(e.deltaY) >= 4) step(e.deltaY > 0 ? 1 : -1);
+      wl = e.timeStamp;
+    }, { passive:false });
     prev.querySelector('.bk').onclick = function () { prev.remove(); prev = null; };
     prev.querySelector('.use').onclick = function () {
-      if (homeNow && window.TPLHOME_ON && window.TPLHOME_ON()) { picked = l[k]; mark(); prev.remove(); prev = null; closeSheet(); sugPaint(); return; }   // start screen: the ring marks it, the first send uses it
+      if (homeNow && window.TPLHOME_ON && window.TPLHOME_ON()) { picked = l[k]; mark(); prev.remove(); prev = null; closeSheet(); sugPaint(); if (window.TPLHOME_FILL) window.TPLHOME_FILL(picked); return; }   // start screen: the ring marks it, the first send uses it
       if (!canUse()) { toast('Templates can be picked while the agent asks for a direction'); return; }
       use(l[k]); prev.remove(); prev = null; closeSheet();
     };
@@ -5686,13 +5741,20 @@ document.addEventListener('click', function (e) {
   async function otherTool(t, tool, say) {
     me(t); lockInput(true); var c = agent();
     await stream(c, say || 'Sure! Let’s start ' + tool + ' in a new chat.');
-    await sleep(900); newChat();
-    await sleep(300);
-    var g = [].slice.call(document.querySelectorAll('#goals .goal')).filter(function (x) { return /AI Creation/.test(x.textContent); })[0];
-    if (g) g.click();
-    await sleep(600);
+    await sleep(700);
+    freshTool(tool);
+  }
+  /* Vita 2026-12-15: the new chat opens straight on AI Creation › <tool> — no launcher home in between
+     (it used to flash the goals, then the quick actions) — and photo tools open the picker at once. */
+  function freshTool(tool) {
+    newChat();
+    S.goal = 'AI Creation';
+    var h = $('#hero'); h.style.transition = 'none'; h.classList.add('dim'); void h.offsetHeight; h.style.transition = '';
+    renderGoals(); renderQuick();
     var q = [].slice.call(document.querySelectorAll('#qs .qi')).filter(function (x) { return x.textContent.trim() === tool; })[0];
-    if (q) q.click();
+    if (!q) return;
+    q.click();
+    if (TOOLS[tool] && !TOOLS[tool].text && !hasPhoto() && !document.querySelector('.sheet.pk')) openI2VPicker();
   }
   async function again() {
     if (TL().text) return otherTool('Make another ' + S.i2v.tool, S.i2v.tool, 'Sure! Let’s make another one.');
@@ -5787,6 +5849,7 @@ document.addEventListener('click', function (e) {
     var bc = document.getElementById('bigc'), ta = document.getElementById('bta'); if (!bc || !ta) return;
     var old = bc.querySelector('.t2row'); if (old) old.remove();
     var tl = t2Tool();
+    if (!tl) closeTagCard();
     if (!tl) { if (ta.placeholder === T2PH) ta.placeholder = ta.dataset.ph0 = 'Tell me your idea…'; return; }
     ta.placeholder = ta.dataset.ph0 = T2PH;                             // ph0: vREQ puts this back on every click
     var dv = document.getElementById('device'); if (dv) setTimeout(function () { dv.scrollLeft = 0; }, 60);   // focusing the field can nudge the frame sideways
@@ -5806,6 +5869,104 @@ document.addEventListener('click', function (e) {
   renderBig = function () { var r = _rb.apply(this, arguments); t2Row(); return r; };
   document.addEventListener('ycv:quickcleared', function () { setTimeout(t2Row, 0); });
 
+  /* Vita 2026-12-15 — Text to Video / Text to Image: picking a template on the start screen types a
+     prompt that matches its picture (a random one of its lines). It only fills an empty field or one
+     it filled itself, so what the user typed stays. */
+  var TPLP = {
+    'Bubble Dream':['A woman blows a giant clear bubble with two bright fish swimming inside it, by the sea, slow motion', 'A girl blows a soap bubble that turns into a tiny aquarium, the fish swirl as it floats away'],
+    'Cat Belly Rub':['A chubby ginger cat stands on its back legs while someone rubs its belly in a bright living room', 'A fluffy cat stretches up and enjoys a belly rub, its eyes half closed, soft morning light'],
+    'Corn Chef':['A smiling corn cob in a chef hat teaches a cooking class next to a chalkboard, bright and playful', 'A cartoon corn chef stirs a pot of soup and waves at the camera in a cozy kitchen'],
+    'Egg Village':['A tiny village of painted Easter eggs with bunny ears among spring daisies, the camera slowly pushes in', 'Colorful eggs with bunny ears hop between tulips and daisies on a sunny spring morning'],
+    'Fireworks':['A little girl looks up in awe as colorful fireworks burst over a crowded city square at night', 'Fireworks light up the night sky over a festival crowd, a child laughs and points'],
+    'Sky Bloom':['A lone figure with a glowing torch walks across a misty white field as flowers bloom around them', 'White flowers open one by one across a calm, foggy lake while a small light glows in the distance'],
+    'Winter Elf':['A snow elf in a blue gown catches a glowing snowflake under a full moon in a frosted forest', 'An ice princess makes snowflakes dance in her hands on a moonlit winter night'],
+    'PVC Figurines':['A PVC anime figure of a girl with long silver hair and a blue-and-white dress, on a display base', 'A collectible figure of a silver-haired anime girl in a navy and white outfit, hair swirling, blue background'],
+    'Chic Doll':['A fashion doll with pink and blonde hair in a sparkly pink top, posing against a bold colorful backdrop', 'A glamorous fashion doll in a pink sequin dress with big glossy eyes, bright pop colors behind her'],
+    'Bubble Heads':['A big-headed vinyl toy of a girl holding a bunch of flowers, with a white kitten beside her, pink background', 'A big-headed toy girl in a blue dress with flowers and a white kitten, soft pink backdrop'],
+    'Clay':['A clay figure of a smiling girl with long wavy hair, soft handmade texture, colorful clay background', 'A handmade clay doll of a girl with long brown hair and a pink top, playful clay backdrop'],
+    'Mini Marvels':['A tiny chibi superhero girl with pink hair and huge eyes in a city of tall buildings', 'A chibi cartoon girl with pink pigtails and huge blue eyes, shocked face, tall city behind her'],
+    'Toy Bricks':['A toy-brick minifigure in a cowboy hat and grey suit on a brick-built city street', 'A brick minifigure wearing a grey hat and suit, standing in a little brick town'],
+    'Needle Felting':['A needle-felted penguin in a knitted hat and scarf, soft wool texture, snowy pastel background', 'A soft wool penguin wearing a pink bobble hat and blue scarf, cozy winter background'],
+    'Puppet':['A fuzzy puppet with wild yellow hair and a big grin in a green jacket, colorful set', 'A shaggy puppet with orange hair and a wide open mouth, wearing a green coat'],
+    'Gingerbread':['A smiling gingerbread man with a green bow walking past a gingerbread house', 'A cheerful gingerbread cookie with a green bow tie in a snowy gingerbread town'],
+    'Porcelain':['A white porcelain lucky cat with a golden coin on a busy street', 'A glossy porcelain beckoning cat holding a gold coin, colorful shop street behind'],
+    'Jade':['A green jade bust of a woman in a pink hat, smooth glossy stone, soft studio light', 'A carved jade statue of a girl in a pink sun hat, glossy and translucent'],
+    'Bronze Statue':['A bronze statue of a boy holding a cat, warm metallic shine, dark background', 'A bronze figure of a little boy cuddling a cat, polished metal, moody light'],
+    'Stone Statue':['A marble bust of a woman wearing pink headphones in front of classical columns', 'A classical marble bust with pink headphones on a pedestal, pink wall and columns'],
+    'Oil Painting':['An oil painting of a bouquet of wildflowers in a brass vase on a wooden table, warm window light', 'A classic oil still life of colorful flowers in a golden vase, dark background'],
+    'Watercolor':['A watercolor of a cliffside cottage above the sea, soft washes and splashes of color', 'A loose watercolor of a house on a rocky cliff by the ocean, warm sunset tones'],
+    'Ink Painting':['A Chinese ink painting of koi fish swimming among lotus leaves, light washes of red and gold', 'Red and gold koi swimming in an ink-and-wash painting with a pagoda in the corner'],
+    'Pencil Sketch':['A pencil sketch of a coffee cup, apples and a vase of flowers on an open book', 'A soft graphite sketch of a teacup, two apples and a flower vase on a book'],
+    'Van Gogh':['A swirling starry night sky over a sleepy village with a tall cypress tree', 'A starry night with swirling stars, a crescent moon and a dark cypress over a town'],
+    'Monet':['A pond of water lilies under weeping willows, soft dappled light', 'An impressionist lily pond with willows reflected in the water, soft greens and blues'],
+    'Klimt':['A woman with closed eyes wrapped in golden swirling patterns and jewels', 'A golden portrait of a woman with closed eyes, surrounded by swirling gold patterns'],
+    'Mucha':['An Art Nouveau portrait of a young woman with flowers in her hair inside an ornate circle', 'A young woman with peach flowers in her hair framed by an Art Nouveau halo'],
+    'Botticelli':['A woman with long red hair resting on a mossy rock in a forest full of fireflies', 'A Renaissance lady in a white gown lying on moss in a glowing forest'],
+    'Art Nouveau':['A black and white Art Nouveau illustration of a woman among lilies in an ornate frame', 'An ink line drawing of an elegant woman with lilies inside a decorative frame'],
+    'Ukiyo-e':['A woman in an orange kimono on great curling waves with Mount Fuji behind', 'A Japanese woodblock print of a lady in an orange kimono over crashing waves'],
+    'Cubism':['A cubist portrait of a woman in a red hat made of bold geometric shapes', 'A woman with a big red hat painted in sharp colorful cubist planes'],
+    'Pop Art':['A bold pop art portrait of a smiling blonde woman in bright flat colors', 'A pop art portrait of a blonde movie star with red lips and bold color blocks'],
+    'Mosaic':['A mosaic of golden lilies and teal leaves in a stained-glass pattern', 'A stained-glass mosaic of orange flowers on deep green and blue'],
+    'Dot Art':['A tree of life made of colorful dots and circles on a golden background', 'A round tree made of colorful dot circles on a gold background'],
+    'Chinoiserie':['A woman in blue-and-white porcelain patterns with a pearl hairpiece', 'A woman painted in blue-and-white porcelain style with pearls in her hair'],
+    'Realism Art':['A woman in black waiting by an open doorway in a dim old hallway', 'An old hallway with a woman in black and a man in a brown coat by a door'],
+    'Coloring Book':['A coloring book page of a girl with a flower crown hugging a fox', 'A black-and-white coloring page of a girl with flowers in her hair and a fox'],
+    "Kid's Artwork":['A child’s painting of a boy painting on a big sheet of paper, bright crayon colors', 'A crayon-style drawing of a boy in a green shirt painting on a big canvas'],
+    'Vector Art':['A flat vector illustration of a puma with orange flowers', 'A clean vector puma head with orange blossoms and teal leaves'],
+    'Realistic':['A red rose in a crystal vase on a white table, soft daylight', 'A single red rose in a clear glass bowl on a white table'],
+    'Auto':['A smiling teenage girl with long hair in a white T-shirt, sunny park behind her', 'A portrait of a smiling girl with long brown hair in a white tee outdoors'],
+    'Cinematic':['A black vintage muscle car on a wet street at sunset, cinematic light', 'A classic black muscle car parked on a rainy street at dusk, moody cinematic light'],
+    'Movie Persona':['A movie-star portrait of a woman in a silk dress, soft bokeh lights behind her', 'A glamorous woman with soft curls looking at the camera, blurred lights behind'],
+    'Digi-Portrait':['A digital portrait of a blonde girl in a blue jacket with neon city lights behind', 'A blonde girl in a blue jacket with glowing lights and a city at night behind her'],
+    'Neon Light':['A glowing pink neon heart on a deep purple wall', 'A bright pink neon heart sign glowing against a violet wall'],
+    'Retro':['A golden pocket watch on an old open book, warm vintage light', 'An antique gold pocket watch resting on the pages of an old book'],
+    'Urban Drift':['A stylish couple in sunglasses on a sunny city street, retro movie poster look', 'A man in sunglasses and a woman in a yellow dress on a sunny street, 80s poster style'],
+    'Nature':['A giant old tree with sprawling roots on a misty hill', 'An ancient tree with huge roots on a green hill under a soft sky'],
+    'Springtime':['Pink cherry blossoms on a branch against a soft pastel sky', 'A branch of soft pink cherry blossoms against a pale sky'],
+    'Winter Whisper':['Glowing mushrooms poking out of fresh snow in a quiet winter forest', 'Little glowing mushrooms in fresh snow, a quiet winter forest behind'],
+    '3D Cartoon':['A cheerful 3D cartoon girl with wavy purple hair and overalls in a glowing mushroom forest', 'A 3D cartoon girl with big brown eyes and wavy hair in purple overalls, glowing mushrooms behind'],
+    '2D Anime':['A 2D anime girl with golden hair sitting in a summer meadow with a white kitten', 'An anime girl with blonde hair and a white kitten in a field of wildflowers'],
+    'Anime Girl':['An anime girl with long orange hair and a blue flower clip under a pale moon', 'An anime girl with long orange hair and a blue flower in her hair, glancing back'],
+    'Animecore':['A girl with a short bob in a beige T-shirt by a sunny window with plants', 'An anime girl with a brown bob in a beige T-shirt, sunny window and plants behind'],
+    'Big-Eyed Toon':['A big-eyed cartoon girl in a floral dress on a Paris street with the Eiffel Tower', 'A big-eyed cartoon girl with long curls in a flower dress, Eiffel Tower behind'],
+    'Comic':['Two superheroes clash mid-air between skyscrapers, bold comic style', 'Two costumed heroes punching mid-air above a city, bold comic colors'],
+    'Manga Mood':['A girl in a green cap and uniform on a hill at sunset', 'A girl in a green uniform and cap with a sunset over the hills behind her'],
+    'Retro Kawaii':['A boy with a backpack exploring a sunny green forest', 'A boy in a red shirt with a backpack walking through a green forest'],
+    'Spirited Hue':['A young man with suspenders on a hill above a seaside town and a castle', 'A young man with brown hair and suspenders on a hill, a castle and sea behind'],
+    'Fantasy':['A white unicorn with a golden mane standing in a glowing lake, sparkling light all around', 'A white unicorn in a sparkling lake with a golden mane and soft magical light'],
+    'Dark Fantasy':['A gothic doll with purple hair in a lace dress before a dark castle at night', 'A gothic doll with violet hair in a leopard lace dress in front of a dark castle'],
+    'Ethereal':['A pastel unicorn with a pink mane and crystal wings in soft clouds', 'A pastel unicorn with a pink mane among clouds and sparkles'],
+    'Mystical':['A crooked wooden house glowing in a dark enchanted forest', 'An old crooked house with glowing windows in a dark magical forest'],
+    'Princess Tales':['A princess in a blue gown with forest animals in a flower garden', 'A princess in a light blue dress surrounded by bunnies, a fox and flowers'],
+    'Flameheart':['A campfire blazing in a dark forest of tall glowing trees', 'A roaring bonfire in the middle of a dark forest of tall trees'],
+    'Sci-Fi':['A glowing UFO hovering over a neon city street at night', 'A neon flying saucer floating above a glowing purple city street'],
+    'Steampunk':['A brass steam locomotive with gears and pipes in warm light', 'A copper steam train full of gears and valves, warm glowing light'],
+    'Pixel Art':['A pixel art city street lined with tall buildings and green trees, bright daytime', 'A pixel art downtown with skyscrapers and a long street full of trees'],
+    'Console Style':['A game heroine with short hair in a military jacket, realistic console game look', 'A woman with short hair in a green combat jacket, realistic game graphics'],
+    'Poly Art':['A low-poly hiker on a cliff looking at pink mountains', 'A low-poly traveler on a purple cliff facing pink mountains and a calm sea'],
+    'Horror':['Two little ghosts floating over autumn leaves in a dark forest', 'Two small white ghosts floating above fallen leaves in a dark wood'],
+    'Horror Play':['A shadowy child with glowing eyes standing in a dark doorway', 'A dark child figure with glowing yellow eyes in a shadowy doorway'],
+    'Zombie':['A zombie in a torn coat on a ruined city street, eerie green light', 'A green-skinned zombie in a ragged coat on a dark city street'],
+    'Gothic':['A dark castle on a misty hill under a stormy sky', 'A gothic castle on a foggy hill surrounded by dark trees'],
+    'Gothic Whimsy':['A skeleton gentleman with red hair in a tuxedo in a gothic hall', 'A grinning skeleton in a tuxedo with spiky red hair inside a gothic hall']
+  };
+  var lastAuto = '';
+  window.TPLHOME_FILL = function (t) {
+    var tl = t2Tool(), ta = document.getElementById('bta'); if (!tl || !ta || !t) return;
+    if (ta.value.trim() && !(lastAuto && lastAuto.indexOf(ta.value) === 0)) return;   // the user typed something: keep it (our own text, even half typed, is replaced)
+    var L = TPLP[t.name] || ['Something magical in the ' + t.name + ' style'];
+    var pool = L.filter(function (x) { return x !== lastAuto; }), txt = (pool.length ? pool : L)[Math.floor(Math.random() * (pool.length || L.length))];
+    lastAuto = txt;
+    var tok = ++fillTok, i = 0; ta.value = '';                           // typed in without focusing, so no keyboard pops up
+    (function step() {
+      if (tok !== fillTok) return;
+      i = Math.min(txt.length, i + 2); ta.value = txt.slice(0, i); ta.dispatchEvent(new Event('input', { bubbles:true }));
+      if (i < txt.length) setTimeout(step, 22);
+    })();
+  };
+  var fillTok = 0;
+  document.addEventListener('keydown', function (e) { if (e.isTrusted && e.target && e.target.id === 'bta') fillTok++; }, true);   // typing stops the auto-fill
+
   function t2Open(html) {
     var host = document.getElementById('vChat'), sc = document.createElement('div'), sh = document.createElement('div');
     sc.className = 't2scrim'; sh.className = 't2sh'; sh.innerHTML = html; host.append(sc, sh);
@@ -5813,17 +5974,36 @@ document.addEventListener('click', function (e) {
     sc.onclick = close; sh.querySelector('.x').onclick = close;
     return { sh:sh, close:close };
   }
+  /* Vita 2026-12-15 — Add Tags comes in two versions, switched by the A / B pill above it (prototype-only control):
+     A — the bottom sheet with its own text box (the app's screen);
+     B — a card with the blue frame (like the Settings card) above the composer; tags go straight into the prompt. */
+  var TAGV = /[?&]tags=b/i.test(location.search) ? 'B' : 'A';
+  function tagAB(onSwitch) {
+    var w = document.createElement('div'); w.className = 't2ab';
+    w.innerHTML = ['A', 'B'].map(function (v) { return '<button type="button" data-v="' + v + '" class="' + (v === TAGV ? 'on' : '') + '">' + (v === 'A' ? 'A 表單' : 'B 卡片') + '</button>'; }).join('');
+    w.querySelectorAll('button').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); if (b.dataset.v === TAGV) return; TAGV = b.dataset.v; onSwitch(); }; });
+    return w;
+  }
+  function tagWord(v, w, has) {                                        // add or take out one tag in a prompt
+    if (has) { var re = new RegExp('(,\\s*)?' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\s*,)?', 'i'); return v.replace(re, function (m, a, z) { return a && z ? ',' : ''; }).replace(/^\s*,\s*/, '').trim(); }
+    return (v.trim() ? v.replace(/[\s,.]*$/, '') + ', ' : '') + w;
+  }
   function tagSheet(tl) {
+    if (TAGV === 'B') return tagCard(tl);
     var ta0 = document.getElementById('bta'), tab = 0;
     var o = t2Open('<div class="hd"><button type="button" class="x" aria-label="Close">' + IC_X + '</button><b>Add Tags</b><button type="button" class="ok" aria-label="Done">' + IC_OK + '</button></div>' +
       '<textarea class="t2ta" placeholder="' + T2PH + '"></textarea><div class="t2tabs" role="tablist"></div><div class="t2chips"></div>');
+    o.sh.appendChild(tagAB(function () { ta0.value = ta.value; ta0.dispatchEvent(new Event('input', { bubbles:true })); o.sh.remove(); document.querySelector('#vChat .t2scrim') && document.querySelector('#vChat .t2scrim').remove(); tagCard(tl); }));
     var ta = o.sh.querySelector('.t2ta'), tabs = o.sh.querySelector('.t2tabs'), chips = o.sh.querySelector('.t2chips');
     ta.value = ta0.value;
     var has = function (w) { return ta.value.toLowerCase().indexOf(w.toLowerCase()) >= 0; };
     function paint() {
       tabs.innerHTML = TAGS.map(function (g, i) { return '<button type="button" role="tab" class="' + (i === tab ? 'on' : '') + '" data-i="' + i + '">' + g[0] + '</button>'; }).join('');
       chips.innerHTML = TAGS[tab][1].map(function (w) { return '<button type="button" class="' + (has(w) ? 'on' : '') + '">' + w + '</button>'; }).join('');
-      tabs.querySelectorAll('button').forEach(function (b) { b.onclick = function () { tab = +b.dataset.i; paint(); b.scrollIntoView && tabs.querySelector('.on').scrollIntoView({ inline:'center', block:'nearest' }); }; });
+      tabs.querySelectorAll('button').forEach(function (b) { b.onclick = function () {   // Vita 2026-12-15: scroll only the tab row (scrollIntoView also slid the whole frame sideways)
+        tab = +b.dataset.i; paint();
+        var on = tabs.querySelector('.on'); tabs.scrollTo({ left:on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2, behavior:'smooth' });
+      }; });
       chips.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
         var w = b.textContent, v = ta.value;
         if (has(w)) { var re = new RegExp('(,\\s*)?' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\s*,)?', 'i'); v = v.replace(re, function (m, a, z) { return a && z ? ',' : ''; }).replace(/^\s*,\s*/, '').trim(); }
@@ -5834,9 +6014,52 @@ document.addEventListener('click', function (e) {
     ta.addEventListener('input', paint); paint();
     o.sh.querySelector('.ok').onclick = function () { ta0.value = ta.value; ta0.dispatchEvent(new Event('input', { bubbles:true })); o.close(); };
   }
+  var tagc = null;
+  function closeTagCard() { if (!tagc) return; tagc.off(); tagc = null; }
+  function tagCard(tl) {
+    if (tagc) { closeTagCard(); return; }                               // Add Tags again closes it
+    var host = document.getElementById('vChat'), bc = document.getElementById('bigc'), ta0 = document.getElementById('bta'), tab = 0;
+    var cd = document.createElement('div'); cd.className = 't2tc'; cd.setAttribute('role', 'dialog'); cd.setAttribute('aria-label', 'Add Tags');
+    cd.innerHTML = '<div class="hd"><b>Add Tags</b><button type="button" class="x" aria-label="Close">' + IC_X + '</button></div><div class="bd"><div class="t2tabs" role="tablist"></div><div class="t2chips"></div></div>';
+    var tabs = cd.querySelector('.t2tabs'), chips = cd.querySelector('.t2chips');
+    var has = function (w) { return ta0.value.toLowerCase().indexOf(w.toLowerCase()) >= 0; };
+    function paint() {
+      tabs.innerHTML = TAGS.map(function (g, i) { return '<button type="button" role="tab" class="' + (i === tab ? 'on' : '') + '" data-i="' + i + '">' + g[0] + '</button>'; }).join('');
+      chips.innerHTML = TAGS[tab][1].map(function (w) { return '<button type="button" class="' + (has(w) ? 'on' : '') + '">' + w + '</button>'; }).join('');
+      tabs.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
+        tab = +b.dataset.i; paint();
+        var on = tabs.querySelector('.on'); tabs.scrollTo({ left:on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2, behavior:'smooth' });
+      }; });
+      chips.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
+        var w = b.textContent; ta0.value = tagWord(ta0.value, w, has(w)); ta0.dispatchEvent(new Event('input', { bubbles:true })); paint();
+      }; });
+    }
+    function place() {                                                  // sits 8 above the composer, never under the header
+      if (!bc || bc.classList.contains('hide') || !t2Tool()) { closeTagCard(); return; }
+      var H = host.getBoundingClientRect(), B = bc.getBoundingClientRect(), f = parseFloat(getComputedStyle(host).getPropertyValue('--f')) || 1;
+      cd.style.bottom = (H.bottom - B.top + 8 * f) + 'px';
+      var tg = document.querySelector('#qs:not(.hide) .tgrid'), lim = tg ? tg.getBoundingClientRect().bottom + 30 * f : H.top + 100 * f;   // stays under the tool buttons (and the A / B pill)
+      cd.querySelector('.bd').style.maxHeight = Math.max(90 * f, B.top - 8 * f - lim - 44 * f - 17 * f) + 'px';
+    }
+    var ro = window.ResizeObserver ? new ResizeObserver(place) : null;
+    var onIn = function () { paint(); place(); };
+    ta0.addEventListener('input', onIn);
+    cd.querySelector('.x').onclick = closeTagCard;
+    cd.appendChild(tagAB(function () { closeTagCard(); tagSheet(tl); }));
+    host.appendChild(cd); host.classList.add('tagc-on');
+    if (ro) ro.observe(bc);
+    paint(); place();
+    var tm = setInterval(place, 400);                                   // the composer can move without resizing (send, tool switch)
+    tagc = { off:function () { clearInterval(tm); if (ro) ro.disconnect(); ta0.removeEventListener('input', onIn); host.classList.remove('tagc-on'); cd.classList.add('out'); setTimeout(function () { cd.remove(); }, 180); } };
+  }
   /* Vita 2026-12-14 — Settings as a card in the chat, after the template (like Image to Video's Audio card) */
   function setCard() {
     var k = TL().set, cur = Object.assign({}, T2S[k]), p = $('#panel');
+    /* Vita 2026-12-15: Duration is a slider (value over the thumb, min / max under the ends) */
+    function bar(s) {
+      var a = parseInt(s[2][0], 10), z = parseInt(s[2][s[2].length - 1], 10), v = parseInt(cur[s[0]], 10) || a;
+      return '<div class="t2bar" data-f="' + s[0] + '"><output></output><input type="range" min="' + a + '" max="' + z + '" step="1" value="' + v + '" aria-label="' + s[1] + '"><div class="mm"><span>' + a + 's</span><span>' + z + 's</span></div></div>';
+    }
     function tile(f, v) {
       var r = t2R(v), ic = '';
       if (f === 'ratio') ic = v === 'Auto' ? '<svg class="au" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>'
@@ -5844,17 +6067,22 @@ document.addEventListener('click', function (e) {
       return '<button type="button" class="op' + (cur[f] === v ? ' on' : '') + '" data-f="' + f + '" data-v="' + v + '">' + ic + '<span>' + v + '</span></button>';
     }
     p.innerHTML = '<div class="choose i2va t2c" data-pick="1" role="group" aria-label="Settings">' +
-      '<div class="t"><span>' + T2M[k] + ' settings</span><span class="tri"><button id="oX" class="xbtn" aria-label="Dismiss">' + XSVG + '</button></span></div>' +
-      T2OPT[k].map(function (s) { return '<div class="lb">' + s[1] + '</div><div class="gr">' + s[2].map(function (v) { return tile(s[0], v); }).join('') + '</div>'; }).join('') +
+      '<div class="t"><span>Settings</span><span class="tri"><button id="oX" class="xbtn" aria-label="Dismiss">' + XSVG + '</button></span></div>' +
+      T2OPT[k].map(function (s) { return '<div class="lb">' + s[1] + '</div>' + (s[0] === 'dur' ? bar(s) : '<div class="gr">' + s[2].map(function (v) { return tile(s[0], v); }).join('') + '</div>'); }).join('') +
       '<div class="cwrap"><button class="cbtn" id="sGo" type="button">Generate</button></div></div>';
     p.querySelectorAll('.op').forEach(function (b) { b.onclick = function () {
       cur[b.dataset.f] = b.dataset.v;
       p.querySelectorAll('.op[data-f="' + b.dataset.f + '"]').forEach(function (x) { x.classList.toggle('on', x === b); });
     }; });
+    p.querySelectorAll('.t2bar').forEach(function (w) {
+      var r = w.querySelector('input'), o = w.querySelector('output');
+      function upd() { var t = (r.value - r.min) / (r.max - r.min); w.style.setProperty('--p', t); o.textContent = r.value + 's'; cur[w.dataset.f] = r.value + 's'; }
+      r.addEventListener('input', upd); upd();
+    });
     $('#oX').onclick = function () { p.innerHTML = ''; };
     $('#sGo').onclick = function () {
       T2S[k] = cur; p.innerHTML = '';
-      add('<div class="chose"><div>' + ICON.ckb + '<span>' + T2M[k] + '</span><strong>' + t2Sum(k) + '</strong></div></div>');
+      add('<div class="chose"><div>' + ICON.ckb + '<span>Settings</span><strong>' + t2Sum(k) + '</strong></div></div>');
       make2(false);
     };
     setTimeout(scrollEnd, 50);
@@ -5906,12 +6134,21 @@ document.addEventListener('click', function (e) {
     '#vChat .bigc:has(.t2row) .att[data-auto],#vChat .bigc:has(.t2row) #bAdd{display:none}',   /* no media for these two */
     '#vChat .bigc:has(.t2row) textarea{min-height:calc(var(--f)*58)!important}',   /* room for a prompt, like the app’s box */
     '#vChat .bigc:has(.t2row) .mic{margin-left:auto}',
-    '#vChat .bigc .t2row{display:flex;gap:calc(var(--f)*6);margin-top:calc(var(--f)*8)}',
+    '#vChat .bigc .t2row{display:flex;gap:calc(var(--f)*6);margin:calc(var(--f)*8) calc(var(--f)*8) 0 calc(var(--f)*10)}',   /* Vita 2026-12-15: lines up with the text and the send button */
     '#vChat .bigc .t2row.nil{display:none}',
     '#vChat .bigc:has(.t2row) .att:not([data-auto]){display:none}',   /* Vita 2026-12-14: the photo hides with a text tool, back with a photo tool */
     '#device #vChat #panel .t2c .lb{margin:0 0 calc(var(--f)*8);font-size:calc(var(--f)*13);font-weight:600;color:#212127}',
     '#device #vChat #panel .t2c .gr + .lb{margin-top:calc(var(--f)*14)}',
-    '#device #vChat #panel .t2c .gr{display:flex;gap:calc(var(--f)*8);overflow-x:auto;scrollbar-width:none;padding-bottom:2px}',
+    '#device #vChat #panel .t2c .gr{display:flex;flex-wrap:wrap;gap:calc(var(--f)*8)}',   /* Vita 2026-12-15: wraps to new lines, no side scroll */
+    '#device #vChat #panel .t2c .t2bar{position:relative;--th:calc(var(--f)*22);padding-top:calc(var(--f)*20)}',
+    '#device #vChat #panel .t2c .t2bar output{position:absolute;top:0;left:calc(var(--th) / 2 + (100% - var(--th)) * var(--p,0));transform:translateX(-50%);font-size:calc(var(--f)*13);line-height:calc(var(--f)*16);font-weight:600;color:#212127;white-space:nowrap}',
+    '#device #vChat #panel .t2c .t2bar input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:var(--th);margin:0;background:transparent;cursor:pointer}',
+    '#device #vChat #panel .t2c .t2bar input::-webkit-slider-runnable-track{height:calc(var(--f)*4);border-radius:999px;background:linear-gradient(90deg,#49C6EF 0 calc(var(--th) / 2 + (100% - var(--th)) * var(--p,0)),#E6E8EE 0)}',
+    '#device #vChat #panel .t2c .t2bar input::-moz-range-track{height:calc(var(--f)*4);border-radius:999px;background:linear-gradient(90deg,#49C6EF 0 calc(var(--th) / 2 + (100% - var(--th)) * var(--p,0)),#E6E8EE 0)}',
+    '#device #vChat #panel .t2c .t2bar input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--th);height:var(--th);margin-top:calc((var(--f)*4 - var(--th)) / 2);border-radius:50%;background:#49C6EF;box-shadow:0 1px 3px rgba(0,0,0,.18)}',
+    '#device #vChat #panel .t2c .t2bar input::-moz-range-thumb{width:var(--th);height:var(--th);border:0;border-radius:50%;background:#49C6EF;box-shadow:0 1px 3px rgba(0,0,0,.18)}',
+    '#device #vChat #panel .t2c .t2bar .mm{display:flex;justify-content:space-between;margin-top:calc(var(--f)*4);font-size:calc(var(--f)*11);color:#9C9CAA}',
+    '#device #vChat #panel .t2c .t2bar + .lb{margin-top:calc(var(--f)*14)}',
     '#device #vChat #panel .t2c .gr::-webkit-scrollbar{display:none}',
     '#device #vChat #panel .t2c .op{flex:none;min-width:calc(var(--f)*54);display:flex;align-items:center;justify-content:center;gap:calc(var(--f)*5);height:calc(var(--f)*34);padding:0 calc(var(--f)*10);box-sizing:border-box;border:1px solid #E6E8EE;border-radius:calc(var(--f)*8);background:#fff;color:#212127;font-size:calc(var(--f)*12);font-weight:600;cursor:pointer}',
     '#device #vChat #panel .t2c .op.on{border:2px solid #28B1DE;background:#F2FBFE}',
@@ -5947,6 +6184,27 @@ document.addEventListener('click', function (e) {
     '#vChat .t2sh .t2chips{display:flex;flex-wrap:wrap;gap:calc(var(--f)*8);min-height:calc(var(--f)*150);align-content:flex-start}',
     '#vChat .t2sh .t2chips button{height:calc(var(--f)*30);padding:0 calc(var(--f)*12);border:1px solid #C9CED7;border-radius:calc(var(--f)*6);background:#fff;color:#212127;font-size:calc(var(--f)*12);cursor:pointer}',
     '#vChat .t2sh .t2chips button.on{border-color:#28B1DE;background:#F2FBFE;color:#28B1DE}',
+    /* A / B pill above the sheet or card (prototype-only) */
+    '#vChat .t2ab{position:absolute;right:calc(var(--f)*16);top:calc(var(--f)*-36);display:inline-flex;padding:calc(var(--f)*2);border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(0,0,0,.15)}',
+    '#vChat .t2sh{overflow:visible}#vChat .t2sh .t2ab{top:calc(var(--f)*-36)}',
+    '#vChat .t2ab button{height:calc(var(--f)*24);padding:0 calc(var(--f)*10);border:0;border-radius:999px;background:none;font:inherit;font-size:calc(var(--f)*11);font-weight:600;color:#676779;white-space:nowrap;cursor:pointer}',
+    '#vChat .t2ab button.on{background:#49C6EF;color:#fff}',
+    /* B — the Add Tags card: the blue-framed card style of the Settings card */
+    '#vChat .t2tc{position:absolute;left:calc(var(--f)*16);right:calc(var(--f)*16);z-index:6;box-sizing:border-box;padding:calc(var(--f)*4) calc(var(--f)*13) calc(var(--f)*13);border-radius:calc(var(--f)*16);background:#F8FDFE;border:1px solid #79CCE7;box-shadow:0 calc(var(--f)*4) calc(var(--f)*14) rgba(27,173,226,.12);animation:up .25s cubic-bezier(.2,.8,.2,1) both}',
+    '#vChat .t2tc.out{opacity:0;transform:translateY(calc(var(--f)*8));transition:opacity .18s,transform .18s}',
+    '#vChat .t2tc .hd{display:flex;align-items:center;justify-content:space-between;height:calc(var(--f)*40)}',
+    '#vChat .t2tc .hd b{font-size:calc(var(--f)*15);font-weight:600;color:#212127}',
+    '#vChat .t2tc .hd .x{width:calc(var(--f)*24);height:calc(var(--f)*24);padding:calc(var(--f)*4);border:0;background:none;cursor:pointer}',
+    '#vChat .t2tc .hd .x svg{width:100%;height:100%;display:block}',
+    '#vChat .t2tc .bd{overflow-y:auto;scrollbar-width:none}',
+    '#vChat .t2tc .t2tabs{display:flex;gap:calc(var(--f)*4);overflow-x:auto;margin:0 calc(var(--f)*-13) calc(var(--f)*10);padding:0 calc(var(--f)*13);scrollbar-width:none}',
+    '#vChat .t2tc .t2tabs::-webkit-scrollbar,#vChat .t2tc .bd::-webkit-scrollbar{display:none}',
+    '#vChat .t2tc .t2tabs button{flex:none;height:calc(var(--f)*26);padding:0 calc(var(--f)*12);border:0;border-radius:calc(var(--f)*13);background:none;color:#676779;font-size:calc(var(--f)*12);font-weight:500;cursor:pointer}',
+    '#vChat .t2tc .t2tabs button.on{background:#49C6EF;color:#fff}',
+    '#vChat .t2tc .t2chips{display:flex;flex-wrap:wrap;gap:calc(var(--f)*8)}',
+    '#vChat .t2tc .t2chips button{height:calc(var(--f)*30);padding:0 calc(var(--f)*12);border:1px solid #E6E8EE;border-radius:calc(var(--f)*8);background:#fff;color:#212127;font-size:calc(var(--f)*12);font-weight:500;cursor:pointer}',
+    '#vChat .t2tc .t2chips button.on{border:2px solid #28B1DE;padding:0 calc(var(--f)*11);background:#F2FBFE;color:#212127}',
+    '#vChat.tagc-on .ttray.home{visibility:hidden}',
     '#vChat .i2vout:has(.t2grid){border:0;background:none;border-radius:0}',
     '#vChat .i2vout .t2grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--f)*6);width:100%;height:100%}',
     '#vChat .i2vout .t2grid img{width:100%;height:100%;object-fit:cover;display:block;border-radius:calc(var(--f)*10);border:1px solid #C9CED7;box-sizing:border-box}',
