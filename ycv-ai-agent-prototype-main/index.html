@@ -490,7 +490,7 @@ const VTOOLS = [['Video Enhance','1612677558337-83d8d4054860'],['Object Removal'
 const VE_EXTRA_ON = false;
 if (VE_EXTRA_ON) VTOOLS.push(...['Mosaic Blur','Remove BG','Stabilize','Frame Interpolation','Speed','Reverse','Crop & Rotate','Filters','Effects','Stickers','Text','Adjust'].map(l => [l, 'tool-' + l.toLowerCase().replace(' & ','-').replace(/ /g,'-')]));
 QUICK['Beauty'] = [['Retouch','1765607476376-9574ea76b2ee'],['Makeup','1695990190064-e8ca2ca16af6'],['Hair Color','1554519515-242161756769'],['Teeth Whitener','1706951413911-a4477e18ccd5'],['Looks','1713207524097-596f3c17afc3']];   // Vita 2026-12-14: Figma 08f s3 (2141:49396)   // YCV feature names
-QUICK['AI Creation'] = [['Image to Video','1755529905229-e0536cf889d7'],['Image to Image','25738c9c6650ccf970cf5b51c37e4639'],['Motion Swap','0863b4341051cfd6db19729489b25f4c'],['Text to Video','2d18f6d9329cdfbc7a67528c3920df6a'],['Text to Image','64e44afad80b896891e52b5ea1847931'],['AI Animation','686f139872c91d227203850e23766ef0']];   // create from scratch
+QUICK['AI Creation'] = [['Image to Video','1755529905229-e0536cf889d7'],['Image to Image','25738c9c6650ccf970cf5b51c37e4639'],['Motion Swap','0863b4341051cfd6db19729489b25f4c'],['Text to Video','2d18f6d9329cdfbc7a67528c3920df6a'],['Text to Image','64e44afad80b896891e52b5ea1847931'],];   // create from scratch
 const QFOR = {'Auto Edit':'For Auto Edit','Video Editing':'For video editing','AI Creation':'For AI creation','AI Shorts':'For AI Shorts','Beauty':'For beauty','Photo Editing':'For photo editing'};
 const QCAP = {'Auto Edit':'Pick a style to get started','Video Editing':'Pick a tool, or create your own below','AI Creation':'Pick a tool, or create your own below','AI Shorts':'Pick a style, or create your own below','Beauty':'Pick a tool, or create your own below','Photo Editing':'Pick a tool, or create your own below'};
 const GPH = {'Auto Edit':'Tell me what video you’d like…','Video Editing':'Tell me what you’d like to edit…','AI Creation':'Tell me what you’d like to create…','AI Shorts':'Tell me what short you’d like…','Beauty':'Tell me what you’d like to touch up…','Photo Editing':'Tell me how you’d like to edit your photo or video…'};
@@ -1495,7 +1495,8 @@ async function dirStart(c, sc){
   const p = line(c, '', 'plan dirs');
   for (let i=0;i<S.dirs.length;i++){ const d = S.dirs[i], rec = /^Recommended[.:]?\s*/.test(d[1]); const sub = d[1].replace(/^Recommended[.:]?\s*/,'');
     p.insertAdjacentHTML('beforeend', `<div class="pi"><span class="n">${i+1}</span><div><b>${esc(d[0])}</b>${rec?' <span class="rtag rin">Recommended</span>':''}<br>${esc(sub.charAt(0).toUpperCase()+sub.slice(1))}</div></div>`); scrollEnd(); await sleep(240); }
-  await stream(c, 'Which direction should I use?');
+  /* Vita 2026-12-14: with the Try Templates tray below, the question points to both */
+  await stream(c, S.hasTpl ? 'Choose an editing direction above, or explore a template below to get started.' : 'Which direction should I use?');
   askDir();
 }
 // no option card: the user replies in the input (a number, a name, or their own direction)
@@ -2627,11 +2628,11 @@ body,#device{touch-action:manipulation}
   font-size:calc(var(--f)*11);font-weight:510;line-height:normal;letter-spacing:.2px;color:#212127}
 #vChat .qsub .op{color:#676779;font-weight:400}
 /* Ratio grid — Figma 2204:275804: 3 x 2 tiles 79 x 74, white, 0.6px #79CCE7, radius 8; 36 shape box, label 11 semibold #676779 */
-#vChat .choose.ratio .pg,#vChat .choose.ratio .cnote{display:none}
+#vChat .choose.ratio .cnote{display:none}   /* Vita 2026-12-14: the ratio card keeps its ‹ n of N › */
 #vChat .choose.ratio .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--f)*8);padding:0 0 calc(var(--f)*4);margin:0}   /* Vita 2026-12-14: Figma 2221:51888 */
 #vChat .choose.ratio .rgrid .opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--f)*4);
   min-height:0;margin:0;padding:calc(var(--f)*4) 0;background:#fff;border:.6px solid #79CCE7;border-radius:calc(var(--f)*8);box-shadow:none}
-#device #vChat .choose.ratio .rgrid .opt.on{border:2px solid #49C6EF;background:#fff}
+#device #vChat .choose.ratio .rgrid .opt.on{border:2px solid #49C6EF;background:linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff}   /* Vita 2026-12-14: picked tile gets the same blue wash as picked rows */
 #vChat .choose.ratio .rgrid .opt>.k,#vChat .choose.ratio .rgrid .opt>svg,#vChat .choose.ratio .rgrid .opt .b,
 #vChat .choose.ratio .rgrid .opt .rtag,#vChat .choose.ratio .rgrid .opt .no{display:none}
 #vChat .choose.ratio .rgrid .opt>div{display:block;flex:none;min-height:0;text-align:center;padding:0;margin:0;font-size:calc(var(--f)*11);line-height:normal;white-space:nowrap}
@@ -3789,8 +3790,8 @@ function slideFold(card, on) {
     }
     if (qs) { clips(); new MutationObserver(clips).observe(qs, { childList:true, subtree:true }); }
   }
-  if (!GOALS.some(function (g) { return g.k === 'AI MV'; }))
-    GOALS.push({ k:'AI MV', img:'ai-mv' });
+  /* Vita 2026-12-14: AI MV is hidden from the start screen for now (its quick actions stay defined) */
+  for (var gi = GOALS.length - 1; gi >= 0; gi--) if (GOALS[gi].k === 'AI MV') GOALS.splice(gi, 1);
   /* Figma 1886:547985 shows the dog on AI Shorts and the product selfie on AI Creation — the
      reverse of the source table — so the two thumbnails trade places here. */
   (function () {
@@ -4280,6 +4281,7 @@ function slideFold(card, on) {
     { k:'AI MV', root:'../assets/videos/ai_mv_template/', r:16 / 9,
       items:['Alice in wonderland','Booth Vibes','Caught in the Blue','Cheer for you','Chrome Queen','Crisp and Gold','Dressing For You','Echoes in Glass','Echoes in the Crypt','Floral Dining Car','Golden Terrace','J-Pop Idol','Midnight Static','Neon Night','No Air','Noir Jazz Club','One Light One Voice','Painted Serenity','Painting the world','Paper Wonderland','Past to Present','Pastel Film','Pink Shine','Reach for the Stars','Retro Heartbeat','Santorini','Shanghai Velvet','Silken Vows','Sweet Halloween','The Streets','Velvet Orbit','Velvet Satellite'] }
   ];
+  var CATS0 = CATS, MODE = null;   // vI2V (Vita 2026-12-14): a flow can swap in its own categories (TPLMODE below)
   function T(c, n) { var base = c.root || (ROOT + c.dir + '/'); var t = { name:n, cat:c.k, jpg:encodeURI(base + n + '.jpg'), mp4:encodeURI(base + n + '.mp4') }; var r = (c.rs && c.rs[n]) || c.r; if (r) t.r = r; return t; }
   function list(cat) { var c = CATS.filter(function (x) { return x.k === cat; })[0]; return c.items.map(function (n) { return T(c, n); }); }
   var SUGGEST = [T(CATS[0],'B-Boy Dance'), T(CATS[1],'Ethereal Bloom'), T(CATS[2],'Poolside Chill'), T(CATS[0],'Happy Dance'),
@@ -4357,6 +4359,15 @@ function slideFold(card, on) {
     '.tplprev .nm{position:absolute;left:calc(var(--u)*64);right:calc(var(--u)*64);top:calc(var(--u)*13);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:-apple-system,\'SF Pro\',\'SF Pro Text\',system-ui,sans-serif;font-size:calc(var(--u)*15);line-height:calc(var(--u)*15);font-weight:510;letter-spacing:0;color:#fff;text-shadow:0 calc(var(--u)*0.33) calc(var(--u)*0.67) rgba(0,0,0,.66)}',
     '.tplprev .pane{position:absolute;left:0;right:0;overflow:hidden;background:#16171A}',
     '.tplprev .pane.one{top:calc(var(--u)*84);bottom:calc(var(--u)*44)}',
+    '.tplprev .pane.bf,.tplprev .pane.af:not(.one){height:calc(var(--u)*282.5);box-sizing:border-box;border:0.6px solid #484848}',
+    '.tplprev .pane.bf{top:calc(var(--u)*84)}',
+    '.tplprev .pane.af:not(.one){top:calc(var(--u)*366.5)}',
+    '.tplprev .pane.af:not(.one)::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:calc(var(--u)*85 + 1px);z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(22,23,26,0),#16171A)}',
+    '.tplprev .pane .lb{position:absolute;left:calc(var(--u)*10);top:calc(var(--u)*10);z-index:3;padding:calc(var(--u)*3) calc(var(--u)*8);border-radius:999px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);color:#fff;font-family:-apple-system,\'SF Pro Text\',system-ui,sans-serif;font-size:calc(var(--u)*12);line-height:calc(var(--u)*16);font-weight:600}',
+    '.tplprev .pane.im{background:#000}',
+    '.tplprev .pane.im img{object-fit:contain}',
+    '.tplprev .pface{position:absolute;left:calc(var(--u)*15);top:calc(var(--u)*477);z-index:3;width:calc(var(--u)*60);height:calc(var(--u)*60);border-radius:50%;overflow:hidden;box-sizing:border-box;border:calc(var(--u)*1.7) solid #16171A;background:#090E1E;box-shadow:0 0 calc(var(--u)*3.4) rgba(0,0,0,.35)}',
+    '.tplprev .pface img{width:100%;height:100%;object-fit:cover;display:block}',
     '.tplprev .pane img,.tplprev .pane video{width:100%;height:100%;object-fit:cover;display:block}',
     '.tplprev .pane.one::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:calc(var(--u)*85 + 1px);z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(22,23,26,0),#16171A)}',
     '.tplprev .aib{position:absolute;left:calc(var(--u)*10);bottom:calc(var(--u)*96);z-index:3;display:flex;align-items:center;justify-content:center;width:calc(var(--u)*22);height:calc(var(--u)*15);box-sizing:border-box;padding:0;font-family:Inter,-apple-system,system-ui,sans-serif;font-size:calc(var(--u)*9);font-weight:700;line-height:calc(var(--u)*11);color:#fff;border:calc(var(--u)*0.6) solid rgba(255,255,255,.4);background:rgba(9,9,11,.15);border-radius:calc(var(--u)*20)}',
@@ -4383,7 +4394,8 @@ function slideFold(card, on) {
     if (t.r) { b.classList.add('wide'); b.style.setProperty('--r', t.r); }   // keeps the clip's own shape (AI MV: 16:9)
     return b;
   }
-  function canUse() { return typeof S === 'object' && S && S.mode === 'dir' && !S.busy; }
+  /* Vita 2026-12-14: templates show only in AI Creation › Image to Video for now; every other flow hides them */
+  function canUse() { return MODE ? MODE.canUse() : false; }
 
   /* Vita 2026-12-10: the templates are their own agent message, sent before the directions
      (seen → templates → "Here are a few ways…"), instead of a row tucked under the directions. */
@@ -4398,11 +4410,12 @@ function slideFold(card, on) {
   if (typeof dirStart === 'function' && typeof agent === 'function') {
     var _dirStart = dirStart;
     dirStart = async function (c, sc) {
+      if (!MODE) { S.hasTpl = false; return _dirStart.apply(this, arguments); }   // templates hidden outside Image to Video
       if (FITT || document.querySelector('#msgs .tplrow')) return _dirStart.apply(this, arguments);
       /* Vita 2026-12-10: only templates that fit this video and request. Nothing fits → no
          template message (they stay reachable by typing a keyword or from the + menu). */
       var fit = fitFor();
-      SUGGEST.length = 0;
+      SUGGEST.length = 0; S.hasTpl = !!fit;
       if (!fit) return _dirStart.apply(this, arguments);
       fit.items.forEach(function (t) { SUGGEST.push(t); });
       /* vTRAY (Vita 2026-12-14): the templates sit in a tray above the reply bar, not in the chat */
@@ -4449,7 +4462,8 @@ function slideFold(card, on) {
   var RAT = [0.75, 0.62, 0.8, 0.68, 0.72, 0.6, 0.78, 0.66];            // waterfall card shapes (w / h)
   function openSheet(swap) {
     closeSheet(true);
-    sheet = document.createElement('div'); sheet.className = 'tplsheet v' + SHEETV + (swap ? ' noanim' : '');
+    var one = !!MODE && CATS.length === 1, SV = one ? 'A' : SHEETV;   // Vita 2026-12-14: Motion Swap has no categories — no tabs, waterfall only
+    sheet = document.createElement('div'); sheet.className = 'tplsheet v' + SV + (one ? ' one' : '') + (swap ? ' noanim' : '');
     sheet.innerHTML = '<div class="dim"></div><div class="sh" role="dialog" aria-label="Templates"><div class="gr"></div>' +
       '<div class="hd"><span>Templates</span><span class="ab" role="group" aria-label="Layout">' +
       ['A', 'B'].map(function (v) { return '<button type="button" data-v="' + v + '" class="' + (v === SHEETV ? 'on' : '') + '">' + (v === 'A' ? 'A 瀑布流' : 'B 橫列') + '</button>'; }).join('') +
@@ -4458,17 +4472,18 @@ function slideFold(card, on) {
     var cats = sheet.querySelector('.cats'), bd = sheet.querySelector('.bd');
     var best = SUGGEST.slice();
     var hot = best.length ? best : CATS.reduce(function (o, c) { return o.concat(list(c.k).slice(0, 2)); }, []);
-    var secs = [{ k:'Hot', title:best.length ? 'Best for this video' : 'Hot', sub:best.length ? 'Picked from your photos and what you asked for' : '', items:hot }]
+    var secs = MODE ? CATS.map(function (c) { return { k:c.k, title:c.k, items:list(c.k) }; })   // vI2V: the flow's own tabs, Hot first
+      : [{ k:'Hot', title:best.length ? 'Best for this video' : 'Hot', sub:best.length ? 'Picked from your photos and what you asked for' : '', items:hot }]
       .concat(CATS.map(function (c) { return { k:c.k, title:c.k, items:list(c.k) }; }));
     var tabs = [], els = [], n = 0;
     secs.forEach(function (sc, si) {
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = (TABEMO[sc.k] ? TABEMO[sc.k] + ' ' : '') + sc.k; b.setAttribute('role', 'tab');
-      if (si !== 1) b.className = 'dot';                              // as in Figma: the second tab has no new dot
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = (!MODE && TABEMO[sc.k] ? TABEMO[sc.k] + ' ' : '') + sc.k; b.setAttribute('role', 'tab');
+      if (MODE ? MODE.dots.indexOf(sc.k) >= 0 : si !== 1) b.className = 'dot';   // as in Figma: the second tab has no new dot (vI2V: the flow names its own)
       b.onclick = function () { jump(si); };
       cats.appendChild(b); tabs.push(b);
-      var sec = document.createElement('div'); sec.className = 'sec' + (si ? '' : ' best');
+      var sec = document.createElement('div'); sec.className = 'sec' + (si || MODE ? '' : ' best');
       sec.innerHTML = '<b>' + esc(sc.title) + '</b>' + (sc.sub ? '<small>' + esc(sc.sub) + '</small>' : '');
-      if (SHEETV === 'A') {
+      if (SV === 'A') {
         var wf = document.createElement('div'); wf.className = 'wf';
         var cols = [document.createElement('div'), document.createElement('div')], hs = [0, 0];
         cols.forEach(function (c) { c.className = 'col'; wf.appendChild(c); });
@@ -4537,24 +4552,34 @@ function slideFold(card, on) {
   /* full-screen preview: Before (your clip) / After (the template); Next goes down the list */
   var prev = null;
   function openPreview(l, i) {
+    var PK = MODE && MODE.prevKind;                                   // 'ba' Before/After, 'img' a still, else one video
     if (prev) prev.remove();
     prev = document.createElement('div'); prev.className = 'tplprev'; prev.setAttribute('role', 'dialog');
     /* Vita 2026-12-10: single full-screen template (Figma Character Motion Swap 2135:200692) —
        no Before/After split; the name sits on the video, AI badge + sound bottom-left. */
     prev.innerHTML = '<div class="phd"><button type="button" class="bk" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.16 4.7L8.18 11.68M15.11 18.79L8.09 11.77"/></svg></button><div class="nm"></div></div>' +
-      '<div class="pane af one"><video muted playsinline loop autoplay></video></div><span class="aib">AI</span>' +
+      /* Vita 2026-12-14: Motion Swap follows Figma 2126:191052 — Before (the template's source still) over
+         After (its video), with the user's photo in a circle; still templates show one image, no sound */
+      (PK === 'ba' ? '<div class="pane bf"><img alt=""><span class="lb">Before</span></div><div class="pane af"><video muted playsinline loop autoplay></video><span class="lb">After</span></div>'
+        : PK === 'img' ? '<div class="pane one im"><img alt=""></div>'
+        : '<div class="pane af one"><video muted playsinline loop autoplay></video></div>') +
+      (MODE && MODE.face ? '<div class="pface"><img alt="" src="' + MODE.face() + '"></div>' : '') +
+      '<span class="aib">AI</span>' +
       '<div class="ft"><button type="button" class="vol" aria-label="Sound off" aria-pressed="false"><svg class="off" viewBox="0 0 18 18" fill="none"><path d="M7.37 3.54L4.18 6.34H2.61c-.41 0-.74.38-.74.84v3.96c0 .47.33.84.74.84h1.56l3.21 2.81c.57.5 1.37.05 1.37-.78V4.3c0-.8-.82-1.26-1.38-.76z" fill="#fff"/><rect x="15.13" y="6.84" width=".8" height="5.2" rx=".4" transform="rotate(45 15.13 6.84)" fill="#fff"/><rect x="11.45" y="7.4" width=".8" height="5.2" rx=".4" transform="rotate(-45 11.45 7.4)" fill="#fff"/></svg><svg class="on" viewBox="6 10 37 30" fill="none"><path d="M20.62 11.92l-7.67 6.74H9.2c-.98 0-1.77.9-1.77 2.01v9.51c0 1.12.79 2.02 1.77 2.02h3.75l7.7 6.74c1.36 1.19 3.28.1 3.28-1.88V13.76c0-1.91-1.96-3.03-3.31-1.84z" fill="#fff"/><path d="M32.11 19.73c.3-.03.6.05.84.26 1.48 1.27 2.41 3.17 2.41 5.32s-.96 4.12-2.47 5.35c-.22.18-.51.25-.78.21-.29-.04-.57-.18-.77-.43-.22-.27-.33-.58-.32-.87.01-.27.13-.53.35-.69 1.05-.81 1.72-2.1 1.72-3.58 0-1.37-.6-2.62-1.55-3.43-.26-.22-.41-.52-.44-.83-.04-.3.04-.62.24-.88.2-.26.47-.4.77-.43z" fill="#fff"/><path d="M36.45 15.54c.28-.02.56.05.79.23 2.81 2.24 4.59 5.68 4.62 9.55 0 3.84-1.82 7.28-4.62 9.51-.24.19-.54.26-.83.23-.3-.04-.58-.18-.78-.42-.22-.3-.3-.6-.26-.89.03-.27.16-.53.4-.72 2.26-1.83 3.73-4.64 3.73-7.75s-1.47-5.88-3.73-7.74c-.24-.19-.37-.47-.4-.75-.03-.29.06-.6.25-.84.26-.26.55-.39.84-.41z" fill="#fff"/></svg></button>' +
       '<button type="button" class="nx"><svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M26 26L20 20L14 26"/></svg>Next Template</button>' +
       '<button type="button" class="use">Use It</button></div>';
-    var v = prev.querySelector('video'), nm = prev.querySelector('.nm'), k = i;
-    function show() { var t = l[k]; v.style.objectFit = t.r ? 'contain' : ''; v.poster = t.jpg; v.src = t.mp4; v.play && v.play().catch(function () {}); nm.textContent = t.name; }
+    var v = prev.querySelector('video'), im = prev.querySelector('.pane img'), nm = prev.querySelector('.nm'), k = i;
+    if (PK === 'img') prev.classList.add('still');
+    function show() { var t = l[k]; nm.textContent = t.name;
+      if (im) im.src = t.jpg;
+      if (v) { v.style.objectFit = (t.r && PK !== 'ba') ? 'contain' : ''; v.poster = t.jpg; v.src = t.mp4; v.play && v.play().catch(function () {}); } }
     show();
     /* Vita 2026-12-10: Next Template / swipe up — the next one slides in from the bottom and pushes
        the current one out the top (inside the video area), the name rides along. */
     var busy = false;
     function next() {
       if (busy) return;
-      var pane = prev.querySelector('.pane.one'), cur = l[k];
+      var pane = prev.querySelector('.pane.one') || prev.querySelector('.pane.af'), cur = l[k];
       k = (k + 1) % l.length;
       var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (calm || !pane || !pane.animate) { show(); return; }
@@ -4565,13 +4590,13 @@ function slideFold(card, on) {
       show();
       var o = { duration:380, easing:'cubic-bezier(.2,.8,.2,1)' };
       g.animate([{ transform:'translateY(0)' }, { transform:'translateY(-100%)' }], o);
-      v.animate([{ transform:'translateY(100%)' }, { transform:'translateY(0)' }], o);
+      (v || im).animate([{ transform:'translateY(100%)' }, { transform:'translateY(0)' }], o);
       nm.animate([{ opacity:0 }, { opacity:1 }], o);
       setTimeout(function () { g.remove(); busy = false; }, 400);
     }
     prev.querySelector('.nx').onclick = next;
     var vol = prev.querySelector('.vol');
-    vol.onclick = function () { v.muted = !v.muted; vol.classList.toggle('snd', !v.muted); vol.setAttribute('aria-pressed', String(!v.muted)); vol.setAttribute('aria-label', v.muted ? 'Sound off' : 'Sound on'); if (!v.muted && v.play) v.play().catch(function () {}); };
+    if (!v) vol.remove(); else vol.onclick = function () { v.muted = !v.muted; vol.classList.toggle('snd', !v.muted); vol.setAttribute('aria-pressed', String(!v.muted)); vol.setAttribute('aria-label', v.muted ? 'Sound off' : 'Sound on'); if (!v.muted && v.play) v.play().catch(function () {}); };
     var y0 = null;
     prev.addEventListener('pointerdown', function (e) { if (!e.target.closest('button')) y0 = e.clientY; });
     prev.addEventListener('pointerup', function (e) { if (y0 !== null && y0 - e.clientY > 60) next(); y0 = null; });
@@ -4658,7 +4683,7 @@ function slideFold(card, on) {
      summer, flower, spooky …), a bar sits on top of the reply bar: "✨ Templates for “dance”",
      View all › (the Templates sheet), ✕, and a row of small thumbs (5.5 in view). A thumb opens the
      preview; Use It drops the template in as a chip and keeps what the user typed (E3b 2137:44762). */
-  var KW = [
+  var KW0 = [
     { cat:'Dance Moves', w:['dance','dancing','dancer','hip hop','hiphop','b-boy','bboy','groove','sway','moves'] },
     { cat:'Summer Fun',  w:['summer','beach','pool','poolside','vacation','holiday','watermelon','sunny','splash'] },
     { cat:'Aesthetic',   w:['flower','flowers','bloom','aesthetic','dreamy','pastel','paris','romantic'] },
@@ -4667,6 +4692,7 @@ function slideFold(card, on) {
   ];
   function match(text) {
     var q = ' ' + text.toLowerCase().replace(/[^a-z0-9\- ]+/g, ' ') + ' ';
+    var KW = MODE ? (MODE.kw || []) : KW0;
     for (var i = 0; i < KW.length; i++) for (var j = 0; j < KW[i].w.length; j++) {
       var w = KW[i].w[j], at = q.indexOf(' ' + w);
       if (at < 0) continue;
@@ -4712,7 +4738,7 @@ function slideFold(card, on) {
     '#vChat .ttray .tplt em{position:absolute;right:F4;bottom:F4;width:F16;height:F16;border-radius:50%;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center}',
     '#vChat .ttray .tplt em svg{width:F7;height:F7;margin-left:F1}',
     '#vChat .ttray .tplt span{font-size:F10;line-height:F12;text-align:center;color:#676779}',
-    '#vChat .ttray .tplt.on i::before{content:"";position:absolute;inset:F-3;border-radius:F13;padding:F2.5;background:linear-gradient(140deg,#E9A6FF,#A78BFA 45%,#C084FC 70%,#F5B8FF);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 0 F4 rgba(192,132,252,.75))}',
+    '#vChat .ttray .tplt.on i::before{content:"";position:absolute;inset:F-3;border-radius:F13;border:2px solid #49C6EF;pointer-events:none}',   // Vita 2026-12-14: picked = main-blue 2px (was a purple glow)
     /* Vita 2026-12-14 — open tray follows Figma 2204:276201: full width, a pink-to-blue wash with r20 on top
        that runs on behind the reply bar and fades to white; ✨ title 12 Bold, View all 12 Semibold; 50×66
        thumbs, r10, no play mark or name. Folded follows Figma 2362:61338: a small centred tab sitting on
@@ -4732,6 +4758,7 @@ function slideFold(card, on) {
     '#vChat .ttray .tplt{flex:0 0 F50;width:F50}',
     '#vChat .ttray .tplt i{height:F66;border-radius:F10;margin-bottom:0;box-shadow:inset 0 0 0 .6px #C9CED7,0 F2 F6 rgba(153,51,128,.12)}',
     '#vChat .ttray .tplt em,#vChat .ttray .tplt span{display:none}',
+    '.tplsheet.one .cats,.tplsheet.one .hd .ab,.tplsheet.one .sec > b,.tplsheet.one .sec > small{display:none}',
     '#vChat .ttray .tplt.wide{flex-basis:calc(F66 * var(--r));width:calc(F66 * var(--r))}',   // a 16:9 template keeps its shape in the tray
     '#vChat .ttray .tplt.on i::before{border-radius:F13}',
     '#vChat .ttray.min{z-index:2;align-self:center;width:max-content;max-width:calc(100% - F32);margin:0 auto F-10;padding:F6;border:1.5px solid #49C6EF;border-bottom:0;border-radius:F16 F16 0 0;background:linear-gradient(90deg,#E2F7FF,#FFECF6 55%,#fff);box-shadow:0 F-2 F8 rgba(33,33,39,.2)}',
@@ -4775,7 +4802,7 @@ function slideFold(card, on) {
     bar.querySelector('.gb').setAttribute('aria-label', v ? 'Show templates' : 'Shrink templates');
   }
   function addThumb(ls, t, list, i, first) {
-    var b = thumb(t); b.querySelector('i').insertAdjacentHTML('beforeend', '<em>' + PLAY + '</em>');
+    var b = thumb(t); if (!(MODE && MODE.still)) b.querySelector('i').insertAdjacentHTML('beforeend', '<em>' + PLAY + '</em>');
     b.onclick = function () { openPreview(list, i); };
     if (first) ls.insertBefore(b, ls.firstChild); else ls.appendChild(b);
   }
@@ -4839,6 +4866,16 @@ function slideFold(card, on) {
   };
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#cSend')) setTimeout(hideBar, 0); }, true);
   ['ycv:quickcleared'].forEach(function (ev) { document.addEventListener(ev, hideBar); });
+  /* vI2V (Vita 2026-12-14) — a flow hands in its own templates: { cats, fit, why, dots, kw, canUse }.
+     TPLMODE(null) puts the default categories back. */
+  window.TPLMODE = function (m) {
+    MODE = m || null; CATS = m ? m.cats : CATS0;
+    SUGGEST.length = 0; picked = null; chipPaint(); closeSheet(true);
+    if (m) { m.fit.forEach(function (t) { SUGGEST.push(t); }); FITT = { why:m.why, items:m.fit.slice() }; mini = false; }
+    else FITT = null;
+    hideBar();
+  };
+  window.TPLMODE.T = T;
 })();
 /* vTPL2 (Vita, 2026-12-10) — after a template is picked, the agent answers about THAT template the
    way a model would: it acknowledges the pick, says what it will do with the user's photos, folds
@@ -5353,6 +5390,396 @@ document.addEventListener('click', function (e) {
     ['Make you dance','About 15s, you dance a short routine from a dance template, then it ends back on your clip.',15,'The template’s track. No voice-over.','The dance template’s own track.','Stage lighting on the routine, your own color at the end. No added subtitles.','upbeat'],
     ['Slow-mo groove','About 20s, slow motion on your moves with a chill beat and soft color.',20,'Music only, no voice-over.','Chill lo-fi beat.','Soft, dreamy color and a slow zoom. No added subtitles.','chill']];
   KEYS.unshift(['dance', /\bdanc|hip ?hop|b-?boy|choreo|groove/i]);
+})();
+/* vI2V (Vita 2026-12-14) — AI Creation › Image to Video, end to end.
+   1. Tapping the Image to Video tool opens the media picker on Photos; one photo of a person.
+      Five portraits (Unsplash, assets/images/portrait/) sit at the top of Photos.
+   2. Send: the agent reads the photo and offers Image to Video templates — the tray above the
+      reply bar and See all, with the app's own tabs (Hot, New, Holiday, Dance, Transform,
+      Figurines, Portrait, Animal, Funny, Creative, Fantasy, Product; dot on Product. Horror dropped 2026-12-14 at Vita's ask). Templates: content/Image2Video (368 live; 下架 / 不上架 / 改上架 / test clips left out),
+      re-encoded small into assets/videos/i2v_template/. The folder has no category data, so the
+      tabs are sorted by name (inferred; Hot is a hand pick, New is what fits no other tab).
+   3. A template (or the user's own words) → a card asks Audio on / off → the video is made. */
+(function imageToVideo() {
+  if (typeof GALLERY === 'undefined' || !window.TPLMODE || typeof sendFirst !== 'function') return;
+  var PR = '../assets/images/portrait/', VR = '../assets/videos/i2v_template/';
+  var ps = [1, 2, 3, 4, 5].map(function (i) { var id = 'portrait-' + i; window.IMG[id] = PR + id + '.jpg'; return { id:id, d:null, t:'day', sec:null }; });
+  GALLERY.splice.apply(GALLERY, [1, 0].concat(ps));                 // first in Photos, inside Today
+
+  var I2V_RS = {"3D Toon": 1.0, "A Cat's Love": 1.0, "Anamorphic Ad": 1.0, "Animal Dance": 1.0, "Animal Faces": 1.0, "Apple Bite": 1.0, "Birthday Fire": 1.0, "Calm Waters": 1.0, "Candy Burst City": 1.0, "Celeb Flash": 1.0, "Celestial Blade": 1.0, "Celestial Sword": 0.75, "Christmas Building": 1.0, "Circus Transform": 1.0, "Cyber Skater": 0.75, "Dragon Egg": 0.75, "Dragon Knight": 1.0, "Dreamscape": 0.75, "Elf in a Box": 1.7667, "Extreme Challenge": 1.0, "Floral Bloom": 1.0, "Food Explosion": 1.0, "Forest Essence": 1.0, "Full Throttle": 1.0, "Furry Birthday": 1.0, "Furry Headshake": 1.0, "Glamour Pet": 1.0, "Hair Dressup": 1.0, "Hair Swap": 1.0, "Halloween Spell": 0.75, "Holiday Fur-riends": 0.75, "Hook the Sun": 1.0, "Inflated balloon": 1.0, "Library Kung Fu": 1.0, "Little Dino Ride": 1.0, "London Skate": 1.0, "Lost Atlantis": 1.0, "Mermaid Princess": 0.75, "Monday Morning": 1.0, "Money Flex": 1.0, "Money Rain": 1.0, "My Highlight Reel": 1.0, "Ocean Odyssey": 0.75, "Ocean Reverie": 1.0, "Ocean Sonata": 1.0, "Oil Painting Goddess": 1.0, "Origami Skies": 1.0, "Ornament Doll": 1.0, "Parallel Lives": 0.75, "Parisian Stroll": 0.75, "Pet Moto Rider": 1.0, "Pick Me Up": 1.0, "Product Spin": 1.0, "Pumpkin Carnival": 0.75, "Queen of Hearts": 0.75, "Rainbow Pony": 1.0, "Reindeer Christmas": 1.0, "Rouge Runway": 0.75, "Ruins Runner": 0.75, "Santa Squad": 1.0, "Santa Transform": 1.0, "Shark Alert": 1.0, "Snow Globe": 1.0, "Splash Showcase": 1.0, "Sticker Jive": 1.0, "Storefront Beauty": 1.0, "Surf's Up": 1.0, "Tiny Muncher": 1.0, "Underwater Portrait": 1.0, "Witch in Traffic": 1.0, "Witchy Pet": 1.0, "Wonderland Dreams": 1.0, "Working Pet": 1.0, "Xmas Dress Up": 1.0, "Xmas Tree Dance": 1.0};
+  var I2V_CATS = [
+      { k:"Hot", items:["Toy Me", "Keychain Me", "Santa Transform", "La Gioconda", "Fashion Icon", "Mermaid", "Hair Swap", "Kiss Frenzy", "Growing Up", "Young You", "Clone Effect", "Squeeze", "Inflate", "Pet Dino", "Ice Queen", "Dragon Knight", "Catwalk", "Money Rain", "Celeb Flash", "Photo Booth"] },
+      { k:"New", items:["Academy Goth", "Air Dunk", "Amped Up", "Beach Stroll", "Calm Waters", "Candy Burst City", "Chase Mode", "City Famous", "Close Bond", "Colosseum", "Cute Skater", "Equestrian", "Extreme Challenge", "Flashlight", "Football Live", "Football Live (Vertical)", "Forest Essence", "Full Throttle", "Hero Faceoff", "Hook the Sun", "Ice Hop Fun", "Island Joy", "JP Baseball", "Junior Pilot", "K-Baseball (Vertical)", "Library Kung Fu", "Live Paddock", "London Skate", "Party Glow", "Pick Me Up", "Pirate Jack", "Pool Jump", "Pool Party", "Primal Rouse", "Ruins Runner", "Scootie", "Shiny Night", "Skateboarder", "Ski Cutie", "Sleepytime", "Slope Skiing", "Surf's Up", "Surfer", "Swell Life", "TW Baseball", "Tennis Trend", "The Flare Up", "Top of Arc", "Victory Roar", "Water Fun"] },
+      { k:"Holiday", items:["4th of July", "Best Wishes", "Birthday Fire", "Birthday Fun", "CNY Poster", "Candy Cane", "Catrina", "Celebration", "Cheers Up", "Cheers!", "Christmas Building", "Elf in a Box", "Fireworks", "Fortune", "Furry Birthday", "Gift Box", "Gift Glide", "Gift Magic", "Gold Ingots", "Halloween Circus", "Halloween Spell", "Holiday Fur-riends", "Lantern Zen", "Luck Omikuji", "Lunar Angel", "Merry Magic", "Money Rain", "New Year Chic", "New Year Comic", "New Year Poster", "Nutcracker", "Ornament Doll", "Pumpkin Carnival", "Pumpkin Pals", "Red Envelope", "Reindeer Christmas", "Roaring Eve", "Santa Cruise", "Santa Squad", "Santa Transform", "Snow Globe", "Snow Pour", "St. Paddy's", "Stocking Dog", "Tree Doll", "Xmas Angel", "Xmas Card", "Xmas Costume", "Xmas Dress Up", "Xmas Grid", "Xmas Pet", "Xmas Tree Dance", "Zongzi Drop", "Zongzi Wrap"] },
+      { k:"Dance", items:["Animal Dance", "Belly Dance", "Bust a Move", "Catwalk", "Dancer", "Fashion Walk", "Furry Headshake", "Heart Dance", "K-pop Dance", "Own the Beat", "Pole Dance", "Power Walk", "Product Spin", "Sassy Dance", "Shake Fever", "Slow Waltz", "Soccer Dance", "Spin Sway", "Sticker Jive", "Sweet Twist", "Swirling Drink", "Teacup Spin", "Urban Groove", "Wild Shimmy", "Xmas Tree Dance"] },
+      { k:"Transform", items:["Anamorphic Ad", "Ballooned", "Bicycle Kick", "Boop Balloon", "Braided", "Circus Transform", "Clone Effect", "Fizzy Giant", "Fresh Fringe", "Frost Muse", "Frost Walk", "Glamorph", "Growing Up", "Hair Boom", "Hair Dressup", "Hair Swap", "Hair Tease", "Icy Frost", "Inflate", "Inflated balloon", "Man of Steel", "Melt", "Parallel Lives", "Rain Reveal", "Santa Transform", "Self Canvas", "Squeeze", "Super Dad", "Tech Titan", "Timeless", "Urban Evolve", "Xmas Costume", "Xmas Dress Up", "Young You"] },
+      { k:"Figurines", items:["3D Toon", "BJD Art Doll", "Boxed Up", "Chat Sticker", "Clay Fool", "Clayshot", "Haunting Doll", "Keychain Me", "Mini Fury", "Ornament Doll", "Plushie", "Pocket Puppy", "Snow Globe", "Sphere Me", "Sport Figure", "Sticker Jive", "Study Figure", "Tea with My Doll", "Toon Cutie", "Toy Me", "Tree Doll", "Waving Toon", "Work Figure"] },
+      { k:"Portrait", items:["Anime Studio", "Arabian Star", "Bloom Burst", "Celeb Flash", "Celebration", "Digital Muse", "Exotic", "Fairest One", "Fashion Icon", "Fashion Show", "Fashion Walk", "Fierce", "Floral Bloom", "Flower Crown", "Flowerfall", "Frost Muse", "Gardenia", "Get the Rose", "Glamour Icon", "Glamour Pet", "Hanfu Dream", "Ice Queen", "Kimono Rider", "La Gioconda", "Lioness", "Luminous", "Mermaid Princess", "Movie Muse", "New Year Chic", "Nile Queen", "Oil Painting Goddess", "Parisian Stroll", "Pedal Belle", "Pharaoh", "Photo Booth", "Pop Icon", "Queen of Hearts", "Red Majesty", "Rose Moment", "Roselle", "Rouge Runway", "Royal Glow", "Sakura Bloom", "Starlet", "Studio Haze", "Underwater Portrait", "Untamed", "Vermeer", "Vogue Show", "Winter Grace"] },
+      { k:"Animal", items:["A Cat's Love", "Animal Dance", "Animal Faces", "Animal Hug", "Cat Pal", "Cat Surprise", "Deer Dash", "Dino Friend", "Feline Flip", "Furry Birthday", "Furry Headshake", "Glamour Pet", "Holiday Fur-riends", "Lioness", "Little Dino Ride", "Meow Moment", "Mystic Fox", "Paw Pals", "Pawsy Split", "Pet Dino", "Pet Moto Rider", "Pocket Puppy", "Polar Pals", "Pumpkin Pals", "Rainbow Pony", "Raptor Ride", "Reindeer Christmas", "Shark Alert", "Smackermelon", "Stocking Dog", "T-Rex Chase", "Tiny Muncher", "Witchy Pet", "Working Pet", "Xmas Pet"] },
+      { k:"Funny", items:["Apple Bite", "Award Speech", "Baseball Cam", "Bicep Flex", "Boop Balloon", "Burger Bite", "Cheek Pinch", "Cheers Up", "Cute Pinch", "Fizzy Giant", "Game Face", "Happy Hour", "Head Lean", "High Five Me", "High Ten", "Hoodie Lift", "Inflate", "Inflated balloon", "Kiss Frenzy", "Lift Lens", "Market Low", "Melt", "Monday Morning", "Money Flex", "Muscle Up", "Office Anger", "Rain Kiss", "Smackermelon", "Smooch", "Squeeze", "Stadium Cam", "Startled", "Tennis Spectators", "Vuvuzela Fan", "Weep Mode", "Wild Laugh", "Wild Shimmy"] },
+      { k:"Creative", items:["3D Toon", "4-Koma Manga", "4-Panel Comic", "Anime Studio", "CNY Poster", "Chat Sticker", "Clay Fool", "Clayshot", "Color Comic", "Heisei Retro", "Kaleidoscope", "La Gioconda", "MBTI Analyst", "MBTI Empath", "MBTI Guard", "MBTI Seeker", "Manga Toast", "My Highlight Reel", "Mystic Card", "New Year Comic", "New Year Poster", "Oil Painting Goddess", "Origami Skies", "Paper Drop", "Pawsy Split", "Photo Booth", "Pop Art", "Pop Icon", "Self Canvas", "Slice Life", "Spark Map", "Split & Flag", "Split Pose", "Sticker Jive", "Suit Squares", "Toon Cutie", "Vermeer", "Waving Toon", "Xmas Card", "Xmas Grid"] },
+      { k:"Fantasy", items:["Angel", "Bannerborne", "Blazemode", "Celestial Blade", "Celestial Sword", "Cloud Ride", "Coralverse", "Cyber Halo", "Cyber Skater", "Dark Angel", "Dragon Egg", "Dragon Knight", "Dream Flight", "Dreamland", "Dreamscape", "Dreamshell", "Enchanted", "Evil Fairy", "Fairy", "Firewalk", "Flareman", "Flora Nymph", "Flutter", "Fly Away", "Free Fall", "Gift Magic", "Halloween Spell", "Hanfu Dream", "Ice Queen", "Kaleidoscope", "Lift Off", "Lost Atlantis", "Love Angel", "Lunar Angel", "Medusa", "Mermaid", "Mermaid Princess", "Merry Magic", "Misty Witch", "Moonlit Wave", "Mystic Card", "Mystic Fox", "Noodleverse", "Ocean Odyssey", "Ocean Reverie", "Ocean Sonata", "Ocean Warden", "Origami Skies", "Otherworldly", "Pastel Portal", "Pixie Perch", "Poseidonna", "Quantum", "Sea Witch", "Sky Romance", "Sky Rush Kid", "Skydiving", "Skysurf", "Sorcery", "Space Kid", "Wave Whisper", "Wonderland Dreams", "Xmas Angel"] },
+      { k:"Product", items:["Anamorphic Ad", "Apple Bite", "Bubble Tea", "Burger Bite", "Cabriolet", "Chopper Cool", "Food Explosion", "Ice Cream", "Money Flex", "Product Spin", "Splash Showcase", "Splashy", "Storefront Beauty", "Swirling Drink", "Teacup Spin", "Trade Up", "Watermelon", "Whirling Beverage", "Zongzi Wrap"] },
+    ];
+  var I2V_FIT = ["Fashion Icon", "Glamour Icon", "Starlet", "Flower Crown", "Oil Painting Goddess", "Vogue Show", "Hair Swap", "Young You"];
+  var CATS = I2V_CATS.map(function (c) { return { k:c.k, root:VR, r:4 / 3, rs:I2V_RS, items:c.items }; });
+  var T = window.TPLMODE.T;
+  var MODE = {
+    cats:CATS, why:'your portrait', dots:['Product'],
+    fit:I2V_FIT.map(function (n) { return T(CATS[0], n); }),
+    kw:[{ cat:'Dance', w:['dance', 'dancing', 'moves', 'groove'] }, { cat:'Holiday', w:['christmas', 'xmas', 'santa', 'holiday', 'birthday', 'halloween'] },
+        { cat:'Animal', w:['cat', 'dog', 'pet', 'puppy'] },
+        { cat:'Fantasy', w:['fairy', 'angel', 'mermaid', 'dragon', 'magic'] }, { cat:'Figurines', w:['figure', 'figurine', 'toy', 'doll'] },
+        { cat:'Funny', w:['funny', 'laugh', 'silly'] }, { cat:'Portrait', w:['portrait', 'fashion', 'glam'] }],
+    canUse:function () { return typeof S === 'object' && S && S.mode === 'i2v' && !S.busy; }
+  };
+  /* Vita 2026-12-14 — the same flow for three more AI Creation tools.
+     Motion Swap: content/Video2Video (39 live; 不上架 / 下架 left out) → assets/videos/v2v_template/, no
+     categories, full-screen preview = Figma 2126:191052 (Before still over After video, the user's photo in a circle).
+     Text to Image and Image to Image: content/Text2Image (69 stills) → assets/images/t2i_template/, tabs Figurines,
+     Artistry, Contemporary, Cartoon, Imaginary, Game, Horror (sorted by name; the folder has no category data). */
+  var face = function () { return S.i2v && S.i2v.photo ? I(S.i2v.photo) : ''; };
+  var canI = function () { return typeof S === 'object' && S && S.mode === 'i2v' && !S.busy; };
+  MODE.face = null;
+  var V2V_CATS = [{ k:'All', root:'../assets/videos/v2v_template/', r:3 / 4, items:["Add Explosion Effect", "Add Tornado Effect", "Apply Green Screen Effect", "Apply Mime Motion", "B-Boy Dance", "Big Bite", "Big Reactions", "Change BG to Balcony", "Change BG to Egypt", "Change BG to Living room", "Change Clothing Color", "Change Outfit", "Cute Dance", "Dance Kung Fu", "Dynamic Dance", "Girls Hip Hop", "Graceful Dance", "Happy Dance", "Heart Dance", "Hip Hop", "Kawaii Dance", "Kungfu Dance", "Love Dance", "Make a Character Older", "Playful Dance", "Product Promo", "Remove Bystanders", "Replace Sky", "Send a Love Message", "Shaolin Kung Fu", "Street Dance", "Sway Dance", "Techno Dance", "Transfer to Wool Felt", "Turn People into Animals", "Turn Scene into Autumn", "Turn Scene into Winter", "Wall Clean Up", "Y2K Dance"] }];
+  var MODE_MS = { cats:V2V_CATS, why:'your photo', dots:[], prevKind:'ba', face:face, canUse:canI,
+    fit:['B-Boy Dance', 'Hip Hop', 'Kawaii Dance', 'Change Outfit', 'Big Reactions', 'Street Dance', 'Kungfu Dance', 'Y2K Dance'].map(function (n) { return T(V2V_CATS[0], n); }),
+    kw:[{ cat:'All', w:['dance', 'dancing', 'hip hop', 'kung fu', 'kungfu', 'moves'] }] };
+  var T2I_CATS = [{"k": "Figurines", "items": ["PVC Figurines", "Chic Doll", "Bubble Heads", "Clay", "Mini Marvels", "Toy Bricks", "Needle Felting", "Puppet", "Gingerbread", "Porcelain", "Jade", "Bronze Statue", "Stone Statue"]}, {"k": "Artistry", "items": ["Oil Painting", "Watercolor", "Ink Painting", "Pencil Sketch", "Van Gogh", "Monet", "Klimt", "Mucha", "Botticelli", "Art Nouveau", "Ukiyo-e", "Cubism", "Pop Art", "Mosaic", "Dot Art", "Chinoiserie", "Realism Art", "Coloring Book", "Kid's Artwork", "Vector Art"]}, {"k": "Contemporary", "items": ["Realistic", "Auto", "Cinematic", "Movie Persona", "Digi-Portrait", "Neon Light", "Retro", "Urban Drift", "Nature", "Springtime", "Winter Whisper"]}, {"k": "Cartoon", "items": ["3D Cartoon", "2D Anime", "Anime Girl", "Animecore", "Big-Eyed Toon", "Comic", "Manga Mood", "Retro Kawaii", "Spirited Hue"]}, {"k": "Imaginary", "items": ["Fantasy", "Dark Fantasy", "Ethereal", "Mystical", "Princess Tales", "Flameheart", "Sci-Fi", "Steampunk"]}, {"k": "Game", "items": ["Pixel Art", "Console Style", "Poly Art"]}, {"k": "Horror", "items": ["Horror", "Horror Play", "Zombie", "Gothic", "Gothic Whimsy"]}].map(function (c) { return { k:c.k, root:'../assets/images/t2i_template/', r:1, items:c.items }; });
+  var MODE_IMG = { cats:T2I_CATS, why:'your photo', dots:[], prevKind:'img', still:true, canUse:canI,
+    fit:[['Figurines', 'PVC Figurines'], ['Cartoon', '3D Cartoon'], ['Artistry', 'Oil Painting'], ['Figurines', 'Chic Doll'], ['Artistry', 'Watercolor'], ['Cartoon', '2D Anime'], ['Imaginary', 'Fantasy'], ['Game', 'Pixel Art']]
+      .map(function (x) { return T(T2I_CATS.filter(function (c) { return c.k === x[0]; })[0], x[1]); }),
+    kw:[{ cat:'Figurines', w:['figure', 'figurine', 'toy', 'doll', 'statue'] }, { cat:'Cartoon', w:['cartoon', 'anime', 'manga', 'comic'] },
+        { cat:'Artistry', w:['painting', 'watercolor', 'sketch', 'art'] }, { cat:'Game', w:['game', 'pixel'] }, { cat:'Horror', w:['horror', 'zombie', 'scary', 'gothic'] },
+        { cat:'Imaginary', w:['fantasy', 'magic', 'sci-fi', 'fairy'] }] };
+  var IMGTOOL = { mode:MODE_IMG, kind:'img', audio:false, agent:'Image Agent', noun:'image',
+    look:'A clear portrait with good light, so the style will come through well.',
+    ask:'Pick a style below to restyle it, or tell me the look you want.', sample:'Make it look like a clay figure',
+    fitLine:function (t) { return t.name + ' suits this portrait. I’ll restyle your photo in that look'; },
+    freeLine:'Got it. I’ll restyle your photo the way you described.',
+    steps:function (named, t) { return ['Reading your photo', named ? 'Applying ' + t.name : 'Restyling your photo', 'Finishing up']; },
+    done:'Here’s your image!' };
+  var TOOLS = {
+    'Image to Video': { mode:MODE, kind:'video', audio:true, agent:'Video Agent', noun:'video',
+      look:'A clear portrait with good light, so it will animate well.',
+      ask:'Pick a template below to bring it to life, or tell me how it should move.', sample:'Smile and wave at the camera',
+      fitLine:function (t) { return t.name + ' is a great fit for this portrait. I’ll bring your photo to life with its motion and look'; },
+      freeLine:'Got it. I’ll animate your photo the way you described.',
+      steps:function (named, t, snd) { return ['Reading your photo', named ? 'Animating with ' + t.name : 'Animating your photo', snd ? 'Adding sound' : 'Finishing up']; },
+      done:'Here’s your video!', other:['Motion Swap', 'Image to Image'] },
+    'Motion Swap': { mode:MODE_MS, kind:'video', audio:true, agent:'Video Agent', noun:'video',
+      look:'A clear, full view of the person, so the moves will map well.',
+      ask:'Pick a motion below to swap in, or tell me what you want them to do.', sample:'Make them do a hip hop dance',
+      fitLine:function (t) { return t.name + ' works well with this photo. I’ll put you into its motion'; },
+      freeLine:'Got it. I’ll make your photo move the way you described.',
+      steps:function (named, t, snd) { return ['Reading your photo', named ? 'Swapping in ' + t.name : 'Swapping in the motion', snd ? 'Adding sound' : 'Finishing up']; },
+      done:'Here’s your video!', other:['Image to Video', 'Image to Image'] },
+    'Text to Image': Object.assign({ other:['Image to Image', 'Image to Video'] }, IMGTOOL),
+    'Image to Image': Object.assign({ other:['Image to Video', 'Motion Swap'] }, IMGTOOL)
+  };
+  function on() { return typeof S === 'object' && S && S.goal === 'AI Creation' && !!TOOLS[S.quick]; }
+  function TL() { return TOOLS[(S.i2v && S.i2v.tool) || S.quick] || TOOLS['Image to Video']; }
+
+  /* 1 — the picker, on Photos, one photo */
+  function openI2VPicker(onAdd) {
+    openPicker(onAdd);
+    var sh = [].slice.call(document.querySelectorAll('.sheet.pk')).pop(); if (!sh) return;
+    var b = sh.querySelector('.pkseg button[data-f="p"]'); if (b) b.click();
+    sh.addEventListener('click', function (e) {
+      var g = e.target.closest && e.target.closest('.gi'); if (!g || g.classList.contains('on')) return;
+      sh.querySelectorAll('.gi.on').forEach(function (x) { if (x !== g) x.click(); });   // picking another photo swaps it
+    }, true);
+  }
+  document.addEventListener('click', function (e) {
+    var q = e.target.closest && e.target.closest('#qs .qi'); if (!q) return;
+    setTimeout(function () {
+      if (on() && q.classList.contains('on') && !(S.atts || []).some(function (a) { return !a.d; }) && !document.querySelector('.sheet.pk')) openI2VPicker();
+    }, 450);
+  });
+
+  /* 2 — send: read the photo, offer the templates */
+  var _send = sendFirst;
+  sendFirst = function () { if (on()) return i2vSend(); return _send.apply(this, arguments); };
+  async function i2vSend() {
+    var ph = (S.atts || []).filter(function (a) { return !a.d; });
+    if (!ph.length) { toast('Pick a photo with a person in it'); openI2VPicker(); return; }
+    var tool = S.quick, ta = document.getElementById('bta'), base = quickPrompt('AI Creation', tool), extra = ta ? ta.value.trim() : '';
+    if (extra.indexOf(base) === 0) extra = extra.slice(base.length).trim();
+    var text = extra ? base + '. ' + extra : base;
+    S.atts = [ph[0]]; S.title = text; S.thumb = ph[0].id; S.scn = 'day'; S.convo = true; S.project = true;
+    S.i2v = { tool:tool, photo:ph[0].id, note:extra, tpl:null, prompt:'' };
+    $('#bigc').classList.add('hide'); $('#qs').classList.add('hide'); $('#hero').style.display = 'none'; setBackX(false);
+    msgs.style.display = 'flex'; $('#fade').style.opacity = 1;
+    $('#bTop').innerHTML = ICON.newc; $('#bTop').setAttribute('aria-label', 'New chat');
+    await sleep(150);
+    add('<div class="thumbs"><img src="' + I(ph[0].id) + '" alt=""></div>');
+    add('<div class="me">' + esc(text) + '</div>');
+    $('#dock').style.display = 'block'; setInput('Reply…', '', 'i2v'); lockInput(true);
+    await sleep(500);
+    add('<div class="hand">Handed to <span style="display:inline-flex;transform:scale(.67)">' + AV + '</span><span style="color:#676779;margin-left:-4px">' + TL().agent + '</span></div>');
+    await sleep(400);
+    return analyze(extra);
+  }
+  async function analyze(extra) {
+    var c = agent();
+    await working(c, 'Thinking', '<b>Thought</b> 1s', 1000);
+    await working(c, 'Analyzing...', '<b>Analyzed</b> 1 photo', 1300);
+    var tl = TL();
+    await stream(c, tl.look + (extra ? ' I’ll keep your note in mind.' : ''));
+    await stream(c, tl.ask);
+    window.TPLMODE(tl.mode);
+    lockInput(false); setInput('Reply…', tl.sample, 'i2v');
+  }
+
+  /* 3 — a template or the user's words, then the Audio card */
+  var _free = onFree;
+  onFree = function (t) {
+    if (S.mode === 'i2v') return i2vReply(t);
+    if (S.mode === 'i2vnew') { toast('Pick a photo with a person in it'); return pickAgain(); }
+    if (S.mode === 'i2vaudio') { $('#panel').innerHTML = ''; return make2(!/\b(off|no|mute|muted|without|silent|none)\b|關|不要|靜音/i.test(t)); }
+    return _free.apply(this, arguments);
+  };
+  async function i2vReply(t) {
+    $('#panel').innerHTML = ''; lockInput(true);
+    var p = window.__tplPick; window.__tplPick = null;
+    S.i2v.tpl = p ? p.t : null; S.i2v.prompt = p ? (p.extra || '') : t;
+    var c = agent();
+    await working(c, 'Thinking', '<b>Thought</b> 1s', 900);
+    var tl = TL();
+    await stream(c, p ? tl.fitLine(p.t) + (p.extra ? ', and work in your note.' : '.') : tl.freeLine);
+    if (!tl.audio) return make2(false);                               // a still image has no sound to ask about
+    S.mode = 'i2vaudio'; lockInput(false); setInput('Reply…', '', 'i2vaudio');
+    audioCard();
+  }
+  function audioCard() {
+    var snd = true, p = $('#panel');
+    p.innerHTML = '<div class="choose i2va" data-pick="1" role="group" aria-label="Audio">' +
+      '<div class="t"><span>Add audio to your video?</span><span class="tri"><button id="oX" class="xbtn" aria-label="Dismiss">' + XSVG + '</button></span></div>' +
+      '<div class="opt arow" role="switch" aria-checked="true" tabindex="0"><div><span class="a">Audio</span><span class="b">Sound and music that match the motion.</span></div><span class="tg"><i></i></span></div>' +
+      '<div class="cwrap"><button class="cbtn" id="aGo" type="button">Generate</button></div></div>';
+    var row = p.querySelector('.arow');
+    function paint() { row.classList.toggle('yes', snd); row.setAttribute('aria-checked', String(snd)); }
+    row.onclick = function () { snd = !snd; paint(); };
+    row.onkeydown = function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); row.onclick(); } };
+    $('#oX').onclick = function () { p.innerHTML = ''; };
+    $('#aGo').onclick = function () {
+      p.innerHTML = '';
+      add('<div class="chose"><div>' + ICON.ckb + '<span>Audio</span><strong>' + (snd ? 'On' : 'Off') + '</strong></div></div>');
+      make2(snd);
+    };
+    paint(); setTimeout(scrollEnd, 50);
+  }
+  async function make2(snd) {
+    var tl = TL(), img = tl.kind === 'img', t = S.i2v.tpl || tl.mode.fit[0], named = !!S.i2v.tpl;
+    lockInput(true); S.making = true; updSend(); setInput('Follow up…', '', 'free');
+    var c = agent();
+    await stream(c, 'On it: making your ' + (named ? t.name + ' ' : '') + tl.noun + (img ? '.' : snd ? ' with audio.' : ', no audio.'));
+    var st = line(c, '<b class="shim">Making your ' + tl.noun + '…</b><div class="sts"></div>', 'meta');
+    var steps = tl.steps(named, t, snd);
+    for (var i = 0; i < steps.length; i++) { var x = $('.sts', st); x.style.opacity = 0; await sleep(150); x.textContent = 'Step ' + (i + 1) + ' of 3: ' + steps[i]; x.style.opacity = 1; await sleep(1300); }
+    c.innerHTML = ''; S.making = false; S.videos = 1; S.busy = false; updSend();
+    line(c, '<b>Finished</b> 3 steps · ' + (img ? '12s' : '32s'), 'meta');
+    await stream(c, tl.done + (img ? '' : snd ? ' Tap the speaker to hear it.' : ' It plays without sound.'));
+    /* Vita 2026-12-14: synced to Figma 30 · Result and Follow-up (1973:28115, agent_result): r12 card with a
+       1px #C9CED7 line, share in a glass circle top-right, Edit pill bottom-right, then the round buttons
+       6 below. Figma's card is 137x241 (9:16); here it is 241 high with the clip's own width (at most 288). */
+    var r = t.r || 4 / 3, H = 241, Wd = Math.min(288, Math.round(H * r)); if (Wd === 288) H = Math.round(288 / r);
+    var out = line(c, '<div class="i2vout" style="width:calc(var(--f)*' + Wd + ');height:calc(var(--f)*' + H + ')">' +
+      (img ? '<img alt="" src="' + t.jpg + '">' : '<video muted loop autoplay playsinline poster="' + t.jpg + '" src="' + t.mp4 + '"></video>') +
+      '<button type="button" class="ish" aria-label="Share">' + NODES + '</button>' +
+      '<button type="button" class="ved" aria-label="Edit">' + PEN + 'Edit</button>' +
+      (img ? '' : snd ? '<button type="button" class="snd" aria-label="Sound on" aria-pressed="false">' + VOL0 + '</button>' : '<span class="nosnd">No audio</span>') + '</div>');
+    out.querySelector('.ish').onclick = function () { toast('Share sheet opens here'); };
+    out.querySelector('.ved').onclick = function () { toast('Opens in YCV feature room'); };
+    var v = out.querySelector('video'), sb = out.querySelector('.snd');
+    if (v && v.play) v.play().catch(function () {});
+    if (sb) sb.onclick = function () { v.muted = !v.muted; sb.innerHTML = v.muted ? VOL0 : VOL1; sb.setAttribute('aria-pressed', String(!v.muted)); if (!v.muted && v.play) v.play().catch(function () {}); };
+    var ic = line(c, '<div class="icons i2vic"><button data-a="save" aria-label="Save">' + ICON.save + '</button><button data-a="like" aria-label="Like">' + ICON.like + '</button><button data-a="dislike" aria-label="Dislike">' + ICON.dislike + '</button></div>');
+    ic.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
+      var a = b.dataset.a; if (a === 'save') toast('Saved to Photos'); else if (a === 'share') toast('Share sheet opens here');
+      else ic.querySelectorAll('[data-a=like],[data-a=dislike]').forEach(function (y) { y.classList.toggle('on', y === b && !b.classList.contains('on')); });
+    }; });
+    lockInput(false); setInput('Follow up…', '', 'free'); setTimeout(scrollEnd, 60);
+    /* Vita 2026-12-14: when it's done, ask in the chat whether to make another Image to Video,
+       and suggest other tools, as tappable replies (not a card) */
+    await sleep(500);
+    var c2 = agent();
+    await stream(c2, 'Want to make another one, or try something else?');
+    var SUGS = sugs();
+    var sg = line(c2, '<div class="i2vsug">' + SUGS.map(function (x, i) {
+      return '<button type="button" data-i="' + i + '">' + (i ? '' : AGAIN) + '<span>' + x[0] + '</span>' + ARR + '</button>'; }).join('') + '</div>');
+    sg.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
+      if (sg.classList.contains('done')) return; sg.classList.add('done'); b.classList.add('on');
+      var x = SUGS[+b.dataset.i]; x[1](x[0]);
+    }; });
+    setTimeout(scrollEnd, 60);
+  }
+  var AGAIN = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>';
+  var ARR = '<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  /* make another of this tool, then two other AI Creation tools that suit a portrait */
+  function sugs() {
+    var k = S.i2v.tool, tl = TL();
+    return [['Make another ' + k, function () { again(); }]].concat(tl.other.map(function (o) { return ['Try ' + o, function (t) { otherTool(t, o); }]; }));
+  }
+  async function otherTool(t, tool) {
+    me(t); lockInput(true); var c = agent();
+    await stream(c, 'Sure! Let’s start ' + tool + ' in a new chat.');
+    await sleep(900); newChat();
+    await sleep(300);
+    var g = [].slice.call(document.querySelectorAll('#goals .goal')).filter(function (x) { return /AI Creation/.test(x.textContent); })[0];
+    if (g) g.click();
+    await sleep(600);
+    var q = [].slice.call(document.querySelectorAll('#qs .qi')).filter(function (x) { return x.textContent.trim() === tool; })[0];
+    if (q) q.click();
+  }
+  async function again() {
+    me('Make another ' + S.i2v.tool); window.TPLMODE(null); window.__tplPick = null;
+    lockInput(true); var c = agent();
+    await stream(c, 'Sure! Pick a photo with a person in it.');
+    lockInput(false); setInput('Reply…', '', 'i2vnew');
+    pickAgain();
+  }
+  function pickAgain() {
+    openI2VPicker(function (items) {
+      var ph = (items || []).filter(function (a) { return !a.d; })[0];
+      if (!ph) { toast('Pick a photo with a person in it'); return; }
+      againWith(ph);
+    });
+  }
+  async function againWith(ph) {
+    var tool = S.i2v.tool, text = quickPrompt('AI Creation', tool);
+    S.atts = [ph]; S.thumb = ph.id; S.i2v = { tool:tool, photo:ph.id, note:'', tpl:null, prompt:'' };
+    add('<div class="thumbs"><img src="' + I(ph.id) + '" alt=""></div>');
+    add('<div class="me">' + esc(text) + '</div>');
+    setInput('Reply…', '', 'i2v'); lockInput(true);
+    await sleep(400);
+    return analyze('');
+  }
+  var NODES = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.32 10.76 15.7 6.42M8.32 13.24l7.38 4.34"/></svg>';
+  var PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.83 2.83 0 1 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>';
+  var VOL0 = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="#fff"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+  var VOL1 = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+
+  /* a new chat or Restart puts the default templates back */
+  ['reset', 'newChat'].forEach(function (f) {
+    if (typeof window[f] !== 'function') return;
+    var o = window[f]; window[f] = function () { window.TPLMODE(null); return o.apply(this, arguments); };
+  });
+
+  var css = document.createElement('style');
+  css.textContent = [
+    /* the Audio card: one switch row (Figma-style white option card), Generate below */
+    '#device #vChat #panel .choose.i2va > .opt.arow{display:flex;align-items:center;gap:calc(var(--f)*8);cursor:pointer}',
+    '#device #vChat #panel .choose.i2va > .opt.arow > div{flex:1;min-width:0}',
+    /* ycv_toggle (Figma 2405:66651, btn_ycv_toggle_on): 35x20 box, 26.5x10 track r13 with a .6 line, 14.1 knob.
+       On = darkmode_on as placed in Figma: #49C6EF track, white knob with a soft shadow.
+       Off = Lightmode_off: #989898 track, #B5B5B5 line, white knob with a #B5B5B5 line. */
+    '#vChat .i2va .tg{flex:none;position:relative;width:calc(var(--f)*35);height:calc(var(--f)*20)}',
+    '#vChat .i2va .tg::before{content:"";position:absolute;left:calc(var(--f)*3.9);top:calc(var(--f)*5);width:calc(var(--f)*26.5);height:calc(var(--f)*10);box-sizing:border-box;border-radius:calc(var(--f)*13);background:#989898;border:.6px solid #B5B5B5;transition:background .2s,border-color .2s}',
+    '#vChat .i2va .tg i{position:absolute;left:calc(var(--f)*3.9);top:calc(var(--f)*2.9);width:calc(var(--f)*14.1);height:calc(var(--f)*14.1);box-sizing:border-box;border-radius:50%;background:#fff;border:.3px solid #B5B5B5;transition:transform .2s,box-shadow .2s}',
+    '#vChat .i2va .arow.yes .tg::before{background:#49C6EF;border-color:#787878}',
+    '#vChat .i2va .arow.yes .tg i{transform:translateX(calc(var(--f)*11.8));border-color:transparent;box-shadow:0 calc(var(--f)*.88) calc(var(--f)*1.3) rgba(0,0,0,.5)}',
+    '#vChat .i2va .cwrap{display:flex;justify-content:flex-end}',
+    /* the result */
+    /* tappable follow-ups after the result (Figma 30 suggestion bubbles, made to read as buttons) */
+    '#vChat .i2vsug{display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--f)*6)}',
+    '#vChat .i2vsug button{display:inline-flex;align-items:center;gap:calc(var(--f)*6);max-width:100%;min-height:calc(var(--f)*32);padding:calc(var(--f)*7) calc(var(--f)*10) calc(var(--f)*7) calc(var(--f)*12);border:1px solid #C9EAF7;border-radius:calc(var(--f)*10);background:#fff;color:#212127;font:inherit;font-size:calc(var(--f)*12);font-weight:500;line-height:calc(var(--f)*16);text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(33,33,39,.06);transition:background .15s,border-color .15s,transform .1s}',
+    '#vChat .i2vsug button:hover{background:#F2FAFE;border-color:#49C6EF}',
+    '#vChat .i2vsug button:active{transform:scale(.98)}',
+    '#vChat .i2vsug .ic{flex:none;width:calc(var(--f)*14);height:calc(var(--f)*14);color:#28B1DE}',
+    '#vChat .i2vsug .ar{flex:none;width:calc(var(--f)*12);height:calc(var(--f)*12);color:#9C9CAA}',
+    '#vChat .i2vsug.done button{cursor:default;pointer-events:none;opacity:.45}',
+    '#vChat .i2vsug.done button.on{opacity:1;background:#F2FAFE;border-color:#49C6EF}',
+    '#vChat .i2vout{position:relative;box-sizing:border-box;border:1px solid #C9CED7;border-radius:calc(var(--f)*12);overflow:hidden;background:#000;margin-top:calc(var(--f)*4)}',
+    '#vChat .i2vout .ish{position:absolute;right:calc(var(--f)*10);top:calc(var(--f)*10);z-index:2;width:calc(var(--f)*24.5);height:calc(var(--f)*24.5);border:0;padding:0;border-radius:50%;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);display:flex;align-items:center;justify-content:center;cursor:pointer}',
+    '#vChat .i2vout .ish svg{width:calc(var(--f)*12);height:calc(var(--f)*12)}',
+    '#vChat .i2vout .ved{position:absolute;right:calc(var(--f)*9);bottom:calc(var(--f)*10);z-index:2;display:inline-flex;align-items:center;gap:calc(var(--f)*3);height:calc(var(--f)*25);border:0;padding:0 calc(var(--f)*9) 0 calc(var(--f)*7);border-radius:calc(var(--f)*13);background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);color:#fff;font:inherit;font-size:calc(var(--f)*11);font-weight:500;line-height:1;cursor:pointer}',
+    '#vChat .i2vout .ved svg{width:calc(var(--f)*12);height:calc(var(--f)*12)}',
+    '#vChat .agc > div:has(> .icons.i2vic){margin-top:calc(var(--f)*-2);padding-top:0}',   // reply gap 8 - 2 = 6 between the video and the buttons (Figma agent_result)
+    '#vChat .i2vout video,#vChat .i2vout > img{width:100%;height:100%;object-fit:cover;display:block}',
+    '#vChat .i2vout .snd{position:absolute;left:calc(var(--f)*8);bottom:calc(var(--f)*8);width:calc(var(--f)*28);height:calc(var(--f)*28);border:0;padding:calc(var(--f)*6);border-radius:50%;background:rgba(0,0,0,.55);cursor:pointer}',
+    '#vChat .i2vout .snd svg{width:100%;height:100%;display:block}',
+    '#vChat .i2vout .nosnd{position:absolute;left:calc(var(--f)*8);bottom:calc(var(--f)*8);padding:calc(var(--f)*2) calc(var(--f)*8);border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:calc(var(--f)*10);line-height:calc(var(--f)*16)}'
+  ].join('');
+  document.head.appendChild(css);
+})();
+/* vPAGER2 (Vita 2026-12-14) — the "1 of 7" step counter (Figma 1977:29659) gets ‹ › on either side:
+   step back or ahead through the picked topics without answering; an arrow with nowhere to go is dimmed.
+   A step already answered keeps its answer; going back shows it again to change. */
+(function pagerArrows() {
+  if (typeof nextTopic !== 'function') return;
+  var _nt = nextTopic;
+  nextTopic = async function () {
+    if (S.rqI === 0 && S.rq && S.rq.length && !paging) { S.rqAll = S.rq.slice(); S.rqAns = []; }   // a new set of topics starts
+    paging = false;
+    var r = await _nt.apply(this, arguments);
+    deco(); return r;
+  };
+  var CL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
+  function deco() {
+    var pg = document.querySelector('#panel .choose .t .pg'), all = S.rqAll;
+    if (!pg || !all || all.length < 2 || pg.dataset.nav) return; pg.dataset.nav = '1';
+    var k = S.rqI - 1;                                                    // the step on screen, 0-based
+    function arrow(cls, to, label) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pgb ' + cls; b.innerHTML = CL; b.setAttribute('aria-label', label);
+      if (to < 0 || to >= all.length) b.disabled = true;
+      else b.onclick = function (e) { e.stopPropagation(); if (S.busy) return; go(to); };
+      return b;
+    }
+    pg.before(arrow('pv', k - 1, 'Previous step')); pg.after(arrow('nx', k + 1, 'Next step'));
+    restore(pg.closest('.choose'), S.rqAns && S.rqAns[k]);
+  }
+  /* Vita 2026-12-14: a step already answered shows that answer again when you come back to it
+     (the picked row, or the words typed into the card's own field) */
+  var _me = me;
+  me = function (t) {
+    if (S.mode === 'topic' && S.rqAll && S.rqAns && S.rqI > 0 && !S.rqAns[S.rqI - 1]) S.rqAns[S.rqI - 1] = { row: null, text: t };
+    return _me.apply(this, arguments);
+  };
+  /* remember a step's pick the moment it is made — a tapped row or typed words — so paging away
+     without Next keeps it too (Vita 2026-12-14: switching around must never lose a choice) */
+  function stepCard(el) { var c = el && el.closest && el.closest('#panel .choose'); return c && c.querySelector('.pg[data-nav]') && S.rqAns && S.rqI > 0 ? c : null; }
+  var pnl = document.getElementById('panel');
+  function lbl(o) { var a = o && o.querySelector('.a'); return a ? a.textContent.replace(/^\s*\d+\.\s*/, '').trim() : null; }
+  function snap(c) {                                                  // what the card shows right now: picked row + typed words
+    if (restoring || !c.isConnected) return;
+    var on = c.querySelector('.opt.on, .opt.pick'), inp = c.querySelector('.own input');
+    var st = { row: lbl(on), text: inp ? inp.value.trim() : '' };
+    S.rqAns[S.rqI - 1] = (st.row || st.text) ? st : null;
+  }
+  ['click', 'input'].forEach(function (ev) {
+    pnl.addEventListener(ev, function (e) {
+      var c = stepCard(e.target); if (!c || e.target.closest('.pgb,.cbtn,.xbtn,.cv,.grab')) return;
+      setTimeout(function () { snap(c); }, 0);
+    }, true);
+  });
+  var restoring = false;
+  function restore(card, ans) {
+    if (!card || !ans) return;
+    setTimeout(function () {                                              // after vPICK2 has dressed the card
+      restoring = true;
+      var rows = [].slice.call(card.querySelectorAll('.opt')), text = ans.text || '';
+      /* a submitted answer can rename its own row ("16:9" comes back as "Keep 16:9"), so compare without "Keep" */
+      var norm = function (x) { return (x || '').replace(/^keep\s+/i, '').trim().toLowerCase(); };
+      var find = function (v) { return rows.filter(function (o) { return lbl(o) === v; })[0] || rows.filter(function (o) { return norm(lbl(o)) === norm(v); })[0]; };
+      var row = ans.row ? find(ans.row) : null;
+      if (!row && !ans.row && text) row = find(text);                     // a submitted row label
+      if (row) { if (!row.classList.contains('on')) row.click(); if (norm(lbl(row)) === norm(text)) text = ''; }
+      var inp = card.querySelector('.own input');
+      if (inp && text) { inp.value = text; inp.dispatchEvent(new Event('input', { bubbles:true })); }
+      setTimeout(function () { restoring = false; }, 0);
+    }, 60);
+  }
+  var paging = false;
+  function go(i) { paging = true; $('#panel').innerHTML = ''; S.affected = null; S.affectMsg = null; S.rq = S.rqAll.slice(i); S.rqI = i; nextTopic(); }
+  var css = document.createElement('style');
+  css.textContent =
+    '#vChat .choose .t .pgb{flex:none;width:calc(var(--f)*16);height:calc(var(--f)*16);margin-top:calc(var(--f)*3);border:0;padding:0;background:none;color:#676779;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
+    '#vChat .choose .t .pgb svg{width:calc(var(--f)*12);height:calc(var(--f)*12)}' +
+    '#vChat .choose .t .pgb.nx svg{transform:scaleX(-1)}' +
+    '#vChat .choose .t .pgb:disabled{opacity:.3;cursor:default}' +
+    '#vChat .choose .t .pgb:not(:disabled):hover{color:#212127}';
+  document.head.appendChild(css);
 })();
 </script>
 </body>
