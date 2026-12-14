@@ -382,6 +382,29 @@ input,textarea{font:inherit;color:inherit;border:0;outline:0;background:transpar
 .it .th.stack::before{content:"";position:absolute;inset:0;border-radius:6px;background:#C9CED7;transform:translate(-5px,6px) rotate(-12deg);transform-origin:0 0}
 .it .badge{z-index:2;right:-5px;bottom:-4px;width:20px;height:20px;border-radius:10px;font-size:11px;font-weight:600}
 </style>
+<style id="num30">
+/* Vita 2026-12-14: every numbered circle uses main-text/m-text-alpha-30 (Figma ans_list_item 2120:41659) with a white digit.
+   Checkbox / radio keys in multi- and single-select stay as they are. */
+#device #vChat .pi .n,#device #vSample .pi .n{background:rgba(33,33,39,.3);color:#fff}
+#device .opt:not(.ms) > .k:not(.radio),#device .opt.pri:not(.ms) > .k:not(.radio){background:rgba(33,33,39,.3);color:#fff;border:0}
+</style>
+<style id="choiceTray">
+/* Vita 2026-12-14: single / multi select follow Figma 2398:65701 again — the framed card stays
+   (16 in from the sides, 1.5px #49C6EF, r16, white with a 4% blue wash, soft blue shadow, p 8/14/12,
+   6 between blocks); options are white cards: p 8/12, r12, .6px #EBEBEB 70%, 6 apart; a picked card
+   adds the 10% blue on white and keeps its edge. The ratio grid keeps its own tiles. */
+#device #vChat #panel .choose{gap:calc(var(--f)*6);box-shadow:0 calc(var(--f)*4) calc(var(--f)*14) rgba(27,173,226,.12)}
+#device #vChat #panel .choose .grab i{width:calc(var(--f)*32);height:calc(var(--f)*4);background:rgba(33,33,39,.2)}
+#device #vChat #panel .choose > .opt,#device #vChat #panel .choose > .opt.rec{margin:0;padding:calc(var(--f)*8) calc(var(--f)*12);
+  border:.6px solid rgba(235,235,235,.7);border-radius:calc(var(--f)*12);background:#fff}
+#device #vChat #panel .choose > .opt + .opt{margin-top:0}
+#device #vChat #panel .choose > .opt.on,#device #vChat #panel .choose > .opt.ms.pick{
+  background:linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff}
+/* multi select (Figma 2401:57661): a picked card drops its edge; the box is 16, r4 —
+   1px #7ACCE8 when empty, filled #28B1DE with a white check when picked */
+#device #vChat #panel .choose > .opt.ms.pick{border-color:transparent}
+#device #vChat #panel .choose > .opt.ms > .k{border-radius:calc(var(--f)*4)}
+</style>
 </head>
 <body>
 <div id="wrap">
@@ -449,22 +472,25 @@ const TOOLGOALS = ['Video Editing','AI Creation','Beauty','Photo Editing'];
 const QSL = {'Auto Edit':'Choose a style to start','AI MV':'Choose a style to start','AI Shorts':'Quick Start from Styles (optional)',
   'Video Editing':'Quick Start from Tools (optional)','AI Creation':'Quick Start from Tools (optional)','Beauty':'Quick Start from Tools (optional)','Photo Editing':'Quick Start from Tools (optional)'};
 QUICK['Auto Edit'] = [['Daily vlog','ae-daily-vlog'],['Travel memo','ae-travel-memo'],['Destination Guide','ae-destination-guide'],['Kids & family','ae-kids-family'],['Celebrate a moment','ae-celebrate-a-moment']];
-QUICK['Auto Edit'].forEach(([,id]) => { window.IMG[id] = AGI + id + '.jpg'; });
-const VTICON = {'Video Enhance':'pe-icenhance','Object Removal':'pe-icremove','Relighting':'pe-iclight','Video Denoise':'pe-icdenoise','Video Expansion':'pe-icexpand'};
+QUICK['Auto Edit'].forEach(([,id]) => { window.IMG[id] = '../assets/videos/autoedit/' + id.slice(3) + '.jpg'; });   // Vita 2026-12-14: style tiles play muted clips from assets/videos/autoedit/
+const VTICON = {'Video Enhance':'pe-icenhance','Object Removal':'pe-icremove','Lighting':'pe-iclight','Video Denoise':'pe-icdenoise','Video Expansion':'pe-icexpand'};
 // tool icons from Figma's launcher (Launcher_see_all 2135:193481); the Video Editing six keep theirs
-['Image to Video','Image to Image','Motion Swap','Text to Video','Text to Image','Restyle Video','Smoother','Face Smoother','Eye Bag Removal','Hair Color','Teeth Whitener','Blush',
+['Image to Video','Image to Image','Motion Swap','Text to Video','Text to Image','AI Animation','Smoother','Face Smoother','Eye Bag Removal','Hair Color','Teeth Whitener','Blush',
  'Boost Color','Enhance Quality','Replace Background','AI Lighting','AI Repair',
  'Mosaic Blur','Remove BG','Stabilize','Frame Interpolation','Speed','Reverse','Crop & Rotate','Filters','Effects','Stickers','Text','Adjust'].forEach(l => {
   const f = ({'Face Smoother':'smoother','Eye Bag Removal':'smoother','AI Repair':'restore-old-photo'})[l] || l.toLowerCase().replace(' & ','-').replace(/ /g,'-');
   window.IMG['tool-'+f] = AGI + 'tool-' + f + '.png'; VTICON[l] = 'tool-'+f; });
 VTICON['Object Removal@pe'] = 'tool-object-removal';
-const VTOOLS = [['Video Enhance','1612677558337-83d8d4054860'],['Object Removal','1600298882438-de4298571be4'],['Relighting','1619896849560-f92c4330f1a6'],['Video Denoise','0182413178c72c4f98a4fe501ba1075b'],['Video Expansion','b33857bbd2e2004ee9d442e0f21adf3e'],['Long Video to Clips','1628501899963-43bb8e2423e1']];   // Video Editing › tools
+window.IMG['tool-ai-animation'] = AGI + 'tool-ai-animation.svg';
+['retouch','makeup','looks'].forEach(f => { window.IMG['tool-'+f] = AGI + 'tool-' + f + '.svg'; });   // Figma Icon_retouch / Icon_makeup / Icon_looks
+VTICON['Retouch'] = 'tool-retouch'; VTICON['Makeup'] = 'tool-makeup'; VTICON['Looks'] = 'tool-looks';   // Vita 2026-12-14: Figma Icon_ai_animation (Launcher_see_all 2135:193481)
+const VTOOLS = [['Video Enhance','1612677558337-83d8d4054860'],['Object Removal','1600298882438-de4298571be4'],['Lighting','1619896849560-f92c4330f1a6'],['Video Denoise','0182413178c72c4f98a4fe501ba1075b'],['Video Expansion','b33857bbd2e2004ee9d442e0f21adf3e'],['Long Video to Clips','1628501899963-43bb8e2423e1']];   // Video Editing › tools
 // Vita 2026-12-10: the launcher's Video Editing features join the tools, names unchanged.
 // Hidden for now (Vita: "Long Video to Clips 以下的先 hide") — set VE_EXTRA_ON = true to show them again.
 const VE_EXTRA_ON = false;
 if (VE_EXTRA_ON) VTOOLS.push(...['Mosaic Blur','Remove BG','Stabilize','Frame Interpolation','Speed','Reverse','Crop & Rotate','Filters','Effects','Stickers','Text','Adjust'].map(l => [l, 'tool-' + l.toLowerCase().replace(' & ','-').replace(/ /g,'-')]));
-QUICK['Beauty'] = [['Smoother','1765607476376-9574ea76b2ee'],['Face Smoother','1713207524097-596f3c17afc3'],['Eye Bag Removal','1562692834-4974c1f3f627'],['Hair Color','1554519515-242161756769'],['Teeth Whitener','1706951413911-a4477e18ccd5'],['Blush','1695990190064-e8ca2ca16af6']];   // YCV feature names
-QUICK['AI Creation'] = [['Image to Video','1755529905229-e0536cf889d7'],['Image to Image','25738c9c6650ccf970cf5b51c37e4639'],['Motion Swap','0863b4341051cfd6db19729489b25f4c'],['Text to Video','2d18f6d9329cdfbc7a67528c3920df6a'],['Text to Image','64e44afad80b896891e52b5ea1847931'],['Restyle Video','686f139872c91d227203850e23766ef0']];   // create from scratch
+QUICK['Beauty'] = [['Retouch','1765607476376-9574ea76b2ee'],['Makeup','1695990190064-e8ca2ca16af6'],['Hair Color','1554519515-242161756769'],['Teeth Whitener','1706951413911-a4477e18ccd5'],['Looks','1713207524097-596f3c17afc3']];   // Vita 2026-12-14: Figma 08f s3 (2141:49396)   // YCV feature names
+QUICK['AI Creation'] = [['Image to Video','1755529905229-e0536cf889d7'],['Image to Image','25738c9c6650ccf970cf5b51c37e4639'],['Motion Swap','0863b4341051cfd6db19729489b25f4c'],['Text to Video','2d18f6d9329cdfbc7a67528c3920df6a'],['Text to Image','64e44afad80b896891e52b5ea1847931'],['AI Animation','686f139872c91d227203850e23766ef0']];   // create from scratch
 const QFOR = {'Auto Edit':'For Auto Edit','Video Editing':'For video editing','AI Creation':'For AI creation','AI Shorts':'For AI Shorts','Beauty':'For beauty','Photo Editing':'For photo editing'};
 const QCAP = {'Auto Edit':'Pick a style to get started','Video Editing':'Pick a tool, or create your own below','AI Creation':'Pick a tool, or create your own below','AI Shorts':'Pick a style, or create your own below','Beauty':'Pick a tool, or create your own below','Photo Editing':'Pick a tool, or create your own below'};
 const GPH = {'Auto Edit':'Tell me what video you’d like…','Video Editing':'Tell me what you’d like to edit…','AI Creation':'Tell me what you’d like to create…','AI Shorts':'Tell me what short you’d like…','Beauty':'Tell me what you’d like to touch up…','Photo Editing':'Tell me how you’d like to edit your photo or video…'};
@@ -481,8 +507,8 @@ const GSEC = [
   ['Nov 12', 'product', [['1764694187667-f28a05a52c0e','0:08'],['1615396899839-c99c121888b0','0:10'],['1608571423902-eed4a5ad8108','0:09'],['93e4716579855757067dc2ea2d36f553','0:14']]],
 ];
 const GALLERY = GSEC.flatMap(([sec, t, items]) => items.map(([id, d], k) => ({id, d, t, sec: k === 0 ? sec : null})));
-const QMAP = {'Daily vlog':'day','Travel memo':'trip','Destination Guide':'guide','Kids & family':'kids','Celebrate a moment':'party','Video Enhance':'enhance','Object Removal':'remove','Relighting':'relight','Video Denoise':'denoise','Video Expansion':'expand','Long Video to Clips':'clips'};
-const QRATIO = {'Daily vlog':'0~15s | 9:16','Travel memo':'Auto | 9:16','Destination Guide':'Auto | 9:16','Kids & family':'0~15s | 9:16','Celebrate a moment':'0~15s | 9:16','Video Enhance':'Auto | 9:16','Object Removal':'Auto | 9:16','Relighting':'Auto | 9:16','Video Denoise':'Auto | 9:16','Video Expansion':'Auto | 16:9','Long Video to Clips':'0~15s | 9:16'};
+const QMAP = {'Daily vlog':'day','Travel memo':'trip','Destination Guide':'guide','Kids & family':'kids','Celebrate a moment':'party','Video Enhance':'enhance','Object Removal':'remove','Lighting':'relight','Video Denoise':'denoise','Video Expansion':'expand','Long Video to Clips':'clips'};
+const QRATIO = {'Daily vlog':'0~15s | 9:16','Travel memo':'Auto | 9:16','Destination Guide':'Auto | 9:16','Kids & family':'0~15s | 9:16','Celebrate a moment':'0~15s | 9:16','Video Enhance':'Auto | 9:16','Object Removal':'Auto | 9:16','Lighting':'Auto | 9:16','Video Denoise':'Auto | 9:16','Video Expansion':'Auto | 16:9','Long Video to Clips':'0~15s | 9:16'};
 const KEYS = [['guide',/destination|guide/i],['enhance',/enhance|sharpen|quality/i],['remove',/remove|erase/i],['relight',/relight|lighting/i],['denoise',/denoise|grain|noise/i],['expand',/expand|wider/i],['fix',/fix|shaky|stabili|too dark|blurry|noisy/i],['party',/birthday|party|celebrat|anniversary|wedding/i],['kids',/kid|child|baby|family|son|daughter/i],['day',/day in my life|daily|routine|morning/i],['clips',/long video|short clips|into clips|highlight clips/i],['food',/food|dish|recipe|cook|meal|ramen|noodle/i],['product',/product|unbox|serum|skincare|showcase/i],['room',/room|tour|apartment|home|house|interior/i],['shop',/shop|store|caf[eé]|vlog|visit/i],['trip',/trip|travel|vacation|holiday|weekend/i]];
 const SCN = {
   day: {
@@ -804,7 +830,7 @@ function renderQuick(){
   const rowH = (list, off) => `<div class="qrow">${list.map(([l,img],i)=>`<button class="qi ${S.quick===l?'on':''}" data-i="${i+off}"><img src="${I(img)}" alt=""><span class="g"></span><span class="l">${esc(l)}</span><span class="ck">${ICON.ck}</span></button>`).join('')}</div>`;
   const items = qItems(); const tools = TOOLGOALS.includes(S.goal); q.classList.toggle('two', tools);
   // Vita 2026-12-10: section label under the caption — required styles vs optional quick starts
-  const qsl = QSL[S.goal] ? `<div class="qsub">${esc(QSL[S.goal])}</div>` : '';
+  const qsl = QSL[S.goal] ? `<div class="qsub">${esc(QSL[S.goal]).replace(/(\([^)]*\))\s*$/, '<span class="op">$1</span>')}</div>` : '';
   q.innerHTML = `<div class="qhd">${S.goal} quick actions</div><div class="qcap">${QCAP[S.goal]||''}</div>` + qsl + (tools
     ? `<div class="tgrid">${items.map(([l],i)=>`<button class="qi tl ${S.quick===l?'on':''}" data-i="${i}">${VTICON[l] ? `<img src="${I(VTICON[l])}" alt="">` : ICON.clipsTool}<span>${esc(l)}</span></button>`).join('')}</div>`
     : rowH(QUICK[S.goal],0));
@@ -827,11 +853,11 @@ function pickScn(text){
   return Object.keys(n).sort((a,b)=>n[b]-n[a])[0] || 'trip';
 }
 function quickPrompt(goal,l){
-  if (goal==='Beauty') return ({'Smoother':'Smooth my skin all over','Face Smoother':'Smooth the skin on my face','Eye Bag Removal':'Remove my eye bags','Teeth Whitener':'Whiten my teeth in this photo','Blush':'Add a soft, natural blush in this photo','Hair Color':'Change my hair color in this video'})[l];
+  if (goal==='Beauty') return ({'Retouch':'Retouch my face so it looks fresh and natural','Makeup':'Add a natural makeup look','Looks':'Give me a new look in this photo','Smoother':'Smooth my skin all over','Face Smoother':'Smooth the skin on my face','Eye Bag Removal':'Remove my eye bags','Teeth Whitener':'Whiten my teeth in this photo','Blush':'Add a soft, natural blush in this photo','Hair Color':'Change my hair color in this video'})[l];
   if (goal==='Photo Book') return `Make a photo book in the “${l}” style`;
   if (goal==='Photo Editing') return ({'Boost Color':'Make the colors in my photo pop','Object Removal':'Remove the thing I don’t want in this shot','Enhance Quality':'Enhance the quality of my photo','Replace Background':'Replace the background in my photo','AI Lighting':'Relight this photo with warm sunset light','AI Repair':'Restore this old photo and fix the scratches'})[l];
   if (goal==='AI Shorts') return ({'Cinematic Ad':'Make a cinematic ad','Product Showcase Ad':'Make a product showcase ad','Demo & Solution Ad':'Make a demo & solution ad','UGC Demo':'Make a UGC demo','Unboxing Ad':'Make an unboxing ad','UGC Review':'Make a UGC review','Pro Sports':'Make a pro sports short','Action Short':'Make an action short','Dance Short':'Make a dance short'})[l] || `Make a ${l.toLowerCase()} short`;
-  if (goal==='AI Creation') return ({'Image to Video':'Turn this photo into a short video','Image to Image':'Make a new image from this photo in a watercolor style','Motion Swap':'Make me do the moves from this dance video','Text to Video':'Make a cinematic video of an old wizard in a dark cave','Text to Image':'Create an image of a surfer riding a wave at sunset','Restyle Video':'Restyle my video to look like an anime'})[l];
+  if (goal==='AI Creation') return ({'Image to Video':'Turn this photo into a short video','Image to Image':'Make a new image from this photo in a watercolor style','Motion Swap':'Make me do the moves from this dance video','Text to Video':'Make a cinematic video of an old wizard in a dark cave','Text to Image':'Create an image of a surfer riding a wave at sunset','AI Animation':'Turn my video into an anime-style animation'})[l];
   const VP = {'Daily vlog':'Make a daily vlog from my clips','Travel memo':'Make a travel memo from my clips','Destination Guide':SCN.guide.prompt,'Kids & family':SCN.kids.prompt,'Celebrate a moment':SCN.party.prompt,'Long Video to Clips':SCN.clips.prompt}; if (QMAP[l] && SCN[QMAP[l]] && !VP[l]) return SCN[QMAP[l]].prompt;
   if (VP[l]) return VP[l];
   return ({'Product showcase':SCN.product.prompt,'Room tour video':SCN.room.prompt,'Long video to short clips':SCN.clips.prompt,'Travel highlights':'Make a travel highlights video from my clips','Unboxing reveal':'Make an unboxing reveal video from my clips'})[l] || `Make a ${l.toLowerCase()} from my clips`;
@@ -1377,10 +1403,14 @@ SCN.relight.tool = {q:'What kind of light do you want?', opts:[
   ['Warm sunset','relighting it with warm sunset light','Here’s your relit video! It has a warm sunset glow now.'],
   ['Soft studio','relighting it with soft studio light','Here’s your relit video! The light is soft and even now.'],
   ['Night neon','relighting it with night neon light','Here’s your relit video! It has a neon night look now.']]};
-SCN.expand.tool = {q:'What size should it be?', opts:[
-  ['16:9 for YouTube','expanding it to 16:9','Here’s your expanded video! It’s 16:9 now.'],
-  ['1:1 for posts','expanding it to 1:1','Here’s your expanded video! It’s 1:1 now.'],
-  ['4:5 for feed','expanding it to 4:5','Here’s your expanded video! It’s 4:5 now.']]};
+/* Vita 2026-12-14: six ratios and the "Ratio" title, as in Figma 2204:275804 */
+SCN.expand.tool = {q:'What size should it be?', title:'Ratio', def:0, opts:[
+  ['Keep 9:16','keeping it 9:16 and filling in the edges','Here’s your video! It stays 9:16 with the edges filled in.'],
+  ['16:9 for YouTube and TV','expanding it to 16:9','Here’s your expanded video! It’s 16:9 now.'],
+  ['4:5 for Instagram and Facebook feed','expanding it to 4:5','Here’s your expanded video! It’s 4:5 now.'],
+  ['1:1 for square posts','expanding it to 1:1','Here’s your expanded video! It’s 1:1 now.'],
+  ['3:4 for portrait posts','expanding it to 3:4','Here’s your expanded video! It’s 3:4 now.'],
+  ['4:3 for a classic photo shape','expanding it to 4:3','Here’s your expanded video! It’s 4:3 now.']]};
 SCN.remove.todos = [['Find what to remove','Finding it…','Found it','Whole clip'],['Remove it','Removing it…','Removed it','Every frame'],['Fill in the background','Filling in the background…','Filled in the background','Whole clip'],SCN.remove.todos[3],SCN.remove.todos[4]];
 SCN.expand.todos = [SCN.expand.todos[0],['Extend the scene','Extending the scene…','Extended the scene','Sides'],SCN.expand.todos[2],SCN.expand.todos[3],['Export the new size','Exporting…','Exported','1080p']];
 DETAIL.remove.done[0] = ['Tracked it across the whole clip']; DETAIL.remove.done[1] = ['Removed it from every frame'];
@@ -1390,10 +1420,12 @@ async function toolStart(c, sc){
   if (!T.q){ S.toolGo = T.go; S.toolResult = null; make(); return; }
   await stream(c, T.q);
   S.mode='pick'; lockInput(false); setInput('Or type your answer…','', 'pick');
-  $('#panel').innerHTML = `<div class="choose" role="group" aria-label="${T.q}"><div class="t">Choose one<button id="oX" class="xbtn" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7C8A96" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` +
+  $('#panel').innerHTML = `<div class="choose" role="group" aria-label="${T.q}"${T.def!=null?` data-default="${T.def}"`:''}><div class="t">${T.title||'Choose one'}<button id="oX" class="xbtn" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7C8A96" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` +
     T.opts.map((o,i)=>`<button class="opt${i===0?' pri':''}" data-i="${i}"><span class="k">${i+1}</span><div><span class="a">${o[0]}</span></div>${ICON.chevb}</button>`).join('') + `</div>`;
   $('#oX').onclick = () => { $('#panel').innerHTML=''; };
   $('#panel').querySelectorAll('.opt').forEach(b => b.onclick = () => { $('#panel').innerHTML=''; pickTool(+b.dataset.i, true); });
+  /* Vita 2026-12-14: size questions (Expand) use the ratio card grid of Figma 2204:275804 */
+  if (T.opts.every(o => /^(Keep )?\d+:\d+/.test(o[0]))) ratioGrid();
   setTimeout(scrollEnd, 50);
 }
 function pickTool(i, tapped){ const o = SCN[S.scn].tool.opts[i]; if (tapped) chosen(o[0]);
@@ -1516,7 +1548,7 @@ function topicsFor(r){
     const rat = r => S.planRows[1].replace(/ at \d+:\d+/, ' at '+r);
     T1.splice(2, 0, {name:'Ratio', sub:'The shape of the video for where you post it.', row:1, opts: () => {
       const cur = (S.planRows[1].match(/ at (\d+:\d+)/)||[])[1] || '9:16';
-      const all = [['9:16','Reels, TikTok and Shorts.'],['16:9','YouTube and TV.'],['1:1','Square posts.'],['4:5','Instagram and Facebook feed.']];
+      const all = [['9:16','Reels, TikTok and Shorts.'],['16:9','YouTube and TV.'],['4:5','Instagram and Facebook feed.'],['1:1','Square posts.'],['3:4','Portrait posts.'],['4:3','Classic photo shape.']];   // Vita 2026-12-14: Figma 2204:275804 grid
       return [[`Keep ${cur}`,'Recommended: fits where your clips were shot.',null], ...all.filter(a=>a[0]!==cur).map(a => [a[0], a[1], '__ratio:'+a[0]])]; }, sample:'Make it 16:9 for YouTube'});
     if (S.scn==='guide') T1.push({name:'Place info from the web', sub:'Change the place names and tips from web search.', row:5, opts: () => /^Not used/.test(S.planRows[5]) ? [
       ['Keep it off','Recommended: no web info.',null],
@@ -1555,10 +1587,18 @@ async function nextTopic(){
     await stream(c, S.affectMsg ? S.affectMsg : T.row===4 ? 'Since the video now has a voice-over, the subtitles will follow it. Here are the options for the visuals.' : `That changes the ${T.name.toLowerCase()} a bit. Here are updated options.`); }
   S.affected = null; S.affectMsg = null; S.topic = T; lockInput(false); setInput('Or reply directly…','', 'topic');
   const os = T.opts();
+  const isRat = T.name==='Ratio';   // Vita 2026-12-14: Figma 2204:275804, ratio as a 3 x 2 grid of shape tiles, no adjust row
   card(T.name, [...os.map(o => [o[0], o[1], () => { me(o[0]); pickTopicOpt(T, o[2]); }]),
-    [T.adjust || `Adjust the ${T.name.toLowerCase()}`, T.adjustSub || '', () => { askType('Tell me what you want…', T.sample || 'Make it a bit shorter', 'topic'); }]],
+    ...(isRat ? [] : [[T.adjust || `Adjust the ${T.name.toLowerCase()}`, T.adjustSub || '', () => { askType('Tell me what you want…', T.sample || 'Make it a bit shorter', 'topic'); }]])],
     {pager: S.rqN>1 ? `${S.rqI} of ${S.rqN}` : '', note: `Now: ${S.planRows[T.row].replace(/\s*\(you’ll pick the voice after confirming\)/,'').replace(/\.$/,'')}`});
+  if (isRat) ratioGrid();
 }
+const RSHAPE = {'9:16':[17,31],'16:9':[31,17],'4:5':[22,27],'1:1':[20,20],'3:4':[18,24],'4:3':[24,18]};
+function ratioGrid(){ const ch = $('#panel .choose'); if (!ch) return; ch.classList.add('ratio');
+  const g = document.createElement('div'); g.className = 'rgrid'; const bs = [...ch.querySelectorAll('.opt')];
+  bs[0].before(g); bs.forEach(b => { const r = (b.querySelector('.a').textContent.match(/\d+:\d+/)||['9:16'])[0], wh = RSHAPE[r] || [20,20];
+    const a = b.querySelector('.a'), m = a.textContent.match(/(Keep )?\d+:\d+/); if (m && m[0] !== a.textContent.trim()) a.textContent = m[0];   /* tile shows the ratio only, e.g. "16:9 for YouTube" -> "16:9" */
+    b.insertAdjacentHTML('afterbegin', `<i class="rshape" style="--rw:${wh[0]};--rh:${wh[1]}"></i>`); g.appendChild(b); }); }
 async function webRefine(kind, q){
   if (kind==='off'){ S.planRows[5] = 'Not used. No place names or tips from the web.'; S.planRows[4] = S.planRows[4].replace('Place names and one tip on each place.','Clean titles, no place names or tips.'); S.changed.push(5,4); nextTopic(); return; }
   if (kind==='on'){ S.planRows[5] = 'Looked up 3 places for names and tips: Shifen Waterfall, Pingxi Lantern Festival, Jiufen Old Street.'; S.planRows[4] = S.planRows[4].replace('Clean titles, no place names or tips.','Place names and one tip on each place.'); kind='redo'; }
@@ -2153,7 +2193,7 @@ newChat(); S.view='projects'; renderProjects();
 #vChat .pi div{font-size:calc(var(--f)*12);line-height:calc(var(--f)*16)}
 #vChat .pi b{font-weight:700}
 #vChat .hl{background:rgba(73,198,239,.2)}
-#vChat .chose{padding-left:calc(var(--f)*19)}
+#vChat .chose{padding-left:0}   /* Vita 2026-12-14: the choice chip lines up with the agent text */
 #vChat .chose div{font-size:calc(var(--f)*12);line-height:calc(var(--f)*16);padding:calc(var(--f)*6) calc(var(--f)*10);border-radius:calc(var(--f)*10)}
 #vChat .link{font-size:calc(var(--f)*12);line-height:calc(var(--f)*16)}
 #vChat .todo .h,#vChat .tr,#vChat .st{font-size:calc(var(--f)*12);line-height:calc(var(--f)*16)}
@@ -2584,7 +2624,21 @@ body,#device{touch-action:manipulation}
 #vChat .qcap,#vChat .qs.two .qcap{margin:0 calc(var(--f)*16) calc(var(--f)*16);
   font-size:calc(var(--f)*12);line-height:normal;font-weight:400;letter-spacing:.2px;color:#676779}
 #vChat .qsub{margin:0 calc(var(--f)*16) calc(var(--f)*6);
-  font-size:calc(var(--f)*11);font-weight:500;line-height:normal;letter-spacing:.2px;color:#676779}
+  font-size:calc(var(--f)*11);font-weight:510;line-height:normal;letter-spacing:.2px;color:#212127}
+#vChat .qsub .op{color:#676779;font-weight:400}
+/* Ratio grid — Figma 2204:275804: 3 x 2 tiles 79 x 74, white, 0.6px #79CCE7, radius 8; 36 shape box, label 11 semibold #676779 */
+#vChat .choose.ratio .pg,#vChat .choose.ratio .cnote{display:none}
+#vChat .choose.ratio .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--f)*8);padding:0 0 calc(var(--f)*4);margin:0}   /* Vita 2026-12-14: Figma 2221:51888 */
+#vChat .choose.ratio .rgrid .opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--f)*4);
+  min-height:0;margin:0;padding:calc(var(--f)*4) 0;background:#fff;border:.6px solid #79CCE7;border-radius:calc(var(--f)*8);box-shadow:none}
+#device #vChat .choose.ratio .rgrid .opt.on{border:2px solid #49C6EF;background:#fff}
+#vChat .choose.ratio .rgrid .opt>.k,#vChat .choose.ratio .rgrid .opt>svg,#vChat .choose.ratio .rgrid .opt .b,
+#vChat .choose.ratio .rgrid .opt .rtag,#vChat .choose.ratio .rgrid .opt .no{display:none}
+#vChat .choose.ratio .rgrid .opt>div{display:block;flex:none;min-height:0;text-align:center;padding:0;margin:0;font-size:calc(var(--f)*11);line-height:normal;white-space:nowrap}
+#vChat .choose.ratio .rgrid .opt .a{font-size:calc(var(--f)*11);line-height:normal;font-weight:500;color:#676779;letter-spacing:0}
+#vChat .choose.ratio .rshape{display:flex;align-items:center;justify-content:center;width:calc(var(--f)*36);height:calc(var(--f)*36)}
+#vChat .choose.ratio .rshape::before{content:"";width:calc(var(--f)*var(--rw));height:calc(var(--f)*var(--rh));border-radius:calc(var(--f)*2);
+  background:rgba(33,33,39,.10)}   /* Vita 2026-12-14: Figma 2141:49397, main-text + main-text_sub */
 #vChat .qrow+.qsub{margin-top:calc(var(--f)*16)}
 /* Auto Edit cards: 78 x 104 — scoped to the rail, or it would also pin the tool rows,
    which are grid cells and must stretch to fit their label. */
@@ -2924,6 +2978,17 @@ body,#device{touch-action:manipulation}
 /* vSTEPR — step rows ("Picked the best moments  3 clips → 7 shots") 12 -> 11, the same size as
    the "Finished 5 steps" line above them and the detail lines inside (Vita) */
 #vChat .steps .st{font-size:calc(var(--f)*11);line-height:calc(var(--f)*14)}
+
+/* vBREATH — the chat input's blue outline breathes slowly (Vita 2026-12-13): it fades and its glow
+   swells over 6s, then back. Only the blue outline does this; the gray one shown while a card is open
+   stays still, and so does everything for people who ask for less motion. */
+@keyframes inBreath{
+  0%,100%{border-color:rgba(73,198,239,1);box-shadow:0 2.4px 9px rgba(73,198,239,.30)}
+  50%{border-color:rgba(73,198,239,.4);box-shadow:0 2.4px 16px rgba(73,198,239,.55)}
+}
+#vChat .bigc,#vChat .pill{animation:inBreath 6s ease-in-out infinite}
+#vChat .dock.card-on .pill:not(:focus-within){animation:none}
+@media (prefers-reduced-motion:reduce){#vChat .bigc,#vChat .pill{animation:none}}
 </style>
 <script>
 /* Added when this prototype was linked to ../ycv-launcher-prototype.html.
@@ -3711,12 +3776,12 @@ function slideFold(card, on) {
     function clips() {
       if (!qs) return;
       qs.querySelectorAll('.qi > img').forEach(function (im) {
-        var m = /aimv\/([\w-]+)\.jpg$/.exec(im.getAttribute('src') || '');
+        var m = /videos\/(aimv|autoedit)\/([\w-]+)\.jpg$/.exec(im.getAttribute('src') || '');
         if (!m || im.dataset.mv) return; im.dataset.mv = '1';
         var v = document.createElement('video');
         v.className = 'mv'; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
         v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
-        v.poster = im.src; v.src = MV + m[1] + '.mp4';
+        v.poster = im.src; v.src = '../assets/videos/' + m[1] + '/' + m[2] + '.mp4';
         v.onerror = function () { v.remove(); };
         im.insertAdjacentElement('afterend', v);
         var pl = v.play(); if (pl && pl.catch) pl.catch(function () {});
@@ -4120,6 +4185,9 @@ function slideFold(card, on) {
         mark(i); by = 'tap'; sync();
       });
     });
+    /* Vita 2026-12-14: a card can start with one row chosen (Ratio: "Keep 9:16", Figma 2204:275804) */
+    var d0 = card.dataset.default;
+    if (d0 != null && acts[+d0]) { mark(+d0); by = 'tap'; sync(); }
     inp.addEventListener('input', function () {
       var p = parse();
       if (p.i >= 0) { mark(p.i); by = 'type'; }
@@ -4166,7 +4234,15 @@ function slideFold(card, on) {
     '#vChat .choose.single .opt.on .k.radio{background:#fff;border:1.5px solid #28B1DE}' +
     '#vChat .choose.single .opt.on .k.radio::after{content:"";width:calc(var(--f)*9);height:calc(var(--f)*9);' +
       'border-radius:50%;background:#28B1DE}' +
-    '#vChat .me .xtra,#vChat .chose .xtra{display:block;font-style:normal;font-weight:400;margin-top:2px;opacity:.8}';
+    '#vChat .me .xtra,#vChat .chose .xtra{display:block;font-style:normal;font-weight:400;margin-top:2px;opacity:.8}' +
+    /* Vita 2026-12-14, Figma 1973:27501: picked rows lose the blue wash and keep their top rule; only the
+       checkbox / radio shows the pick. Empty box and ring are 1px #79CCE7. */
+    '#device #vChat .choose .opt.on,#device #vChat .choose .opt.ms.pick{background:none}' +
+    '#device #vChat .choose .opt.ms.pick{border-top-color:rgba(235,235,236,.7)}' +
+    '#device #vChat .choose .opt.ms .k{border:1px solid #79CCE7}' +
+    '#device #vChat .choose .opt.ms.pick .k{border:1.5px solid #28B1DE}' +
+    '#device #vChat .choose.single .opt .k.radio{border:1px solid #79CCE7}' +
+    '#device #vChat .choose.single .opt.on .k.radio{border:1.5px solid #28B1DE}';
   document.head.appendChild(st);
 })();
 /* vTPL (Vita, 2026-12-10) — templates inside the chat.
@@ -4185,24 +4261,43 @@ function slideFold(card, on) {
       items:['Burning Bloom','Ethereal Bloom','Flower Dust','JuicyPop','Light Blooms','Meadow Mirage','Parisian Sweets','Shanghai Dream','When We Meet'] },
     { k:'Summer Fun', dir:'Category_ 13601784 - Summer Fun ☀️',
       items:['Carrot Surreal','Melo Macaron','Milk Splash','Poolside Chic','Poolside Chill','Salad Mix','Summer It Girl','Summer Vacation','Watermelon Surreal'] },
-    { k:'Trending', dir:'02_Category_ 13601720 - Trending 🪄👻',
+    /* Vita 2026-12-14: thumbs keep each source's own shape (r = width / height; none = 3:4) —
+       Trending clips are 4:3 except the square Devil Transform, Text to Video is 864×450 */
+    { k:'Trending', dir:'02_Category_ 13601720 - Trending 🪄👻', r:4 / 3, rs:{ 'Devil Transform':1 },
       items:['Devil Transform','Digital Muse','Drape Ghost','Gloom Clown','Gothica','Misty Witch','Pumpkin Pals','Spooklet','Vampire Aura'] },
-    { k:'Text to Video', dir:'Category_ 13601600 - 🎬 Text to video motion prompter',
-      items:['Bubble Dream','Cat Belly Rub','Corn Chef','Egg Village','Fireworks','Sky Bloom','Winter Elf'] }
+    { k:'Text to Video', dir:'Category_ 13601600 - 🎬 Text to video motion prompter', r:864 / 450,
+      items:['Bubble Dream','Cat Belly Rub','Corn Chef','Egg Village','Fireworks','Sky Bloom','Winter Elf'] },
+    /* Vita 2026-12-14: AI Shorts templates (content/Short, copied to assets/videos/ai_shorts_template);
+       the clips are 9:16, so their thumbs keep that shape. */
+    { k:'AI Shorts', root:'../assets/videos/ai_shorts_template/', r:9 / 16,
+      items:['Battle with Magic','Beauty Through Time','Car Product Demo','Close-up Demo','Commercial Demo','Commercial Display','Dance in Shadows','Dance with Me','Fall into Abyss','Fall into Space','Freestyling in Neon','Gaze at Globe','Glow in Palace','Home Shopping Demo','Jewelry Product Demo','Lavish Product Demo','Luxe Product Reveal','Metro Crush','Nature Comic Demo','Polish Effect','Product Detail Demo','Product Feature Demo','Robot Industrial Design','Robot Orbital Design','Robot Schematic Design','Scented Fantasy','Search in Horror','Skin Renewal Effect','Stain Removal Effect','Step to Rhythm','Stir in Magic','Tech Comic Demo','Themed Sale Display','Themed Sale Unbox','Transform at Night','UGC with Hand Gesture','Urban Comic Demo','Watch Product Demo','Wish by Fountain'] },
+    /* Vita 2026-12-14: Video Ads templates (content/ShortV2, copied to assets/videos/video_ads_template);
+       the clips are 420×316 (two are 420×314), so their thumbs keep that shape. */
+    { k:'Video Ads', root:'../assets/videos/video_ads_template/', r:420 / 316, rs:{ 'Dance Short':420 / 314, 'Product Showcase Ad':420 / 314 },
+      items:['Action Short','Cinematic Ad','Dance Short','Demo & Solution Ad','Pro Sports','Product Showcase Ad','UGC Demo','UGC Review','Unboxing Ad'] },
+    /* Vita 2026-12-14: AI MV templates (assets/videos/ai_mv_template, the two marked 不上架 left out).
+       The clips are 16:9, so their thumbs and the preview keep that shape (r = width / height). */
+    { k:'AI MV', root:'../assets/videos/ai_mv_template/', r:16 / 9,
+      items:['Alice in wonderland','Booth Vibes','Caught in the Blue','Cheer for you','Chrome Queen','Crisp and Gold','Dressing For You','Echoes in Glass','Echoes in the Crypt','Floral Dining Car','Golden Terrace','J-Pop Idol','Midnight Static','Neon Night','No Air','Noir Jazz Club','One Light One Voice','Painted Serenity','Painting the world','Paper Wonderland','Past to Present','Pastel Film','Pink Shine','Reach for the Stars','Retro Heartbeat','Santorini','Shanghai Velvet','Silken Vows','Sweet Halloween','The Streets','Velvet Orbit','Velvet Satellite'] }
   ];
-  function T(c, n) { return { name:n, cat:c.k, jpg:encodeURI(ROOT + c.dir + '/' + n + '.jpg'), mp4:encodeURI(ROOT + c.dir + '/' + n + '.mp4') }; }
+  function T(c, n) { var base = c.root || (ROOT + c.dir + '/'); var t = { name:n, cat:c.k, jpg:encodeURI(base + n + '.jpg'), mp4:encodeURI(base + n + '.mp4') }; var r = (c.rs && c.rs[n]) || c.r; if (r) t.r = r; return t; }
   function list(cat) { var c = CATS.filter(function (x) { return x.k === cat; })[0]; return c.items.map(function (n) { return T(c, n); }); }
   var SUGGEST = [T(CATS[0],'B-Boy Dance'), T(CATS[1],'Ethereal Bloom'), T(CATS[2],'Poolside Chill'), T(CATS[0],'Happy Dance'),
                  T(CATS[1],'Light Blooms'), T(CATS[2],'Summer Vacation'), T(CATS[4],'Sky Bloom'), T(CATS[0],'Sway Dance')];
 
-  /* what fits each scenario (CATS: 0 Dance, 1 Aesthetic, 2 Summer, 3 Trending, 4 Text to Video) */
+  /* what fits each scenario (CATS: 0 Dance, 1 Aesthetic, 2 Summer, 3 Trending, 4 Text to Video, 5 AI Shorts, 6 Video Ads, 7 AI MV) */
+  /* Vita 2026-12-14: six per scenario (was five), so the tray always has one more to swipe to */
   var FIT = {
-    day:   { why:'a cozy morning',  p:[[1,'Light Blooms'],[1,'When We Meet'],[1,'Meadow Mirage'],[1,'Parisian Sweets'],[1,'Ethereal Bloom']] },
-    trip:  { why:'a trip',          p:[[2,'Summer Vacation'],[2,'Poolside Chill'],[1,'Shanghai Dream'],[1,'Parisian Sweets'],[1,'Meadow Mirage']] },
-    guide: { why:'a travel guide',  p:[[2,'Summer Vacation'],[1,'Shanghai Dream'],[1,'Parisian Sweets'],[2,'Poolside Chill'],[1,'Meadow Mirage']] },
-    party: { why:'a celebration',   p:[[4,'Fireworks'],[4,'Sky Bloom'],[0,'Happy Dance'],[1,'JuicyPop'],[1,'Light Blooms']] },
-    kids:  { why:'a family day',    p:[[4,'Bubble Dream'],[0,'Happy Dance'],[4,'Cat Belly Rub'],[2,'Melo Macaron'],[4,'Egg Village']] },
-    food:  { why:'a food video',    p:[[1,'Parisian Sweets'],[2,'Melo Macaron'],[2,'Salad Mix'],[2,'Milk Splash'],[2,'Watermelon Surreal']] }
+    day:   { why:'a cozy morning',  p:[[1,'Light Blooms'],[1,'When We Meet'],[1,'Meadow Mirage'],[1,'Parisian Sweets'],[1,'Ethereal Bloom'],[1,'Flower Dust']] },
+    trip:  { why:'a trip',          p:[[2,'Summer Vacation'],[2,'Poolside Chill'],[1,'Shanghai Dream'],[1,'Parisian Sweets'],[1,'Meadow Mirage'],[2,'Poolside Chic']] },
+    guide: { why:'a travel guide',  p:[[2,'Summer Vacation'],[1,'Shanghai Dream'],[1,'Parisian Sweets'],[2,'Poolside Chill'],[1,'Meadow Mirage'],[2,'Summer It Girl']] },
+    party: { why:'a celebration',   p:[[4,'Fireworks'],[4,'Sky Bloom'],[0,'Happy Dance'],[1,'JuicyPop'],[1,'Light Blooms'],[0,'Love Dance']] },
+    kids:  { why:'a family day',    p:[[4,'Bubble Dream'],[0,'Happy Dance'],[4,'Cat Belly Rub'],[2,'Melo Macaron'],[4,'Egg Village'],[4,'Corn Chef']] },
+    /* Vita 2026-12-14: product clips get the product templates from AI Shorts (CATS[5], 9:16) and
+       Video Ads (CATS[6], 4:3), mixed; in the tray all stand the same height, width from each clip's shape */
+    product: { why:'a product video', p:[[5,'Luxe Product Reveal'],[6,'Product Showcase Ad'],[5,'Close-up Demo'],[6,'Unboxing Ad'],
+      [5,'Product Detail Demo'],[6,'Demo & Solution Ad'],[5,'Skin Renewal Effect'],[6,'UGC Review'],[5,'Lavish Product Demo'],[6,'UGC Demo']] },
+    food:  { why:'a food video',    p:[[1,'Parisian Sweets'],[2,'Melo Macaron'],[2,'Salad Mix'],[2,'Milk Splash'],[2,'Watermelon Surreal'],[2,'Carrot Surreal']] }
   };
   function fitFor() {
     var said = typeof S === 'object' && S && S.title ? match(S.title) : null;   // their own words win ("…make them dance")
@@ -4244,22 +4339,34 @@ function slideFold(card, on) {
     '.tplsheet .sec b{display:block;font-size:calc(var(--u)*14);margin-bottom:calc(var(--u)*8)}',
     '.tplsheet .rw{display:flex;gap:calc(var(--u)*6);overflow-x:auto;scrollbar-width:none;margin-right:calc(var(--u)*-16)}.tplsheet .rw .tplt{--g:calc(var(--u)*6)}',
     '.tplsheet .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*10) calc(var(--u)*6)}.tplsheet .grid .tplt{flex:none}',
+    /* Vita 2026-12-14: wide (16:9) templates keep their shape; in a row they stay as tall as the 3:4 ones and get wider */
+    '.tplt.wide i{aspect-ratio:var(--r)}',
+    /* Vita 2026-12-14: B rows end with 16 of room after the last thumb (6 gap + 10 spacer) */
+    '.tplsheet .rw::after{content:"";flex:0 0 calc(var(--u)*10)}',
+    '.tplsheet .rw .tplt.wide{flex-basis:calc((100% - var(--g,6px) * 3) / 3.5 * 4 / 3 * var(--r))}',
+    '.tplsheet .rw .tplt{min-width:0}',   // Vita 2026-12-14: a long name must not widen its card (all rows the same height)
     /* preview */
-    '.tplprev{position:absolute;inset:0;z-index:70;background:#000;color:#fff;animation:fadein .2s both}',
-    '.tplprev .bk{position:absolute;left:calc(var(--u)*8);top:calc(var(--st) + var(--u)*4);z-index:3;border:0;background:none;width:calc(var(--u)*32);height:calc(var(--u)*32);cursor:pointer}',
-    '.tplprev .pane{position:absolute;left:0;right:0;overflow:hidden;background:#111}',
+    /* Vita 2026-12-14: synced to Figma chat_template_preview 2139:43737 — ycv/bg page, video 84→649,
+       85px fade at the video bottom into the page colour; AI badge, sound, Next Template, Use It laid out as in Figma.
+       Vita 2026-12-14 (2135:200692): header bar 44→84 with Figma back chevron + template name as title (SF Pro Medium 15);
+       sound button uses the Figma volume on/off icons and toggles the video sound. */
+    '.tplprev{position:absolute;inset:0;z-index:70;background:#16171A;color:#fff;animation:fadein .2s both}',
+    '.tplprev .phd{position:absolute;left:0;right:0;top:calc(var(--u)*44);height:calc(var(--u)*40);z-index:3}',
+    '.tplprev .bk{position:absolute;left:calc(var(--u)*10);top:calc(var(--u)*10);border:0;background:none;padding:0;width:calc(var(--u)*24);height:calc(var(--u)*24);cursor:pointer}',
+    '.tplprev .bk svg{width:100%;height:100%;display:block}',
+    '.tplprev .nm{position:absolute;left:calc(var(--u)*64);right:calc(var(--u)*64);top:calc(var(--u)*13);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:-apple-system,\'SF Pro\',\'SF Pro Text\',system-ui,sans-serif;font-size:calc(var(--u)*15);line-height:calc(var(--u)*15);font-weight:510;letter-spacing:0;color:#fff;text-shadow:0 calc(var(--u)*0.33) calc(var(--u)*0.67) rgba(0,0,0,.66)}',
+    '.tplprev .pane{position:absolute;left:0;right:0;overflow:hidden;background:#16171A}',
+    '.tplprev .pane.one{top:calc(var(--u)*84);bottom:calc(var(--u)*44)}',
     '.tplprev .pane img,.tplprev .pane video{width:100%;height:100%;object-fit:cover;display:block}',
-    '.tplprev .pane em{position:absolute;left:calc(var(--u)*10);top:calc(var(--u)*10);font-style:normal;font-size:calc(var(--u)*12);font-weight:600;background:rgba(0,0,0,.5);border-radius:999px;padding:calc(var(--u)*3) calc(var(--u)*10)}',
-    '.tplprev .nm{position:absolute;left:calc(var(--u)*12);bottom:calc(var(--u)*58);font-size:calc(var(--u)*14);font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.6)}',
-    '.tplprev .ft{position:absolute;left:0;right:0;bottom:calc(var(--u)*14);display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--u)*12)}',
-    '.tplprev .nx{border:0;background:none;color:#fff;font-size:calc(var(--u)*11);display:flex;flex-direction:column;align-items:center;cursor:pointer;position:absolute;left:50%;transform:translateX(-50%)}',
-    '.tplprev .pane.one{top:calc(var(--u)*84);bottom:calc(var(--u)*43)}',
-    '.tplprev .aib{position:absolute;left:calc(var(--u)*10);bottom:calc(var(--u)*85);z-index:2;font-size:calc(var(--u)*9);font-weight:700;line-height:1;color:#fff;border:1px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);border-radius:calc(var(--u)*6);padding:calc(var(--u)*3) calc(var(--u)*5)}',
-    '.tplprev .nm{left:0!important;right:0;bottom:auto!important;top:calc(var(--u)*84 + (100% - var(--u)*127) * .72);text-align:center;font-size:calc(var(--u)*13)!important;font-weight:600!important}',
-    '.tplprev .ft{bottom:calc(var(--u)*50)!important}',
-    '.tplprev .use{background:linear-gradient(90deg,#49C6EF,#1A9BC9)!important;padding:calc(var(--u)*9) calc(var(--u)*20)!important;font-size:calc(var(--u)*14)!important}',
-    '.tplprev .use{border:0;background:#28B1DE;color:#fff;border-radius:999px;padding:calc(var(--u)*9) calc(var(--u)*18);font-size:calc(var(--u)*13);font-weight:600;cursor:pointer}',
-    '.tplprev .vol{width:calc(var(--u)*20);height:calc(var(--u)*20)}',
+    '.tplprev .pane.one::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:calc(var(--u)*85 + 1px);z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(22,23,26,0),#16171A)}',
+    '.tplprev .aib{position:absolute;left:calc(var(--u)*10);bottom:calc(var(--u)*96);z-index:3;display:flex;align-items:center;justify-content:center;width:calc(var(--u)*22);height:calc(var(--u)*15);box-sizing:border-box;padding:0;font-family:Inter,-apple-system,system-ui,sans-serif;font-size:calc(var(--u)*9);font-weight:700;line-height:calc(var(--u)*11);color:#fff;border:calc(var(--u)*0.6) solid rgba(255,255,255,.4);background:rgba(9,9,11,.15);border-radius:calc(var(--u)*20)}',
+    '.tplprev .ft{position:absolute;left:0;right:0;bottom:0;height:0;z-index:3}',
+    '.tplprev .vol{position:absolute;left:calc(var(--u)*10);bottom:calc(var(--u)*56);width:calc(var(--u)*30);height:calc(var(--u)*30);border:0;padding:0;border-radius:50%;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;cursor:pointer}',
+    '.tplprev .vol svg{width:calc(var(--u)*18);height:calc(var(--u)*18);display:block;filter:drop-shadow(0 0 calc(var(--u)*1.2) rgba(0,0,0,.8))}',
+    '.tplprev .vol .on,.tplprev .vol.snd .off{display:none}.tplprev .vol.snd .on{display:block}',
+    '.tplprev .nx{position:absolute;left:50%;bottom:calc(var(--u)*52);transform:translateX(-50%);border:0;background:none;padding:0;color:#fff;font-family:-apple-system,\'SF Pro Text\',system-ui,sans-serif;font-size:calc(var(--u)*11);line-height:calc(var(--u)*13);font-weight:500;letter-spacing:calc(var(--u)*0.2);text-shadow:0 calc(var(--u)*1) calc(var(--u)*1) rgba(0,0,0,.8);white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:0;cursor:pointer}',
+    '.tplprev .nx svg{width:calc(var(--u)*40);height:calc(var(--u)*40);display:block}',
+    '.tplprev .use{position:absolute;right:calc(var(--u)*10);bottom:calc(var(--u)*52);height:calc(var(--u)*36);padding:0 calc(var(--u)*20);border:0;border-radius:999px;background:linear-gradient(180deg,#59E1F3,#28B1DE 65%);color:#16171A;font-family:-apple-system,\'SF Pro Text\',system-ui,sans-serif;font-size:calc(var(--u)*14);line-height:calc(var(--u)*17);font-weight:600;letter-spacing:calc(var(--u)*0.2);cursor:pointer}',
     /* reply-bar chip + bubble */
     '#vChat .pill.has-tchip{position:relative}',
     '#vChat .pill .tchip{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:calc(var(--f)*3);white-space:nowrap;padding:calc(var(--f)*2) calc(var(--f)*6) calc(var(--f)*2) calc(var(--f)*8);border-radius:999px;background:rgba(73,198,239,.14);color:#1A9BC9;font-size:calc(var(--f)*12);line-height:calc(var(--f)*14);font-weight:600}',
@@ -4273,6 +4380,7 @@ function slideFold(card, on) {
   function thumb(t) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'tplt'; b.dataset.n = t.name;
     b.innerHTML = '<i style="background-image:url(&quot;' + t.jpg + '&quot;)"></i><span>' + esc(t.name) + '</span>';
+    if (t.r) { b.classList.add('wide'); b.style.setProperty('--r', t.r); }   // keeps the clip's own shape (AI MV: 16:9)
     return b;
   }
   function canUse() { return typeof S === 'object' && S && S.mode === 'dir' && !S.busy; }
@@ -4284,71 +4392,131 @@ function slideFold(card, on) {
     row.innerHTML = '<div class="tplh"><span>' + esc(title || 'Start from a template') + '</span><button type="button" class="tplall">See all</button></div><div class="tplsc"></div>';
     var sc = row.querySelector('.tplsc');
     SUGGEST.forEach(function (t, i) { var b = thumb(t); b.onclick = function () { openPreview(SUGGEST, i); }; sc.appendChild(b); });
-    row.querySelector('.tplall').onclick = openSheet;
+    row.querySelector('.tplall').onclick = function () { openSheet(); };
     return row;
   }
   if (typeof dirStart === 'function' && typeof agent === 'function') {
     var _dirStart = dirStart;
     dirStart = async function (c, sc) {
-      if (document.querySelector('#msgs .tplrow')) return _dirStart.apply(this, arguments);
+      if (FITT || document.querySelector('#msgs .tplrow')) return _dirStart.apply(this, arguments);
       /* Vita 2026-12-10: only templates that fit this video and request. Nothing fits → no
          template message (they stay reachable by typing a keyword or from the + menu). */
       var fit = fitFor();
       SUGGEST.length = 0;
       if (!fit) return _dirStart.apply(this, arguments);
       fit.items.forEach(function (t) { SUGGEST.push(t); });
-      agent().appendChild(buildRow('Templates for ' + fit.why));              // c keeps the "seen" reply; templates, then directions, each its own message
-      if (typeof scrollEnd === 'function') scrollEnd();
-      await sleep(500);
-      return _dirStart.call(this, agent(), sc);
+      /* vTRAY (Vita 2026-12-14): the templates sit in a tray above the reply bar, not in the chat */
+      FITT = { why:fit.why, items:fit.items.slice() }; mini = false;
+      return _dirStart.apply(this, arguments);
     };
   }
 
   /* See all: the Templates sheet at full height */
   var sheet = null;
-  function openSheet() {
+  /* vSHEETAB (Vita 2026-12-14) — See all comes in two layouts, switched in the bar under the phone:
+     A — a two-column waterfall per category (cards of mixed heights, name below);
+     B — the first version: one row per category that scrolls sideways.
+     Both list every category in one scroll. The tabs on top follow it: the tab of the section in
+     view lights up (and scrolls into view), and a tab jumps to its section. */
+  var SHEETV = /[?&]sheet=b/i.test(location.search) ? 'B' : 'A';
+  (function abToggle() {
+    var css2 = document.createElement('style');
+    css2.textContent = [
+      /* the A / B switch sits in the sheet header, between the title and ✕ (prototype-only control) */
+      '.tplsheet .hd .ab{display:inline-flex;margin-left:auto;margin-right:calc(var(--u)*12);padding:calc(var(--u)*2);border-radius:999px;background:#F1F1F3}',
+      '.tplsheet .hd .ab button{width:auto!important;height:calc(var(--u)*24)!important;padding:0 calc(var(--u)*10)!important;border-radius:999px;font:inherit;font-size:calc(var(--u)*11);font-weight:600;color:#676779;white-space:nowrap}',
+      '.tplsheet .hd .ab button.on{background:#fff;color:#212127;box-shadow:0 1px 3px rgba(0,0,0,.12)}',
+      '.tplsheet.noanim .sh,.tplsheet.noanim .dim{animation:none}',
+      '.tplsheet .bd{position:relative;scroll-behavior:auto}',
+      '.tplsheet .sec{scroll-margin-top:0}',
+      '.tplsheet .wf{display:flex;gap:calc(var(--u)*8);align-items:flex-start}',
+      '.tplsheet .wf .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(var(--u)*12)}',
+      '.tplsheet .wf .tplt{flex:none;width:100%}',
+      '.tplsheet .wf .tplt i{border-radius:calc(var(--u)*12);margin-bottom:calc(var(--u)*3)}',
+      '.tplsheet .wf .tplt span{font-size:calc(var(--u)*10);line-height:calc(var(--u)*12)}',   // Vita 2026-12-14: same as B rows (regular, #676779)
+      '.tplsheet.vA .sec{margin-bottom:calc(var(--u)*20)}',
+      /* tabs = Figma page_nav_list 2139:43616: 28 high, radius 8, 13 medium; off white + #C9CED7 60% line, #676779;
+         on #49C6EF filled, white; a 4px #F23B77 dot marks what is new */
+      '.tplsheet .cats{gap:calc(var(--u)*5);padding:calc(var(--u)*4) calc(var(--u)*16) calc(var(--u)*10)}',
+      '.tplsheet .cats button{position:relative;height:calc(var(--u)*28);padding:0 calc(var(--u)*10);border-radius:calc(var(--u)*8);border:1px solid rgba(201,206,215,.6);background:#fff;color:#676779;font-size:calc(var(--u)*13);line-height:calc(var(--u)*16);font-weight:500;white-space:nowrap}',
+      '.tplsheet .cats button.dot{padding-left:calc(var(--u)*14)}',
+      '.tplsheet .cats button.dot::before{content:"";position:absolute;left:calc(var(--u)*7);top:calc(var(--u)*6);width:calc(var(--u)*4);height:calc(var(--u)*4);border-radius:50%;background:#F23B77}',
+      '.tplsheet .cats button.on{background:#49C6EF;border-color:#49C6EF;color:#fff}'
+    ].join('');
+    document.head.appendChild(css2);
+  })();
+  var TABEMO = { 'Dance Moves':'🪇', 'Aesthetic':'🫧', 'Summer Fun':'☀️', 'Trending':'👻', 'Text to Video':'🎬', 'AI Shorts':'⚡', 'Video Ads':'📣', 'AI MV':'🎤' };
+  var RAT = [0.75, 0.62, 0.8, 0.68, 0.72, 0.6, 0.78, 0.66];            // waterfall card shapes (w / h)
+  function openSheet(swap) {
     closeSheet(true);
-    sheet = document.createElement('div'); sheet.className = 'tplsheet';
+    sheet = document.createElement('div'); sheet.className = 'tplsheet v' + SHEETV + (swap ? ' noanim' : '');
     sheet.innerHTML = '<div class="dim"></div><div class="sh" role="dialog" aria-label="Templates"><div class="gr"></div>' +
-      '<div class="hd"><span>Templates</span><button type="button" aria-label="Close">' + XS.replace('2.4', '2') + '</button></div>' +
-      '<div class="cats"></div><div class="bd"></div></div>';
+      '<div class="hd"><span>Templates</span><span class="ab" role="group" aria-label="Layout">' +
+      ['A', 'B'].map(function (v) { return '<button type="button" data-v="' + v + '" class="' + (v === SHEETV ? 'on' : '') + '">' + (v === 'A' ? 'A 瀑布流' : 'B 橫列') + '</button>'; }).join('') +
+      '</span><button type="button" class="cx" aria-label="Close">' + XS.replace('2.4', '2') + '</button></div>' +
+      '<div class="cats" role="tablist"></div><div class="bd"></div></div>';
     var cats = sheet.querySelector('.cats'), bd = sheet.querySelector('.bd');
-    ['Hot'].concat(CATS.map(function (c) { return c.k; })).forEach(function (k, i) {
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = k; if (!i) b.className = 'on';
-      b.onclick = function () { cats.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); fill(k); bd.scrollTop = 0; };
-      cats.appendChild(b);
-    });
-    function fill(k) {
-      bd.innerHTML = '';
-      // Vita 2026-12-10: the templates that fit this task come first (in a category: only that category's)
-      var best = k === 'Hot' ? SUGGEST.slice() : SUGGEST.filter(function (t) { return t.cat === k; });
-      if (best.length) {
-        var bs = document.createElement('div'); bs.className = 'sec best';
-        bs.innerHTML = '<b>Best for this video</b><small>' + (k === 'Hot' ? 'Picked from your photos and what you asked for' : esc(k) + ' picked for your photos and request') + '</small><div class="rw"></div>';
-        var brw = bs.querySelector('.rw');
-        best.forEach(function (t, i) { var b = thumb(t); b.onclick = function () { openPreview(best, i); }; brw.appendChild(b); });
-        bd.appendChild(bs);
-      }
-      if (k === 'Hot') {
-        // Vita 2026-12-10: a category the Best row already pushes (half or more of its picks) gets no row of its own
-        var mostly = {}; best.forEach(function (t) { mostly[t.cat] = (mostly[t.cat] || 0) + 1; });
-        CATS.filter(function (c) { return !(best.length && (mostly[c.k] || 0) * 2 >= best.length); }).forEach(function (c) {
-          var sec = document.createElement('div'); sec.className = 'sec';
-          sec.innerHTML = '<b>' + esc(c.k) + '</b><div class="rw"></div>';
-          var l = list(c.k), rw = sec.querySelector('.rw');
-          l.forEach(function (t, i) { var b = thumb(t); b.onclick = function () { openPreview(l, i); }; rw.appendChild(b); });
-          bd.appendChild(sec);
+    var best = SUGGEST.slice();
+    var hot = best.length ? best : CATS.reduce(function (o, c) { return o.concat(list(c.k).slice(0, 2)); }, []);
+    var secs = [{ k:'Hot', title:best.length ? 'Best for this video' : 'Hot', sub:best.length ? 'Picked from your photos and what you asked for' : '', items:hot }]
+      .concat(CATS.map(function (c) { return { k:c.k, title:c.k, items:list(c.k) }; }));
+    var tabs = [], els = [], n = 0;
+    secs.forEach(function (sc, si) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = (TABEMO[sc.k] ? TABEMO[sc.k] + ' ' : '') + sc.k; b.setAttribute('role', 'tab');
+      if (si !== 1) b.className = 'dot';                              // as in Figma: the second tab has no new dot
+      b.onclick = function () { jump(si); };
+      cats.appendChild(b); tabs.push(b);
+      var sec = document.createElement('div'); sec.className = 'sec' + (si ? '' : ' best');
+      sec.innerHTML = '<b>' + esc(sc.title) + '</b>' + (sc.sub ? '<small>' + esc(sc.sub) + '</small>' : '');
+      if (SHEETV === 'A') {
+        var wf = document.createElement('div'); wf.className = 'wf';
+        var cols = [document.createElement('div'), document.createElement('div')], hs = [0, 0];
+        cols.forEach(function (c) { c.className = 'col'; wf.appendChild(c); });
+        sc.items.forEach(function (t, i) {
+          var r = t.r || 0.75, b2 = thumb(t), k = hs[0] <= hs[1] ? 0 : 1;   // Vita 2026-12-14: the source's own shape
+          b2.querySelector('i').style.aspectRatio = String(r);
+          b2.onclick = function () { openPreview(sc.items, i); };
+          cols[k].appendChild(b2); hs[k] += 1 / r + 0.12;
         });
+        sec.appendChild(wf);
       } else {
-        var g = document.createElement('div'); g.className = 'grid'; var l = list(k);
-        l.forEach(function (t, i) { var b = thumb(t); b.onclick = function () { openPreview(l, i); }; g.appendChild(b); });
-        bd.appendChild(g);
+        var rw = document.createElement('div'); rw.className = 'rw';
+        sc.items.forEach(function (t, i) { var b2 = thumb(t); b2.onclick = function () { openPreview(sc.items, i); }; rw.appendChild(b2); });
+        sec.appendChild(rw);
       }
-      mark();
+      bd.appendChild(sec); els.push(sec);
+    });
+    // Vita 2026-12-14: no blank pad under the last section; at the bottom the last tab lights up,
+    // and a tapped tab keeps its light where the list can't scroll its section to the top
+    var cur = -1, lock = 0, goal = null, landed = null;
+    function setTab(i) {
+      if (i === cur) return; cur = i;
+      tabs.forEach(function (x, j) { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+      var t = tabs[i], want = t.offsetLeft - (cats.clientWidth - t.offsetWidth) / 2;
+      cats.scrollTo({ left:Math.max(0, want), behavior:'smooth' });
     }
-    fill('Hot');
+    function spy() {
+      if (goal !== null) {                                         // a tab was tapped: hold its light until the scroll lands
+        if (Math.abs(bd.scrollTop - goal) > 2 && Date.now() < lock) return;
+        goal = null; landed = bd.scrollTop; return;
+      }
+      if (landed !== null) { if (Math.abs(bd.scrollTop - landed) < 6) return; landed = null; }
+      var y = bd.scrollTop + 8, i = 0;
+      els.forEach(function (e, j) { if (e.offsetTop <= y) i = j; });
+      if (bd.scrollTop + bd.clientHeight >= bd.scrollHeight - 2) i = els.length - 1;
+      setTab(i);
+    }
+    function jump(i) {
+      setTab(i); landed = null; goal = Math.min(els[i].offsetTop, bd.scrollHeight - bd.clientHeight); lock = Date.now() + 1500;
+      bd.scrollTo({ top:els[i].offsetTop, behavior:'smooth' });
+    }
+    bd.addEventListener('scroll', spy, { passive:true });
+    setTab(0);
     sheet.querySelector('.dim').onclick = function () { closeSheet(); };
-    sheet.querySelector('.hd button').onclick = function () { closeSheet(); };
+    sheet.querySelector('.hd .cx').onclick = function () { closeSheet(); };
+    sheet.querySelectorAll('.hd .ab button').forEach(function (x) {
+      x.onclick = function () { if (x.dataset.v === SHEETV) return; var at = cur; SHEETV = x.dataset.v; openSheet(at || true); };
+    });
     // drag the grabber down to close
     var gr = sheet.querySelector('.gr'), sh = sheet.querySelector('.sh'), y0 = null;
     gr.style.touchAction = 'none'; gr.style.cursor = 'grab';
@@ -4357,6 +4525,8 @@ function slideFold(card, on) {
     gr.addEventListener('pointerup', function (e) { var d = y0 === null ? 0 : e.clientY - y0; y0 = null; sh.style.transform = ''; if (d > 80) closeSheet(); });
     dev.scrollLeft = dev.scrollTop = 0;     // the frame clips, but a stray scrollIntoView can still shift it
     dev.appendChild(sheet);
+    if (typeof swap === 'number' && swap > 0) { bd.scrollTop = els[swap].offsetTop; setTab(swap); landed = bd.scrollTop; }   // switching layout stays on the same category
+    mark();
   }
   function closeSheet(now) {
     if (!sheet) return; var s = sheet; sheet = null;
@@ -4371,13 +4541,13 @@ function slideFold(card, on) {
     prev = document.createElement('div'); prev.className = 'tplprev'; prev.setAttribute('role', 'dialog');
     /* Vita 2026-12-10: single full-screen template (Figma Character Motion Swap 2135:200692) —
        no Before/After split; the name sits on the video, AI badge + sound bottom-left. */
-    prev.innerHTML = '<button type="button" class="bk" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+    prev.innerHTML = '<div class="phd"><button type="button" class="bk" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.16 4.7L8.18 11.68M15.11 18.79L8.09 11.77"/></svg></button><div class="nm"></div></div>' +
       '<div class="pane af one"><video muted playsinline loop autoplay></video></div><span class="aib">AI</span>' +
-      '<div class="nm"></div><div class="ft"><svg class="vol" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>' +
-      '<button type="button" class="nx"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg>Next Template</button>' +
+      '<div class="ft"><button type="button" class="vol" aria-label="Sound off" aria-pressed="false"><svg class="off" viewBox="0 0 18 18" fill="none"><path d="M7.37 3.54L4.18 6.34H2.61c-.41 0-.74.38-.74.84v3.96c0 .47.33.84.74.84h1.56l3.21 2.81c.57.5 1.37.05 1.37-.78V4.3c0-.8-.82-1.26-1.38-.76z" fill="#fff"/><rect x="15.13" y="6.84" width=".8" height="5.2" rx=".4" transform="rotate(45 15.13 6.84)" fill="#fff"/><rect x="11.45" y="7.4" width=".8" height="5.2" rx=".4" transform="rotate(-45 11.45 7.4)" fill="#fff"/></svg><svg class="on" viewBox="6 10 37 30" fill="none"><path d="M20.62 11.92l-7.67 6.74H9.2c-.98 0-1.77.9-1.77 2.01v9.51c0 1.12.79 2.02 1.77 2.02h3.75l7.7 6.74c1.36 1.19 3.28.1 3.28-1.88V13.76c0-1.91-1.96-3.03-3.31-1.84z" fill="#fff"/><path d="M32.11 19.73c.3-.03.6.05.84.26 1.48 1.27 2.41 3.17 2.41 5.32s-.96 4.12-2.47 5.35c-.22.18-.51.25-.78.21-.29-.04-.57-.18-.77-.43-.22-.27-.33-.58-.32-.87.01-.27.13-.53.35-.69 1.05-.81 1.72-2.1 1.72-3.58 0-1.37-.6-2.62-1.55-3.43-.26-.22-.41-.52-.44-.83-.04-.3.04-.62.24-.88.2-.26.47-.4.77-.43z" fill="#fff"/><path d="M36.45 15.54c.28-.02.56.05.79.23 2.81 2.24 4.59 5.68 4.62 9.55 0 3.84-1.82 7.28-4.62 9.51-.24.19-.54.26-.83.23-.3-.04-.58-.18-.78-.42-.22-.3-.3-.6-.26-.89.03-.27.16-.53.4-.72 2.26-1.83 3.73-4.64 3.73-7.75s-1.47-5.88-3.73-7.74c-.24-.19-.37-.47-.4-.75-.03-.29.06-.6.25-.84.26-.26.55-.39.84-.41z" fill="#fff"/></svg></button>' +
+      '<button type="button" class="nx"><svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M26 26L20 20L14 26"/></svg>Next Template</button>' +
       '<button type="button" class="use">Use It</button></div>';
     var v = prev.querySelector('video'), nm = prev.querySelector('.nm'), k = i;
-    function show() { var t = l[k]; v.poster = t.jpg; v.src = t.mp4; v.play && v.play().catch(function () {}); nm.textContent = t.name; }
+    function show() { var t = l[k]; v.style.objectFit = t.r ? 'contain' : ''; v.poster = t.jpg; v.src = t.mp4; v.play && v.play().catch(function () {}); nm.textContent = t.name; }
     show();
     /* Vita 2026-12-10: Next Template / swipe up — the next one slides in from the bottom and pushes
        the current one out the top (inside the video area), the name rides along. */
@@ -4390,16 +4560,18 @@ function slideFold(card, on) {
       if (calm || !pane || !pane.animate) { show(); return; }
       busy = true;
       var g = document.createElement('img'); g.alt = ''; g.src = cur.jpg;
-      g.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1';
+      g.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:' + (cur.r ? 'contain' : 'cover') + ';z-index:1';
       pane.appendChild(g);
       show();
       var o = { duration:380, easing:'cubic-bezier(.2,.8,.2,1)' };
       g.animate([{ transform:'translateY(0)' }, { transform:'translateY(-100%)' }], o);
       v.animate([{ transform:'translateY(100%)' }, { transform:'translateY(0)' }], o);
-      nm.animate([{ transform:'translateY(40px)', opacity:0 }, { transform:'translateY(0)', opacity:1 }], o);
+      nm.animate([{ opacity:0 }, { opacity:1 }], o);
       setTimeout(function () { g.remove(); busy = false; }, 400);
     }
     prev.querySelector('.nx').onclick = next;
+    var vol = prev.querySelector('.vol');
+    vol.onclick = function () { v.muted = !v.muted; vol.classList.toggle('snd', !v.muted); vol.setAttribute('aria-pressed', String(!v.muted)); vol.setAttribute('aria-label', v.muted ? 'Sound off' : 'Sound on'); if (!v.muted && v.play) v.play().catch(function () {}); };
     var y0 = null;
     prev.addEventListener('pointerdown', function (e) { if (!e.target.closest('button')) y0 = e.clientY; });
     prev.addEventListener('pointerup', function (e) { if (y0 !== null && y0 - e.clientY > 60) next(); y0 = null; });
@@ -4472,7 +4644,7 @@ function slideFold(card, on) {
   add = function (html) {
     if (bubble && typeof html === 'string' && /^<div class="me">/.test(html)) {
       var b = bubble; bubble = null;
-      arguments[0] = '<div class="me"><span class="tmini" style="background-image:url(&quot;' + b.t.jpg + '&quot;)"></span><span class="sl">' +
+      arguments[0] = '<div class="me"><span class="sl">' +            // Vita 2026-12-14: no thumb, just the template name
         esc(b.t.name) + '</span>' + (b.extra ? ' ' + esc(b.extra) : '') + '</div>';
       document.querySelectorAll('.tplt').forEach(function (x) { x.classList.toggle('on', x.dataset.n === b.t.name); });
       var row = document.querySelector('#msgs .tplrow'); if (row) row.classList.add('done');
@@ -4504,48 +4676,165 @@ function slideFold(card, on) {
     }
     return null;
   }
+  /* vTRAY (Vita 2026-12-14) — the templates tray above the reply bar. A frosted card: ✦ title,
+     See all ›, a row of 3:4 thumbs with a play mark and the name below; the template in the reply
+     bar wears a purple glow. The grab on top shrinks it: drag down (or tap) to fold it to one line
+     with three mini thumbs, drag up (or tap the line) to open it again. It shows the templates that
+     fit this video while the agent asks for a direction; a typed keyword ("dance") swaps in its own. */
   var sb = document.createElement('style');
   sb.textContent = [
-    '#vChat .tsug{position:relative;margin-bottom:calc(var(--f)*-6);padding:calc(var(--f)*10) 0 calc(var(--f)*16) calc(var(--f)*16);border-radius:calc(var(--f)*16) calc(var(--f)*16) 0 0;background:linear-gradient(90deg,#E2F7FF,#FFECF6);animation:tsugIn .22s cubic-bezier(.2,.8,.2,1) both}',
-    '@keyframes tsugIn{from{opacity:0;transform:translateY(calc(var(--f)*10))}}',
-    '#vChat .tsug .hd{display:flex;align-items:center;justify-content:space-between;padding-right:calc(var(--f)*16);margin-bottom:calc(var(--f)*8);font-size:calc(var(--f)*13);line-height:calc(var(--f)*18);font-weight:600;color:#212127}',
-    '#vChat .tsug .hd b{color:#1A9BC9;font-weight:700}',
-    '#vChat .tsug .ac{display:flex;align-items:center;gap:calc(var(--f)*10)}',
-    '#vChat .tsug .va{border:0;cursor:pointer;display:flex;align-items:center;gap:calc(var(--f)*2);height:calc(var(--f)*22);padding:0 calc(var(--f)*8) 0 calc(var(--f)*10);border-radius:calc(var(--f)*12);background:#fff;box-shadow:0 1px 3px rgba(26,155,201,.18);font:inherit;font-size:calc(var(--f)*12);font-weight:600;color:#1A9BC9}',
-    '#vChat .tsug .va svg{width:calc(var(--f)*10);height:calc(var(--f)*10)}',
-    '#vChat .tsug .x{border:0;background:none;padding:0;cursor:pointer;color:#8C8C99;width:calc(var(--f)*16);height:calc(var(--f)*16);display:flex;align-items:center;justify-content:center}',
-    '#vChat .tsug .x svg{width:calc(var(--f)*11);height:calc(var(--f)*11)}',
-    '#vChat .tsug .ls{display:flex;gap:calc(var(--f)*6);overflow-x:auto;scrollbar-width:none;padding-right:calc(var(--f)*16)}',
-    '#vChat .tsug .ls::-webkit-scrollbar{display:none}',
-    '#vChat .tsug .tplt{flex:0 0 calc(var(--f)*50);width:calc(var(--f)*50);min-width:0;overflow:hidden}',
-    '#vChat .tsug .tplt i{aspect-ratio:auto;height:calc(var(--f)*66);border-radius:calc(var(--f)*10);border:calc(var(--f)*1.5) solid #fff;box-shadow:0 calc(var(--f)*2) calc(var(--f)*6) rgba(0,0,0,.12);margin-bottom:calc(var(--f)*3);box-sizing:border-box}',
-    '#vChat .tsug .tplt span{font-size:calc(var(--f)*9);line-height:calc(var(--f)*12);color:#676779;text-align:center}'
-  ].join('');
+    '#vChat .ttray{position:relative;margin:0 F8 F8;padding-bottom:F12;border-radius:F20;background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.95);box-shadow:0 F4 F18 rgba(60,110,190,.16);animation:tsugIn .26s cubic-bezier(.2,.8,.2,1) both}',
+    '@keyframes tsugIn{from{opacity:0;transform:translateY(F12)}}',
+    '#vChat .dock.card-on .ttray{display:none}',
+    '#vChat .ttray .gb{display:flex;justify-content:center;align-items:center;height:F16;cursor:grab;touch-action:none;outline:0}',
+    '#vChat .ttray .gb i{width:F32;height:F4;border-radius:2px;background:#D1D1D9;transition:background .15s,width .15s}',
+    '#vChat .ttray .gb:hover i,#vChat .ttray.drag .gb i{background:#B5B5C0;width:F40}',
+    '#vChat .ttray.drag .gb{cursor:grabbing}',
+    '#vChat .ttray .hd{display:flex;align-items:center;gap:F6;padding:0 F14;height:F24;font-size:F13;line-height:F18;font-weight:700;color:#212127}',
+    '#vChat .ttray.min .hd{cursor:pointer}',
+    '#vChat .ttray .hd .sp{flex:0 0 auto;width:F18;height:F18}',
+    '#vChat .ttray .hd .tt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#vChat .ttray .hd .tt b{color:#1A9BC9;font-weight:700}',
+    '#vChat .ttray .mini{display:none;align-items:center;padding-left:F7}',
+    '#vChat .ttray.min .mini{display:flex}',
+    '#vChat .ttray .mini span{width:F18;height:F22;border-radius:F5;background:#EBEBEC center/cover no-repeat;border:1.5px solid #fff;margin-left:F-7;box-shadow:0 1px 3px rgba(0,0,0,.18)}',
+    '#vChat .ttray .va{flex:0 0 auto;border:0;background:none;padding:0;font:inherit;font-size:F13;font-weight:600;color:#28B1DE;display:flex;align-items:center;gap:F1;cursor:pointer}',
+    '#vChat .ttray .va svg{width:F13;height:F13}',
+    '#vChat .ttray .bd{overflow:hidden;transition:height .28s cubic-bezier(.2,.8,.2,1),opacity .22s}',
+    '#vChat .ttray.drag .bd{transition:none}',
+    '#vChat .ttray.min .bd{opacity:0}',
+    '#vChat .ttray.min{padding-bottom:F10}',
+    '#vChat .ttray .ls{display:flex;gap:F8;overflow-x:auto;scrollbar-width:none;padding:F10 F14 0;scroll-snap-type:x proximity;scroll-padding-left:F14}',
+    '#vChat .ttray .ls::-webkit-scrollbar{display:none}',
+    '#vChat .ttray .tplt{flex:0 0 F57;width:F57;min-width:0;color:#676779}',   // Vita 2026-12-14: 4.5 thumbs in view
+    '#vChat .ttray .tplt i{aspect-ratio:auto;height:F73;border-radius:F10;margin-bottom:F4;outline:0!important;box-shadow:0 F2 F6 rgba(0,0,0,.1)}',
+    '#vChat .ttray .tplt i::after{content:none!important}',
+    '#vChat .ttray .tplt em{position:absolute;right:F4;bottom:F4;width:F16;height:F16;border-radius:50%;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center}',
+    '#vChat .ttray .tplt em svg{width:F7;height:F7;margin-left:F1}',
+    '#vChat .ttray .tplt span{font-size:F10;line-height:F12;text-align:center;color:#676779}',
+    '#vChat .ttray .tplt.on i::before{content:"";position:absolute;inset:F-3;border-radius:F13;padding:F2.5;background:linear-gradient(140deg,#E9A6FF,#A78BFA 45%,#C084FC 70%,#F5B8FF);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 0 F4 rgba(192,132,252,.75))}',
+    /* Vita 2026-12-14 — open tray follows Figma 2204:276201: full width, a pink-to-blue wash with r20 on top
+       that runs on behind the reply bar and fades to white; ✨ title 12 Bold, View all 12 Semibold; 50×66
+       thumbs, r10, no play mark or name. Folded follows Figma 2362:61338: a small centred tab sitting on
+       the reply bar — r16 top, 1.5px #49C6EF edge, ✨ Templates for “word” 10 Semibold and a ^ mark. */
+    '#vChat .ttray{z-index:0;margin:0;padding:0;border:0;border-radius:F20 F20 0 0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}',
+    '#vChat .ttray::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:calc(F231 + 400px);border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,0) F106,#fff F231),linear-gradient(90deg,#FFECF6,#E2F7FF)}',
+    '#vChat .ttray ~ .comp{position:relative;z-index:1}',
+    '#vChat .ttray .gb{height:F13;align-items:flex-end}',
+    '#vChat .ttray .gb i{background:rgba(33,33,39,.2)}',
+    '#vChat .ttray .gb:hover i,#vChat .ttray.drag .gb i{background:rgba(33,33,39,.32)}',
+    '#vChat .ttray .hd{margin-top:F6;padding:0 F16;height:F12;gap:F4;font-size:F12;line-height:F12;font-weight:700}',
+    '#vChat .ttray .hd .sp{display:none}',
+    '#vChat .ttray .hd .tt::before{content:"\\2728";font-size:F11;margin-right:F4}',
+    '#vChat .ttray .va{font-size:F12;font-weight:600;gap:F2}',
+    '#vChat .ttray .va svg{width:F9;height:F9}',
+    '#vChat .ttray .ls{gap:F6;padding:F10 F16 F2;scroll-padding-left:F16}',
+    '#vChat .ttray .tplt{flex:0 0 F50;width:F50}',
+    '#vChat .ttray .tplt i{height:F66;border-radius:F10;margin-bottom:0;box-shadow:inset 0 0 0 .6px #C9CED7,0 F2 F6 rgba(153,51,128,.12)}',
+    '#vChat .ttray .tplt em,#vChat .ttray .tplt span{display:none}',
+    '#vChat .ttray .tplt.wide{flex-basis:calc(F66 * var(--r));width:calc(F66 * var(--r))}',   // a 16:9 template keeps its shape in the tray
+    '#vChat .ttray .tplt.on i::before{border-radius:F13}',
+    '#vChat .ttray.min{z-index:2;align-self:center;width:max-content;max-width:calc(100% - F32);margin:0 auto F-10;padding:F6;border:1.5px solid #49C6EF;border-bottom:0;border-radius:F16 F16 0 0;background:linear-gradient(90deg,#E2F7FF,#FFECF6 55%,#fff);box-shadow:0 F-2 F8 rgba(33,33,39,.2)}',
+    '#vChat .ttray.min::before{display:none}',
+    /* Vita 2026-12-14 polish: the folded tab grows out of the reply bar — same 1px edge as the bar, the
+       seam under it covered, the wash fading to the bar's white, and small inward curves where it meets
+       the bar. No shadow (it fell on the bar). The whole tab opens the tray. */
+    /* Vita 2026-12-14: folded tab v3 — no border, no corner flares; a soft tab resting on the input's top edge (Figma 2362:61338 look: gradient + upward shadow). */
+    '#vChat .ttray.min{margin-bottom:F-10;padding:F6 F12 F7;border:0;box-shadow:0 F-2 F8 rgba(33,33,39,.12);clip-path:inset(F-14 F-14 0 F-14);cursor:pointer;background:linear-gradient(90deg,#E2F7FF,#FFECF6 55%,#fff);animation:ttabIn .22s cubic-bezier(.2,.8,.2,1) both}',
+    '#vChat .ttray.min::after{display:none}',
+    '@keyframes ttabIn{from{opacity:0;transform:translateY(F6)}}',
+    '#vChat .ttray.min:hover .hd::after{border-color:rgba(33,33,39,.8)}',
+    '#vChat .ttray.min:active{transform:scale(.97)}',
+    '@media (prefers-reduced-motion:reduce){#vChat .ttray.min{animation:none}}',
+    /* Vita 2026-12-14: open and folded both say "Try Templates"; the fitted title stays hidden */
+    '#vChat .ttray .tt .tm{display:none}',
+    '#vChat .ttray.min .bd{width:0}',
+    '#vChat .ttray.min .hd .tt{flex:0 1 auto}',
+    '#vChat .ttray.min .gb{height:F3;margin-bottom:F4}',
+    '#vChat .ttray.min .gb i,#vChat .ttray.min .gb:hover i{width:F20;height:F3;border-radius:1.5px}',
+    '#vChat .ttray.min .hd{margin:0;padding:0;height:F12;gap:F6;font-size:F10;line-height:F12;font-weight:600}',
+    '#vChat .ttray.min .hd .tt::before{font-size:F10}',
+    '#vChat .ttray.min .mini,#vChat .ttray.min .va{display:none}',
+    '#vChat .ttray.min .hd::after{content:"";flex:none;width:F5;height:F5;margin:F2 F2 0;border-left:1.4px solid rgba(33,33,39,.5);border-top:1.4px solid rgba(33,33,39,.5);transform:rotate(45deg)}',
+    '@media (prefers-reduced-motion:reduce){#vChat .ttray,#vChat .ttray .bd{animation:none;transition:none}}'
+  ].join('').replace(/(^|[^#0-9A-Fa-f])F(-?[\d.]+)/g, function (_, a, n) { return a + 'calc(var(--f)*' + n + ')'; });
   document.head.appendChild(sb);
-  var bar = null, shown = null, hush = null;
+  var SPARK = '<svg class="sp" viewBox="0 0 24 24"><defs><linearGradient id="ttSp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7DD3FC"/><stop offset=".5" stop-color="#8B7CF6"/><stop offset="1" stop-color="#E879F9"/></linearGradient></defs>' +
+    '<path fill="url(#ttSp)" d="M10 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/>' +
+    '<path fill="#F0ABFC" d="M18.5 13.5c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3z"/><path fill="#C4B5FD" d="M18 2.5c.2 1.3.7 1.8 2 2-1.3.2-1.8.7-2 2-.2-1.3-.7-1.8-2-2 1.3-.2 1.8-.7 2-2z"/></svg>';
+  var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+  var PLAY = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M6 3.5v17l15-8.5z"/></svg>';
+  var FITT = null, bar = null, shown = null, hush = null, mini = false;
   function hideBar() { if (bar) { bar.remove(); bar = null; } shown = null; }
+  function full() { var ls = bar && bar.querySelector('.ls'); return ls ? ls.offsetHeight : 0; }
+  function setMin(v) {
+    v = false;   // Vita 2026-12-14: no folded tab — the tray always stays open (a drag on the grab bar springs back)
+    mini = v; if (!bar) return;
+    bar.classList.toggle('min', v);
+    bar.querySelector('.bd').style.height = (v ? 0 : full()) + 'px';
+    bar.querySelector('.gb').setAttribute('aria-label', v ? 'Show templates' : 'Shrink templates');
+  }
+  function addThumb(ls, t, list, i, first) {
+    var b = thumb(t); b.querySelector('i').insertAdjacentHTML('beforeend', '<em>' + PLAY + '</em>');
+    b.onclick = function () { openPreview(list, i); };
+    if (first) ls.insertBefore(b, ls.firstChild); else ls.appendChild(b);
+  }
+  function wireGrab() {
+    var gb = bar.querySelector('.gb'), bd = bar.querySelector('.bd'), y0 = null, h0 = 0, H = 0, k = 1, moved = false;
+    gb.addEventListener('pointerdown', function (e) {
+      H = full(); h0 = mini ? 0 : H; y0 = e.clientY; moved = false;
+      k = bar.getBoundingClientRect().height / bar.offsetHeight || 1;      // the phone frame is scaled
+      bar.classList.add('drag'); try { gb.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault();
+    });
+    gb.addEventListener('pointermove', function (e) {
+      if (y0 === null) return;
+      var dy = (e.clientY - y0) / k; if (Math.abs(dy) > 3) moved = true; if (!moved) return;
+      var h = Math.max(0, Math.min(H, h0 - dy));
+      bar.classList.remove('min'); bd.style.height = h + 'px'; bd.style.opacity = H ? Math.max(.1, h / H) : 1;
+    });
+    function end(e) {
+      if (y0 === null) return;
+      var dy = (e.clientY - y0) / k, cur = parseFloat(bd.style.height) || 0;
+      bar.classList.remove('drag'); bd.style.opacity = ''; y0 = null;
+      setMin(!moved ? !mini : dy > 0 ? cur < H * 0.8 : cur < H * 0.2);
+    }
+    gb.addEventListener('pointerup', end); gb.addEventListener('pointercancel', end);
+    gb.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMin(!mini); } });
+    bar.addEventListener('click', function (e) { if (mini && !e.target.closest('.va,.gb')) setMin(false); });   // the whole folded tab opens it
+  }
   function sugPaint() {
     var cin = document.getElementById('cin'), dock = document.getElementById('dock');
-    var m = cin && canUse() && !picked && cin.value.trim() ? match(cin.value) : null;
-    if (!m || m.word === hush) { hideBar(); return; }
-    if (shown && shown.word === m.word && shown.cat === m.cat) return;
-    hideBar(); shown = m;
-    bar = document.createElement('div'); bar.className = 'tsug';
-    bar.innerHTML = '<div class="hd"><span>✨ Templates for <b>“' + esc(m.word) + '”</b></span><span class="ac">' +
-      '<button type="button" class="va">View all<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>' +
-      '<button type="button" class="x" aria-label="Hide templates">' + XS + '</button></span></div><div class="ls"></div>';
-    var ls = bar.querySelector('.ls');
-    m.items.forEach(function (t, i) { var b = thumb(t); b.onclick = function () { openPreview(m.items, i); }; ls.appendChild(b); });
-    bar.querySelector('.va').onclick = openSheet;
-    bar.querySelector('.x').onclick = function () { hush = m.word; hideBar(); };
+    if (!cin || !dock || !canUse()) { hideBar(); return; }
+    var m = cin.value.trim() ? match(cin.value) : null; if (m && m.word === hush) m = null;
+    var src = m ? { key:'kw|' + m.word + '|' + m.cat, title:'Templates for <b>“' + esc(m.word) + '”</b>', items:m.items }
+            : FITT ? { key:'fit', title:'Templates for ' + esc(FITT.why), items:FITT.items } : null;
+    if (!src) { hideBar(); return; }
+    if (bar && shown === src.key && bar.isConnected) {               // same tray: a template picked from See all joins up front
+      var ls0 = bar.querySelector('.ls');
+      if (picked && !ls0.querySelector('.tplt[data-n="' + picked.name + '"]')) { addThumb(ls0, picked, [picked].concat(src.items), 0, true); ls0.scrollLeft = 0; mark(); }
+      return;
+    }
+    hideBar(); shown = src.key;
+    bar = document.createElement('div'); bar.className = 'ttray' + (mini ? ' min' : '');
+    bar.innerHTML = '<div class="gb" role="button" tabindex="0"><i></i></div>' +
+      '<div class="hd">' + SPARK + '<span class="tt"><span class="to">Try Templates</span><span class="tm">' + src.title + '</span></span><span class="mini">' +
+      src.items.slice(0, 3).map(function (t) { return '<span style="background-image:url(&quot;' + t.jpg + '&quot;)"></span>'; }).join('') +
+      '</span><button type="button" class="va">See all' + CHEV + '</button></div><div class="bd"><div class="ls"></div></div>';
+    var ls = bar.querySelector('.ls'), items = src.items.slice();
+    if (picked && !items.some(function (t) { return t.name === picked.name; })) items.unshift(picked);
+    items.forEach(function (t, i) { addThumb(ls, t, items, i); });
+    bar.querySelector('.va').onclick = function (e) { e.stopPropagation(); openSheet(); };
     dock.insertBefore(bar, dock.querySelector('.comp'));
+    wireGrab(); setMin(mini); mark();
   }
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'cin') { if (!e.target.value.trim()) hush = null; sugPaint(); } });
+  setInterval(sugPaint, 300);                                        // shows / hides with the direction step
+  if (typeof reset === 'function') { var _rs = reset; reset = function () { FITT = null; mini = false; hideBar(); return _rs.apply(this, arguments); }; }
   // Use It from the bar keeps the words already typed after the chip
   var _use = use;
   use = function (t) {
     var cin = document.getElementById('cin'), keep = bar && cin ? cin.value : '';
-    _use(t); hideBar();
+    _use(t);
     if (keep && cin) { cin.value = keep; cin.dispatchEvent(new Event('input', { bubbles:true })); chipPaint(); }
   };
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#cSend')) setTimeout(hideBar, 0); }, true);
