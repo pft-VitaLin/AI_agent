@@ -3278,6 +3278,7 @@ body,#device{touch-action:manipulation}
      then the text lands in the same input the user would have typed into. */
   function voiceText(inp) {
     if (inp.id === 'cin') return S.suggestion || 'Make it a bit shorter';
+    if (S.goal === 'AI Creation' && S.quick) return quickPrompt(S.goal, S.quick) ? 'Give it soft, warm light' : 'A cute cat in a red hat dancing in the snow';   // the tool's own line is already sent with it
     if (S.goal && S.quick) return quickPrompt(S.goal, S.quick) || 'Make a daily vlog from my clips';
     return 'Make a daily vlog from my clips';
   }
@@ -3303,7 +3304,7 @@ body,#device{touch-action:manipulation}
     row.insertBefore(box, inp); row.appendChild(stop);
     row.classList.add('v-on');
     typeTok++;                                            // stop any sample text still being typed in
-    inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true }));   // recording starts from an empty prompt
+    var said0 = inp.value;                                // Vita 2026-12-14: what was typed stays; the spoken words go after it
     stop.addEventListener('click', function () {
       if (row.classList.contains('v-tr')) return;
       row.classList.add('v-tr');
@@ -3311,7 +3312,9 @@ body,#device{touch-action:manipulation}
       setTimeout(function () {
         voiceEnd(row);
         if (!document.body.contains(inp)) return;          // the composer was redrawn meanwhile
-        inp.value = voiceText(inp);
+        var said = voiceText(inp), pre = said0.replace(/\s+$/, '');
+        if (pre && pre.toLowerCase().indexOf(said.toLowerCase()) >= 0) said = 'with soft, warm light';
+        inp.value = pre ? pre + (/[.!?,]$/.test(pre) ? ' ' : ', ') + said : said;
         inp.dispatchEvent(new Event('input', { bubbles: true }));
       }, 1300);
     });
@@ -4605,6 +4608,7 @@ function slideFold(card, on) {
     prev.addEventListener('pointerup', function (e) { if (y0 !== null && y0 - e.clientY > 60) next(); y0 = null; });
     prev.querySelector('.bk').onclick = function () { prev.remove(); prev = null; };
     prev.querySelector('.use').onclick = function () {
+      if (homeNow && window.TPLHOME_ON && window.TPLHOME_ON()) { picked = l[k]; mark(); prev.remove(); prev = null; closeSheet(); sugPaint(); return; }   // start screen: the ring marks it, the first send uses it
       if (!canUse()) { toast('Templates can be picked while the agent asks for a direction'); return; }
       use(l[k]); prev.remove(); prev = null; closeSheet();
     };
@@ -4764,6 +4768,8 @@ function slideFold(card, on) {
     '#vChat .ttray{animation-fill-mode:backwards}',   /* Vita 2026-12-14: no transform left after the slide-in (iOS painted the tray over the reply bar) */
     '#vChat .ttray ~ .comp{-webkit-transform:translateZ(0);transform:translateZ(0)}',   /* keep the reply bar on its own layer above the tray */
     '#vChat .ttray .ls{padding-bottom:F6!important}',   /* room for the picked ring and shadow */
+    '#vChat .ttray.home{position:absolute;left:0;right:0;z-index:0;padding-bottom:F4}',   /* Vita 2026-12-14: start screen — rests on the composer */
+    '#vChat .ttray.home ~ .bigc{z-index:2}',
     '#vChat .ttray .gb{height:F13;align-items:flex-end}',
     '#vChat .ttray .gb i{background:rgba(33,33,39,.2)}',
     '#vChat .ttray .gb:hover i,#vChat .ttray.drag .gb i{background:rgba(33,33,39,.32)}',
@@ -4849,14 +4855,24 @@ function slideFold(card, on) {
     gb.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMin(!mini); } });
     bar.addEventListener('click', function (e) { if (mini && !e.target.closest('.va,.gb')) setMin(false); });   // the whole folded tab opens it
   }
+  /* Vita 2026-12-14: the start screen shows the tray too (AI Creation, a tool picked): it sits on the
+     composer, and a template picked there goes with the first send (vI2V reads TPLMODE.pick). */
+  var homeNow = false;
+  function homePlace() {
+    var bc = document.getElementById('bigc'); if (!bar || !bc || !bc.offsetParent) return;
+    bar.style.bottom = (bc.offsetParent.clientHeight - bc.offsetTop - 2) + 'px';
+  }
   function sugPaint() {
+    homeNow = !!(window.TPLHOME_ON && window.TPLHOME_ON());
     var cin = document.getElementById('cin'), dock = document.getElementById('dock');
-    if (!cin || !dock || !canUse()) { hideBar(); return; }
-    var m = cin.value.trim() ? match(cin.value) : null; if (m && m.word === hush) m = null;
+    if (!homeNow && (!cin || !dock || !canUse())) { hideBar(); return; }
+    var m = !homeNow && cin.value.trim() ? match(cin.value) : null; if (m && m.word === hush) m = null;
     var src = m ? { key:'kw|' + m.word + '|' + m.cat, title:'Templates for <b>“' + esc(m.word) + '”</b>', items:m.items }
             : FITT ? { key:'fit', title:'Templates for ' + esc(FITT.why), items:FITT.items } : null;
     if (!src) { hideBar(); return; }
+    if (homeNow) src.key = 'home|' + src.key;
     if (bar && shown === src.key && bar.isConnected) {               // same tray: a template picked from See all joins up front
+      if (homeNow) homePlace();
       var ls0 = bar.querySelector('.ls');
       if (picked && !ls0.querySelector('.tplt[data-n="' + picked.name + '"]')) { addThumb(ls0, picked, [picked].concat(src.items), 0, true); ls0.scrollLeft = 0; mark(); }
       return;
@@ -4871,8 +4887,9 @@ function slideFold(card, on) {
     if (picked && !items.some(function (t) { return t.name === picked.name; })) items.unshift(picked);
     items.forEach(function (t, i) { addThumb(ls, t, items, i); });
     bar.querySelector('.va').onclick = function (e) { e.stopPropagation(); openSheet(); };
-    dock.insertBefore(bar, dock.querySelector('.comp'));
-    wireGrab(); setMin(mini); mark();
+    if (homeNow) { var bc = document.getElementById('bigc'); bar.classList.add('home'); bc.parentNode.insertBefore(bar, bc); }
+    else dock.insertBefore(bar, dock.querySelector('.comp'));
+    wireGrab(); setMin(mini); mark(); if (homeNow) homePlace();
   }
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'cin') { if (!e.target.value.trim()) hush = null; sugPaint(); } });
   setInterval(sugPaint, 300);                                        // shows / hides with the direction step
@@ -4896,6 +4913,7 @@ function slideFold(card, on) {
     hideBar();
   };
   window.TPLMODE.T = T;
+  window.TPLMODE.pick = function () { return homeNow ? picked : null; };
 })();
 /* vTPL2 (Vita, 2026-12-10) — after a template is picked, the agent answers about THAT template the
    way a model would: it acknowledges the pick, says what it will do with the user's photos, folds
@@ -5458,7 +5476,7 @@ document.addEventListener('click', function (e) {
      categories, full-screen preview = Figma 2126:191052 (Before still over After video, the user's photo in a circle).
      Text to Image and Image to Image: content/Text2Image (69 stills) → assets/images/t2i_template/, tabs Figurines,
      Artistry, Contemporary, Cartoon, Imaginary, Game, Horror (sorted by name; the folder has no category data). */
-  var face = function () { return S.i2v && S.i2v.photo ? I(S.i2v.photo) : ''; };
+  var face = function () { var a = S.i2v && S.i2v.photo ? S.i2v.photo : ((S.atts || []).filter(function (x) { return !x.d; })[0] || {}).id; return a ? I(a) : ''; };
   var canI = function () { return typeof S === 'object' && S && S.mode === 'i2v' && !S.busy; };
   MODE.face = null;
   var V2V_CATS = [{ k:'All', root:'../assets/videos/v2v_template/', r:3 / 4, items:["Add Explosion Effect", "Add Tornado Effect", "Apply Green Screen Effect", "Apply Mime Motion", "B-Boy Dance", "Big Bite", "Big Reactions", "Change BG to Balcony", "Change BG to Egypt", "Change BG to Living room", "Change Clothing Color", "Change Outfit", "Cute Dance", "Dance Kung Fu", "Dynamic Dance", "Girls Hip Hop", "Graceful Dance", "Happy Dance", "Heart Dance", "Hip Hop", "Kawaii Dance", "Kungfu Dance", "Love Dance", "Make a Character Older", "Playful Dance", "Product Promo", "Remove Bystanders", "Replace Sky", "Send a Love Message", "Shaolin Kung Fu", "Street Dance", "Sway Dance", "Techno Dance", "Transfer to Wool Felt", "Turn People into Animals", "Turn Scene into Autumn", "Turn Scene into Winter", "Wall Clean Up", "Y2K Dance"] }];
@@ -5498,6 +5516,20 @@ document.addEventListener('click', function (e) {
     'Image to Image': Object.assign({ other:['Image to Video', 'Motion Swap'] }, IMGTOOL)
   };
   function on() { return typeof S === 'object' && S && S.goal === 'AI Creation' && !!TOOLS[S.quick]; }
+  /* Vita 2026-12-14 — the start screen shows the templates tray once a tool is ready (a photo for the
+     photo tools; at once for the text tools). Switching tools only swaps the templates: no picker, the
+     photo stays (hidden while Text to Video / Text to Image is picked, back with a photo tool). */
+  function hasPhoto() { return (S.atts || []).some(function (a) { return !a.d; }); }
+  function homeOn() {
+    var bc = document.getElementById('bigc');
+    return on() && !!bc && !bc.classList.contains('hide') && msgs.style.display !== 'flex' && !document.querySelector('.sheet.pk') && (!!TOOLS[S.quick].text || hasPhoto());
+  }
+  var homeTool = null;
+  window.TPLHOME_ON = function () {
+    var ok = homeOn(), k = ok ? S.quick : null;
+    if (k !== homeTool) { homeTool = k; if (k) window.TPLMODE(TOOLS[k].mode); else if (!S.i2v) window.TPLMODE(null); }
+    return ok;
+  };
   function TL() { return TOOLS[(S.i2v && S.i2v.tool) || S.quick] || TOOLS['Image to Video']; }
 
   /* 1 — the picker, on Photos, one photo */
@@ -5513,14 +5545,16 @@ document.addEventListener('click', function (e) {
   document.addEventListener('click', function (e) {
     var q = e.target.closest && e.target.closest('#qs .qi'); if (!q) return;
     setTimeout(function () {
-      if (on() && !TOOLS[S.quick].text && q.classList.contains('on') && !(S.atts || []).some(function (a) { return !a.d; }) && !document.querySelector('.sheet.pk')) openI2VPicker();
+      if (on() && !TOOLS[S.quick].text && q.classList.contains('on') && !hasPhoto() && !document.querySelector('.sheet.pk')) openI2VPicker();
     }, 450);
   });
 
   /* 2 — send: read the photo, offer the templates */
   var _send = sendFirst;
   sendFirst = function () { if (on()) return TOOLS[S.quick].text ? t2Send() : i2vSend(); return _send.apply(this, arguments); };
+  function homeMe(hp, text) { return '<div class="me">' + (hp ? '<span class="sl">' + esc(hp.name) + '</span> ' : '') + esc(text) + '</div>'; }
   async function i2vSend() {
+    var hp = window.TPLMODE.pick ? window.TPLMODE.pick() : null;     // a template picked on the start screen
     var ph = (S.atts || []).filter(function (a) { return !a.d; });
     if (!ph.length) { toast('Pick a photo with a person in it'); openI2VPicker(); return; }
     var tool = S.quick, ta = document.getElementById('bta'), base = quickPrompt('AI Creation', tool), extra = ta ? ta.value.trim() : '';
@@ -5533,19 +5567,21 @@ document.addEventListener('click', function (e) {
     $('#bTop').innerHTML = ICON.newc; $('#bTop').setAttribute('aria-label', 'New chat');
     await sleep(150);
     add('<div class="thumbs"><img src="' + I(ph[0].id) + '" alt=""></div>');
-    add('<div class="me">' + esc(text) + '</div>');
+    add(homeMe(hp, text));
     $('#dock').style.display = 'block'; setInput('Reply…', '', 'i2v'); lockInput(true);
     await sleep(500);
     add('<div class="hand">Handed to <span style="display:inline-flex;transform:scale(.67)">' + AV + '</span><span style="color:#676779;margin-left:-4px">' + TL().agent + '</span></div>');
     await sleep(400);
-    return analyze(extra);
+    return analyze(extra, hp);
   }
-  async function analyze(extra) {
+  function goPicked(hp, extra) { window.TPLMODE(TL().mode); S.mode = 'i2vgo'; window.__tplPick = { t:hp, extra:extra || '' }; return i2vReply(''); }
+  async function analyze(extra, hp) {
     var c = agent();
     await working(c, 'Thinking', '<b>Thought</b> 1s', 1000);
     await working(c, 'Analyzing...', '<b>Analyzed</b> 1 photo', 1300);
     var tl = TL();
     await stream(c, tl.look + (extra ? ' I’ll keep your note in mind.' : ''));
+    if (hp) return goPicked(hp, extra);
     await stream(c, tl.ask);
     window.TPLMODE(tl.mode);
     lockInput(false); setInput('Reply…', tl.sample, 'i2v');
@@ -5557,6 +5593,7 @@ document.addEventListener('click', function (e) {
     if (S.mode === 'i2v') return i2vReply(t);
     if (S.mode === 'i2vnew') { toast('Pick a photo with a person in it'); return pickAgain(); }
     if (S.mode === 'i2vaudio') { $('#panel').innerHTML = ''; return make2(!/\b(off|no|mute|muted|without|silent|none)\b|關|不要|靜音/i.test(t)); }
+    if (S.mode === 'i2vset') { $('#panel').innerHTML = ''; return make2(false); }
     return _free.apply(this, arguments);
   };
   async function i2vReply(t) {
@@ -5567,6 +5604,7 @@ document.addEventListener('click', function (e) {
     await working(c, 'Thinking', '<b>Thought</b> 1s', 900);
     var tl = TL();
     await stream(c, p ? tl.fitLine(p.t) + (p.extra ? ', and work in your note.' : '.') : tl.freeLine);
+    if (tl.text) { S.mode = 'i2vset'; lockInput(false); setInput('Reply…', '', 'i2vset'); return setCard(); }   // Vita 2026-12-14: settings come here, as a card
     if (!tl.audio) return make2(false);                               // a still image has no sound to ask about
     S.mode = 'i2vaudio'; lockInput(false); setInput('Reply…', '', 'i2vaudio');
     audioCard();
@@ -5712,7 +5750,7 @@ document.addEventListener('click', function (e) {
   var inspI = 0;
   var T2PH = 'Describe anything, any details. E.g. A cute cat with a red hat';
   TOOLS['Text to Video'] = { mode:MODE_T2V, kind:'video', audio:false, text:true, set:'t2v', tags:true, insp:true, agent:'Video Agent', noun:'video',
-    look:function () { var d = T2S.t2v.dur; return 'Nice idea. I’ll make it ' + (/^(8|11|18)s$/.test(d) ? 'an ' : 'a ') + d.replace('s', '-second') + ' video at ' + T2S.t2v.ratio + '.'; },
+    look:function () { return 'Nice idea. I’ll turn your prompt into a video.'; },
     ask:'Want a template for the look? Pick one below, or say go ahead and I’ll make it from your prompt as is.', sample:'Go ahead',
     fitLine:function (t) { return t.name + ' fits your idea. I’ll make your video in its style'; },
     freeLine:'Got it. I’ll make the video straight from your prompt.',
@@ -5720,7 +5758,7 @@ document.addEventListener('click', function (e) {
     done:'Here’s your video!', other:['Text to Image', 'Image to Video'] };
   TOOLS['Text to Image'] = Object.assign({}, IMGTOOL, { mode:MODE_T2I, text:true, set:'t2i', tags:false, insp:false,   // the app's AI Image screen has no Add Tags / Inspiration
    
-    look:function () { var n = +T2S.t2i.n; return 'Nice idea. I’ll make ' + (n > 1 ? n + ' images' : 'it') + ' in ' + T2S.t2i.q + (T2S.t2i.ratio === 'Auto' ? '' : ' at ' + T2S.t2i.ratio) + '.'; },
+    look:function () { return 'Nice idea. I’ll turn your prompt into an image.'; },
     ask:'Want a style for it? Pick one below, or say go ahead and I’ll make it from your prompt as is.', sample:'Go ahead',
     fitLine:function (t) { return t.name + ' suits your idea. I’ll make the image in that style'; },
     freeLine:'Got it. I’ll make it straight from your prompt.',
@@ -5754,8 +5792,8 @@ document.addEventListener('click', function (e) {
     var dv = document.getElementById('device'); if (dv) setTimeout(function () { dv.scrollLeft = 0; }, 60);   // focusing the field can nudge the frame sideways
     var row = document.createElement('div'); row.className = 't2row';
     row.innerHTML = (tl.tags ? '<button type="button" data-k="tags">' + IC_TAG + '<span>Add Tags</span></button>' : '') +
-      (tl.insp ? '<button type="button" data-k="insp">' + IC_BULB + '<span>Inspiration</span></button>' : '') +
-      '<button type="button" data-k="set">' + IC_SET + '<span>Settings</span></button>';
+      (tl.insp ? '<button type="button" data-k="insp">' + IC_BULB + '<span>Inspiration</span></button>' : '');   // Vita 2026-12-14: Settings moved to a card after send
+    if (!row.innerHTML) row.classList.add('nil');
     row.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
       var k = b.dataset.k;
       if (k === 'insp') { ta.value = INSP[inspI++ % INSP.length]; ta.dispatchEvent(new Event('input', { bubbles:true })); ta.focus(); return; }
@@ -5796,6 +5834,31 @@ document.addEventListener('click', function (e) {
     ta.addEventListener('input', paint); paint();
     o.sh.querySelector('.ok').onclick = function () { ta0.value = ta.value; ta0.dispatchEvent(new Event('input', { bubbles:true })); o.close(); };
   }
+  /* Vita 2026-12-14 — Settings as a card in the chat, after the template (like Image to Video's Audio card) */
+  function setCard() {
+    var k = TL().set, cur = Object.assign({}, T2S[k]), p = $('#panel');
+    function tile(f, v) {
+      var r = t2R(v), ic = '';
+      if (f === 'ratio') ic = v === 'Auto' ? '<svg class="au" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>'
+        : '<i style="width:calc(var(--f)*' + (r >= 1 ? 14 : Math.round(14 * r)) + ');height:calc(var(--f)*' + (r >= 1 ? Math.max(5, Math.round(14 / r)) : 14) + ')"></i>';
+      return '<button type="button" class="op' + (cur[f] === v ? ' on' : '') + '" data-f="' + f + '" data-v="' + v + '">' + ic + '<span>' + v + '</span></button>';
+    }
+    p.innerHTML = '<div class="choose i2va t2c" data-pick="1" role="group" aria-label="Settings">' +
+      '<div class="t"><span>' + T2M[k] + ' settings</span><span class="tri"><button id="oX" class="xbtn" aria-label="Dismiss">' + XSVG + '</button></span></div>' +
+      T2OPT[k].map(function (s) { return '<div class="lb">' + s[1] + '</div><div class="gr">' + s[2].map(function (v) { return tile(s[0], v); }).join('') + '</div>'; }).join('') +
+      '<div class="cwrap"><button class="cbtn" id="sGo" type="button">Generate</button></div></div>';
+    p.querySelectorAll('.op').forEach(function (b) { b.onclick = function () {
+      cur[b.dataset.f] = b.dataset.v;
+      p.querySelectorAll('.op[data-f="' + b.dataset.f + '"]').forEach(function (x) { x.classList.toggle('on', x === b); });
+    }; });
+    $('#oX').onclick = function () { p.innerHTML = ''; };
+    $('#sGo').onclick = function () {
+      T2S[k] = cur; p.innerHTML = '';
+      add('<div class="chose"><div>' + ICON.ckb + '<span>' + T2M[k] + '</span><strong>' + t2Sum(k) + '</strong></div></div>');
+      make2(false);
+    };
+    setTimeout(scrollEnd, 50);
+  }
   function setSheet(k) {
     var cur = Object.assign({}, T2S[k]);
     function tile(f, v) {
@@ -5815,6 +5878,7 @@ document.addEventListener('click', function (e) {
 
   /* send: the prompt (no media), the settings, then the templates */
   async function t2Send() {
+    var hp = window.TPLMODE.pick ? window.TPLMODE.pick() : null;
     var tool = S.quick, tl = TOOLS[tool], ta = document.getElementById('bta'), text = ta ? ta.value.trim() : '';
     if (!text) { toast('Enter your prompt first'); if (ta) ta.focus(); return; }
     S.atts = []; S.title = text; S.thumb = null; S.scn = 'day'; S.convo = true; S.project = true;
@@ -5823,8 +5887,7 @@ document.addEventListener('click', function (e) {
     msgs.style.display = 'flex'; $('#fade').style.opacity = 1;
     $('#bTop').innerHTML = ICON.newc; $('#bTop').setAttribute('aria-label', 'New chat');
     await sleep(150);
-    add('<div class="me">' + esc(text) + '</div>');
-    add('<div class="chose"><div>' + ICON.ckb + '<span>' + T2M[tl.set] + '</span><strong>' + t2Sum(tl.set) + '</strong></div></div>');
+    add(homeMe(hp, text));
     $('#dock').style.display = 'block'; setInput('Reply…', '', 'i2v'); lockInput(true);
     await sleep(500);
     add('<div class="hand">Handed to <span style="display:inline-flex;transform:scale(.67)">' + AV + '</span><span style="color:#676779;margin-left:-4px">' + tl.agent + '</span></div>');
@@ -5832,6 +5895,7 @@ document.addEventListener('click', function (e) {
     var c = agent();
     await working(c, 'Thinking', '<b>Thought</b> 1s', 1000);
     await stream(c, tl.look());
+    if (hp) return goPicked(hp);
     await stream(c, tl.ask);
     window.TPLMODE(tl.mode);
     lockInput(false); setInput('Reply…', tl.sample, 'i2v');
@@ -5843,6 +5907,18 @@ document.addEventListener('click', function (e) {
     '#vChat .bigc:has(.t2row) textarea{min-height:calc(var(--f)*58)!important}',   /* room for a prompt, like the app’s box */
     '#vChat .bigc:has(.t2row) .mic{margin-left:auto}',
     '#vChat .bigc .t2row{display:flex;gap:calc(var(--f)*6);margin-top:calc(var(--f)*8)}',
+    '#vChat .bigc .t2row.nil{display:none}',
+    '#vChat .bigc:has(.t2row) .att:not([data-auto]){display:none}',   /* Vita 2026-12-14: the photo hides with a text tool, back with a photo tool */
+    '#device #vChat #panel .t2c .lb{margin:0 0 calc(var(--f)*8);font-size:calc(var(--f)*13);font-weight:600;color:#212127}',
+    '#device #vChat #panel .t2c .gr + .lb{margin-top:calc(var(--f)*14)}',
+    '#device #vChat #panel .t2c .gr{display:flex;gap:calc(var(--f)*8);overflow-x:auto;scrollbar-width:none;padding-bottom:2px}',
+    '#device #vChat #panel .t2c .gr::-webkit-scrollbar{display:none}',
+    '#device #vChat #panel .t2c .op{flex:none;min-width:calc(var(--f)*54);display:flex;align-items:center;justify-content:center;gap:calc(var(--f)*5);height:calc(var(--f)*34);padding:0 calc(var(--f)*10);box-sizing:border-box;border:1px solid #E6E8EE;border-radius:calc(var(--f)*8);background:#fff;color:#212127;font-size:calc(var(--f)*12);font-weight:600;cursor:pointer}',
+    '#device #vChat #panel .t2c .op.on{border:2px solid #28B1DE;background:#F2FBFE}',
+    '#device #vChat #panel .t2c .op i{display:block;flex:none;border-radius:calc(var(--f)*2);background:#C9CED7}',
+    '#device #vChat #panel .t2c .op.on i{background:#28B1DE}',
+    '#device #vChat #panel .t2c .op .au{width:calc(var(--f)*14);height:calc(var(--f)*14);color:#9C9CAA}',
+    '#device #vChat #panel .t2c .op.on .au{color:#28B1DE}',
     '#vChat .bigc .t2row button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:calc(var(--f)*5);height:calc(var(--f)*30);border:0;border-radius:calc(var(--f)*8);background:#F4F5F7;color:#212127;font-size:calc(var(--f)*11);font-weight:500;white-space:nowrap;cursor:pointer}',
     '#vChat .bigc .t2row button:active{transform:scale(.97)}',
     '#vChat .bigc .t2row svg{flex:none;width:calc(var(--f)*15);height:calc(var(--f)*15)}',
