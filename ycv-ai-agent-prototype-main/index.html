@@ -4131,8 +4131,12 @@ function slideFold(card, on) {
     typeInto = function (input, text) {
       if (input && input.id === 'bta' && typeof S === 'object' && S && S.quick) {
         // Vita 2026-12-15: AI Creation photo tools with a photo in — type the prompt written for it
-        var d = window.I2VDEF ? window.I2VDEF() : '';
-        if (d && !input.value.trim()) { setSlash(S.quick); input.dataset.auto = d; return _type.call(this, input, d); }
+        var sw = window.__lastQ !== S.quick; window.__lastQ = S.quick;   // a new tool drops the old tool's template, so its pick doesn't count
+        var d = window.I2VDEF ? window.I2VDEF(sw) : '';
+        var AT = window.AUTOTXT = window.AUTOTXT || {}, v0 = input.value.trim();
+        /* Vita 2026-12-15: a tool switch retypes text the box wrote itself (a default or a template prompt) as the new tool's
+           default; renderBig rebuilds the box, so what it wrote is kept in window.AUTOTXT, not on the element */
+        if (d && (!v0 || (AT.bta && AT.bta.indexOf(v0) === 0))) { setSlash(S.quick); AT.bta = d; return _type.call(this, input, d); }
         // only the command changes; anything the user wrote after it is left alone
         setSlash(S.quick);
         input.dispatchEvent(new Event('input', { bubbles:true }));
@@ -4859,9 +4863,10 @@ function slideFold(card, on) {
      template's prompt; words the user wrote are left alone. Removing the chip types the earlier text back. */
   var autoTok = 0;
   document.addEventListener('keydown', function (e) { if (e.isTrusted && e.target && (e.target.id === 'bta' || e.target.id === 'cin')) autoTok++; }, true);
-  function isAuto(ta) { var v = ta.value.trim(), a = ta.dataset.auto || ''; return !v || (!!a && a.indexOf(v) === 0); }
+  var AT = window.AUTOTXT = window.AUTOTXT || {};   // what the box typed itself, by box id (survives renderBig)
+  function isAuto(ta) { var v = ta.value.trim(), a = AT[ta.id] || ''; return !v || (!!a && a.indexOf(v) === 0); }
   function typeAuto(ta, txt) {
-    typeTok++; var tok = ++autoTok, i = 0; ta.dataset.auto = txt; ta.value = '';
+    typeTok++; var tok = ++autoTok, i = 0; AT[ta.id] = txt; ta.value = '';
     ta.dispatchEvent(new Event('input', { bubbles:true }));
     (function step() {
       if (tok !== autoTok) return;
@@ -4889,7 +4894,7 @@ function slideFold(card, on) {
     picked = null; mark(); chipPaint();
     if (!cin || !cin.dataset.tpl) return; delete cin.dataset.tpl;
     if (!isAuto(cin)) return;
-    if (back) typeAuto(cin, back); else { autoTok++; cin.value = ''; delete cin.dataset.auto; cin.dispatchEvent(new Event('input', { bubbles:true })); }
+    if (back) typeAuto(cin, back); else { autoTok++; cin.value = ''; delete AT.cin; cin.dispatchEvent(new Event('input', { bubbles:true })); }
   }
   if (typeof updSend === 'function') {
     var _upd = updSend;
@@ -4905,8 +4910,8 @@ function slideFold(card, on) {
   document.addEventListener('click', function (e) {
     if (!picked || !e.target.closest || !e.target.closest('#cSend')) return;
     var cin = document.getElementById('cin'), extra = cin.value.trim();
-    var au = !!extra && !!cin.dataset.auto && extra === cin.dataset.auto.trim();   // Vita 2026-12-15: the template's own prompt is not a note
-    delete cin.dataset.tpl; delete cin.dataset.auto; cinBefore = '';
+    var au = !!extra && !!AT.cin && extra === AT.cin.trim();   // Vita 2026-12-15: the template's own prompt is not a note
+    delete cin.dataset.tpl; delete AT.cin; cinBefore = '';
     bubble = { t:picked, extra:extra, auto:au }; window.__tplPick = bubble;   // vTPL2 writes the plan from it
     cin.value = 'Use the ' + picked.name + ' template' + (extra ? '. ' + extra : '');
     picked = null; chipPaint();                                     // the chip goes; the row keeps the mark (below)
@@ -5802,13 +5807,13 @@ document.addEventListener('click', function (e) {
     return 'Make it in the ' + t.name + ' style, following the template';
   };
   window.TPLPROMPT.homeText = function () { var tl = S.goal === 'AI Creation' ? TOOLS[S.quick] : null; return !!(tl && tl.text); };
-  window.I2VDEF = function () {
-    if (!on() || TOOLS[S.quick].text || !hasPhoto() || (window.TPLMODE && window.TPLMODE.pick && window.TPLMODE.pick())) return '';
+  window.I2VDEF = function (anyPick) {
+    if (!on() || TOOLS[S.quick].text || !hasPhoto() || (!anyPick && window.TPLMODE && window.TPLMODE.pick && window.TPLMODE.pick())) return '';
     return DEFP[S.quick] || '';
   };
   function autoPrompt() {
     var ta = document.getElementById('bta'), p = window.I2VDEF(); if (!ta || !p || ta.value.trim()) return;
-    ta.dataset.auto = p; typeInto(ta, p);
+    (window.AUTOTXT = window.AUTOTXT || {}).bta = p; typeInto(ta, p);
   }
   function homeOn() {
     var bc = document.getElementById('bigc');
@@ -5873,7 +5878,7 @@ document.addEventListener('click', function (e) {
     add('<div class="hand">Handed to <span style="display:inline-flex;transform:scale(.67)">' + AV + '</span><span style="color:#676779;margin-left:-4px">' + TL().agent + '</span></div>');
     await sleep(400);
     /* Vita 2026-12-15: no template — go on with the prompt in the box, or one written for this photo */
-    var au = !!(ta && ta.dataset.auto) && extra === ta.dataset.auto.trim();
+    var at = (window.AUTOTXT || {}).bta || '', au = !!at && extra === at.trim();
     return analyze(extra, hp, hp ? '' : (extra || DEFP[tool] || ''), hp ? (au ? 'tpl' : '') : extra ? (au ? 'def' : 'own') : 'none');
   }
   function goPicked(hp, extra, au) { window.TPLMODE(TL().mode); S.mode = 'i2vgo'; window.__tplPick = { t:hp, extra:extra || '', auto:!!au }; return i2vReply(''); }
