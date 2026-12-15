@@ -5742,6 +5742,7 @@ document.addEventListener('click', function (e) {
     openPicker(onAdd);
     var sh = [].slice.call(document.querySelectorAll('.sheet.pk')).pop(); if (!sh) return;
     var b = sh.querySelector('.pkseg button[data-f="p"]'); if (b) b.click();
+    var vb = sh.querySelector('.pkseg button[data-f="v"]'); if (vb) vb.style.display = 'none';   // Vita 2026-12-15: photo tools — no Videos tab
     /* Vita 2026-12-15: these tools take one photo — no Selected Items footer; tapping a photo picks it and closes */
     var sf = sh.querySelector('.sf'); if (sf) sf.style.display = 'none';
     sh.addEventListener('click', function (e) {
@@ -5750,6 +5751,12 @@ document.addEventListener('click', function (e) {
       setTimeout(function () { var add = sh.querySelector('#kAdd'); if (add && sh.querySelector('.gi.on')) add.click(); }, 120);
     }, true);
   }
+  /* Vita 2026-12-15: in Image to Video / Image to Image / Motion Swap the + opens the same photo-only picker */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('#bAdd'); if (!a || !on() || TOOLS[S.quick].text) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (!document.querySelector('.sheet.pk')) openI2VPicker();
+  }, true);
   document.addEventListener('click', function (e) {
     var q = e.target.closest && e.target.closest('#qs .qi'); if (!q) return;
     setTimeout(function () {
