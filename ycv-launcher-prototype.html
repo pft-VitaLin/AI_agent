@@ -794,7 +794,15 @@ var TABS = [
    prototype — https://ycv-ai-agent-prototype.vercel.app (its QUICK / VTOOLS tables and
    quickPrompt()). "Video Editing" there is QUICK + VTOOLS, which is why it has 11. */
 var TOPICS = [
-  /* Vita 2026-12-10: Video Editing comes first in the chips row */
+  /* Vita 2026-12-15: Auto Edit comes first in the chips row. Vita 2026-12-10: Auto Edit is its own topic (the five styles); Video Editing keeps only tools */
+  { l:'Auto Edit', subs:[
+      ['Daily vlog',           'Make a daily vlog from my clips'],
+      ['Travel memo',          'Make a travel memo from my clips'],
+      ['Destination Guide',    'Make a destination guide from my clips'],
+      ['Kids & family',        'Make a sweet family video of the kids from my clips'],
+      ['Celebrate a moment',   'Make a birthday video from my clips']
+    ] },
+  /* Video Editing second (it was first until 2026-12-15) */
   { l:'Video Editing', subs:[
       /* the Tools half of Video Editing (Figma 1973-26106), after the Auto Edit set;
          prompts match the agent prototype's toolScn / SCN.clips (Vita 2026-12-10) */
@@ -819,14 +827,6 @@ var TOPICS = [
       ["Text", "Add a title text to my video"],
       ["Adjust", "Brighten my video and boost the contrast"],
       */
-    ] },
-  /* Vita 2026-12-10: Auto Edit is its own topic (the five styles); Video Editing keeps only tools */
-  { l:'Auto Edit', subs:[
-      ['Daily vlog',           'Make a daily vlog from my clips'],
-      ['Travel memo',          'Make a travel memo from my clips'],
-      ['Destination Guide',    'Make a destination guide from my clips'],
-      ['Kids & family',        'Make a sweet family video of the kids from my clips'],
-      ['Celebrate a moment',   'Make a birthday video from my clips']
     ] },
   /* AI Shorts: the nine Short styles from Figma 1465-9032 (Vita 2026-12-10) */
   { l:'AI Shorts', subs:[
@@ -1337,6 +1337,21 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
   /* Vita 2026-12-15: the text tools have nothing to work from but words, so the field hints at a prompt */
   var AIC_PH = { 'Text to Video':'Describe a video, e.g. a wizard in a dark cave',
                  'Text to Image':'Describe an image, e.g. a surfer at sunset' };
+  /* Vita 2026-12-15: a text tool also types a starter prompt (typing effect), like the agent does once a photo is in;
+     the user can send it as is or write over it */
+  var AIC_DEF = { 'Text to Video':'An old wizard lights a glowing staff in a dark cave, slow push-in, cinematic light',
+                  'Text to Image':'A surfer riding a big wave at sunset, golden light and spray in the air' };
+  var autoTxt = '', autoTok = 0;
+  function isAuto() { return !prompt.value || (autoTxt && autoTxt.indexOf(prompt.value) === 0); }
+  function typeAuto(txt) {
+    var my = ++autoTok, i = 0; autoTxt = txt; prompt.value = '';
+    (function step() {
+      if (my !== autoTok) return;
+      i = Math.min(txt.length, i + 2); prompt.value = txt.slice(0, i); prompt.dispatchEvent(new Event('input'));
+      if (i < txt.length) setTimeout(step, 22);
+    })();
+  }
+  function clearAuto() { autoTok++; if (autoTxt && isAuto()) { prompt.value = ''; prompt.dispatchEvent(new Event('input')); } autoTxt = ''; }
   function aicTool(list) { return !!(picked && picked.l === 'AI Creation' && pickedSub && list.indexOf(pickedSub) >= 0); }
   /* the textarea grows to its text; with a token the row scrolls (see .has-slash), without one it stops at 72 */
   function fitPrompt() {
@@ -1487,7 +1502,7 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
   function topicChip(t) {
     var b = chip(t.l, '', function () {
       /* no pre-scroll: the FLIP below carries the pill straight to the pinned slot */
-      rebuild(b, function () { picked = t; pickedSub = null; prompt.value = ''; setSlash(null); syncSend(); paint(); },
+      rebuild(b, function () { picked = t; pickedSub = null; autoTok++; autoTxt = ''; prompt.value = ''; setSlash(null); syncSend(); paint(); },
               function () { return pin.firstChild; });
     });
     b.dataset.topic = t.l;
@@ -1501,7 +1516,7 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
 
     var was = picked.l;
     var on = chip(picked.l, 'topic-on', function () {
-      rebuild(on, function () { picked = null; pickedSub = null; prompt.value = ''; setSlash(null); syncSend(); paint(); },
+      rebuild(on, function () { picked = null; pickedSub = null; autoTok++; autoTxt = ''; prompt.value = ''; setSlash(null); syncSend(); paint(); },
               function () { return row.querySelector('[data-topic="' + was + '"]'); });
     }, true);
     pin.appendChild(on);                                  // pinned: never scrolls
@@ -1518,9 +1533,10 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
         // the chip becomes a /slash token; the textarea stays empty for the user to type into
         chipFill = true;
         setSlash(pickedSub ? label : null, text);
-        prompt.value = '';
+        autoTok++; prompt.value = ''; autoTxt = '';
         prompt.dispatchEvent(new Event('input'));
         chipFill = false;
+        if (pickedSub && aicTool(AIC_TEXT) && AIC_DEF[label]) typeAuto(AIC_DEF[label]);
       });
       row.appendChild(b);
     });
@@ -1572,11 +1588,13 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
 
   /* Backspace with nothing typed, or the chip's ✕, removes the token */
   function dropSlash() {
+    clearAuto();   // the starter prompt goes with its tool
     pickedSub = null;
     Array.prototype.forEach.call(row.querySelectorAll('.chip.sub'), function (c) { c.classList.remove('sub-on'); });
     setSlash(null); syncSend();
   }
   prompt.addEventListener('keydown', function (e) {
+    if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') autoTok++;   // the user takes over: stop typing ours
     if (e.key !== 'Backspace' || slash.hidden || prompt.value !== '') return;
     e.preventDefault(); dropSlash();
   });
@@ -1615,6 +1633,7 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
     setTimeout(clearComposer, 260);               // leave the launcher composer clean behind the overlay
   });
   function clearComposer() {
+    autoTok++; autoTxt = '';
     pickedSub = null; Array.prototype.forEach.call(row.querySelectorAll('.chip.sub'), function (c) { c.classList.remove('sub-on'); });
     prompt.value = ''; setSlash(null); prompt.dispatchEvent(new Event('input'));
     attachRow.innerHTML = ''; attachRow.classList.remove('on'); attachN = 0; attachItems = []; syncSend();

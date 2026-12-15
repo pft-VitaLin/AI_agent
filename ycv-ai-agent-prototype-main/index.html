@@ -3842,8 +3842,8 @@ function slideFold(card, on) {
 /* vHERO — the start screen carries six goals in Figma's order, AI MV last (1886:547985) */
 (function heroGoals() {
   if (typeof GOALS === 'undefined') return;
-  /* Vita 2026-12-15: Video Editing first */
-  var want = ['Video Editing', 'Auto Edit', 'AI Shorts', 'AI Creation', 'Beauty', 'Photo Editing', 'AI MV'];
+  /* Vita 2026-12-15: Auto Edit first (it was Video Editing first earlier the same day) */
+  var want = ['Auto Edit', 'Video Editing', 'AI Shorts', 'AI Creation', 'Beauty', 'Photo Editing', 'AI MV'];
   /* AI MV has no thumbnail in the agent's image map, so one frame of the launcher's own
      ai_mv.mp4 was inlined here; it is now a 144x144 frame of the J-Pop Idol clip, the
      thumbnail Figma 1886:547998 uses (file: assets/images/agent/goal-ai-mv.jpg). */
@@ -5155,7 +5155,14 @@ function slideFold(card, on) {
   window.TPLMODE = function (m) {
     MODE = m || null; CATS = m ? m.cats : CATS0;
     SUGGEST.length = 0; picked = null; chipPaint(); closeSheet(true);
-    if (m) { m.fit.forEach(function (t) { SUGGEST.push(t); }); FITT = { why:m.why, items:m.fit.slice() }; mini = false; }
+    if (m) {
+      /* Vita 2026-12-15: the tray keeps going after the best-fit picks — the tabs' templates follow in tab
+         order (no repeats), 24 in all; See all still has every tab */
+      var seen = {}, more = m.fit.slice();
+      more.forEach(function (t) { seen[t.name] = 1; });
+      m.cats.forEach(function (c) { c.items.forEach(function (n) { if (more.length < 24 && !seen[n]) { seen[n] = 1; more.push(T(c, n)); } }); });
+      more.forEach(function (t) { SUGGEST.push(t); }); FITT = { why:m.why, items:more.slice() }; mini = false;
+    }
     else FITT = null;
     hideBar();
   };
@@ -6192,7 +6199,9 @@ document.addEventListener('click', function (e) {
      Quality 2K / 4K / 8K, Number of Output 1–4.
      After send the agent offers templates (tray + See all); a template or "go ahead" makes it. */
   var T2V_CATS = [{ k:'Text to Video', root:'../assets/images/launcher/Category_ 13601600 - 🎬 Text to video motion prompter/', r:864 / 450,
-    items:['Bubble Dream', 'Cat Belly Rub', 'Corn Chef', 'Egg Village', 'Fireworks', 'Sky Bloom', 'Winter Elf'] }];
+    items:['Bubble Dream', 'Cat Belly Rub', 'Corn Chef', 'Egg Village', 'Fireworks', 'Sky Bloom', 'Winter Elf',
+      /* Vita 2026-12-15: the rest of the folder, so the tray keeps going */
+      'Fried Chicken Cat', 'Galaxy Fall', 'Geisha Purr-fection', 'Kitchen War', 'Meowboard', 'Polar Shred', 'Pride Party', 'The Corgi Express', 'Versailles Whiskers'] }];
   var MODE_T2V = { cats:T2V_CATS, why:'your prompt', dots:[], canUse:canI,
     fit:T2V_CATS[0].items.map(function (n) { return T(T2V_CATS[0], n); }),
     kw:[{ cat:'Text to Video', w:['bubble', 'cat', 'firework', 'winter', 'snow', 'sky', 'egg', 'chef'] }] };
