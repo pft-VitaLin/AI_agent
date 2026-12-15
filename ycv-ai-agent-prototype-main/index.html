@@ -1525,7 +1525,7 @@ const RANK = [
 async function rankStart(c){
   S.ratio = S.ratio || '9:16'; S.rankPick = null;
   await stream(c, 'Here are the moments most likely to keep viewers watching. Scores are my editing estimate, not real viewer data. Your video is about 49 minutes at 16:9.');
-  const p = line(c, '<table class="rk"><thead><tr><th>Rank</th><th>Suggested cut</th><th>Moment</th><th>Score</th></tr></thead><tbody></tbody></table>');
+  const p = line(c, '<table class="rk"><thead><tr><th>Rank</th><th>Clip</th><th>Moment</th><th>Score</th></tr></thead><tbody></tbody></table>');
   const tb = p.querySelector('tbody');
   for (let i = 0; i < RANK.length; i++){ const r = RANK[i];
     tb.insertAdjacentHTML('beforeend', `<tr><td>${i+1}</td><td>${r[0]}<i>~${r[1]} sec</i></td><td>${esc(r[2])}</td><td>${r[3].toFixed(1)}/10</td></tr>`); scrollEnd(); await sleep(200); }
