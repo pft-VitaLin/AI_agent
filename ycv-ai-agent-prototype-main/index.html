@@ -4376,8 +4376,8 @@ function slideFold(card, on) {
     '.tplprev .pane.af:not(.one){top:calc(var(--u)*366.5)}',
     '.tplprev .pane.af:not(.one)::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:calc(var(--u)*85 + 1px);z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(22,23,26,0),#16171A)}',
     '.tplprev .pane .lb{position:absolute;left:calc(var(--u)*10);top:calc(var(--u)*10);z-index:3;padding:calc(var(--u)*3) calc(var(--u)*8);border-radius:999px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);color:#fff;font-family:-apple-system,\'SF Pro Text\',system-ui,sans-serif;font-size:calc(var(--u)*12);line-height:calc(var(--u)*16);font-weight:600}',
-    '.tplprev .pane.im{background:#000}',
-    '.tplprev .pane.im img{object-fit:contain}',
+    '.tplprev .pane.im{background:#16171A}',   /* Vita 2026-12-15: no black bars, the photo fades into the page bg */
+    '.tplprev .pane.im img{position:absolute;left:0;top:50%;width:100%;height:auto;max-height:100%;transform:translateY(-50%);object-fit:contain;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%)}',
     '.tplprev .pface{position:absolute;left:calc(var(--u)*15);top:calc(var(--u)*477);z-index:3;width:calc(var(--u)*60);height:calc(var(--u)*60);border-radius:50%;overflow:hidden;box-sizing:border-box;border:calc(var(--u)*1.7) solid #16171A;background:#090E1E;box-shadow:0 0 calc(var(--u)*3.4) rgba(0,0,0,.35)}',
     '.tplprev .pface img{width:100%;height:100%;object-fit:cover;display:block}',
     '.tplprev .pane img,.tplprev .pane video{width:100%;height:100%;object-fit:cover;display:block}',
