@@ -1473,15 +1473,8 @@ function openLauncherPicker(onAdd) {
     picked.subs.forEach(function (pair) {
       var label = pair[0], text = pair[1];
       var b = chip(label, 'sub' + (pickedSub === label ? ' sub-on' : ''), function () {
-        /* Vita 2026-12-15: an AI Creation tool opens the agent's AI Creation start screen on that tool
-           (photo picker, template tray, Add Tags …), the same flow as picking it inside the agent */
-        if (picked.l === 'AI Creation' && AIC_START.indexOf(label) >= 0) {
-          b.classList.add('sub-on');
-          openAgent('agent', { start:true, goal:'AI Creation', quick:label, text:prompt.value.trim(), n:attachN,
-                               atts:attachItems.map(function (it) { return { src:'../' + it.jpg, d:it.d || null }; }) });
-          setTimeout(function () { b.classList.remove('sub-on'); clearComposer(); }, 260);
-          return;
-        }
+        /* Vita 2026-12-15: AI Creation tools no longer jump straight to the agent's picker — like every
+           other sub-chip they become the /token here; Send opens the agent's start screen on that tool */
         // sub-chips only toggle a class — no rebuild
         pickedSub = (pickedSub === label) ? null : label;
         Array.prototype.forEach.call(row.querySelectorAll('.chip.sub'), function (c) { c.classList.remove('sub-on'); });
@@ -1569,6 +1562,8 @@ function openLauncherPicker(onAdd) {
                  sub: subPrompt || null,
                  /* the exact stills the user picked, as the iframe will see them */
                  atts: attachItems.map(function (it) { return { src: '../' + it.jpg, d: it.d || null }; }) };
+    /* an AI Creation tool lands on the agent's own start screen for it, with the photo and words given here */
+    if (hand.goal === 'AI Creation' && AIC_START.indexOf(hand.quick) >= 0) { hand.start = true; hand.text = typed; }
     openAgent('agent', hand);
     setTimeout(clearComposer, 260);               // leave the launcher composer clean behind the overlay
   });
