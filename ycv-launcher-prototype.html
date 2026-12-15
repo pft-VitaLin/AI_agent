@@ -1217,11 +1217,11 @@ var PICK_POOL = (function () {
   return out;
 })();
 
-function openLauncherPicker(onAdd) {
+function openLauncherPicker(onAdd, tab) {
   var host = document.getElementById('agent-layer').parentNode;
   var sel = [];
   var scrim = document.createElement('div'); scrim.className = 'lpick-scrim';
-  var sh = document.createElement('div'); sh.className = 'lpick'; sh.dataset.f = 'v';
+  var sh = document.createElement('div'); sh.className = 'lpick'; sh.dataset.f = tab || 'v';
 
   var cells = PICK_POOL.map(function (it, i) {
     /* the AI Agent picker hides its date headers, so this one carries none either */
@@ -1236,8 +1236,9 @@ function openLauncherPicker(onAdd) {
     '<div class="lpk-hd"><button type="button" class="lpk-x" aria-label="Close">✕</button>' +
       '<span class="lpk-tab on">Recents</span><span class="lpk-tab">Project</span>' +
       '<span class="lpk-cam"><svg viewBox="0 0 24 24" fill="#03ADE2"><path d="M9.5 4h5l1.2 2H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.3L9.5 4z"/><circle cx="12" cy="13" r="3.6" fill="#fff"/></svg></span></div>' +
-    '<div class="lpk-seg"><button type="button" class="on" data-f="v">Videos</button>' +
-      '<button type="button" data-f="p">Photos</button><button type="button" data-f="l">Live Photos</button></div>' +
+    '<div class="lpk-seg"><button type="button"' + (sh.dataset.f === 'v' ? ' class="on"' : '') + ' data-f="v">Videos</button>' +
+      '<button type="button"' + (sh.dataset.f === 'p' ? ' class="on"' : '') + ' data-f="p">Photos</button>' +
+      '<button type="button"' + (sh.dataset.f === 'l' ? ' class="on"' : '') + ' data-f="l">Live Photos</button></div>' +
     '<div class="lpk-up"><div><b>Remove time constraints</b><i>Upgrade for unlimited video length</i></div>' +
       '<button type="button">Upgrade</button></div>' +
     '<div class="lpk-grid">' + cells + '<div class="lpk-empty">No Live Photos</div></div>' +
@@ -1312,7 +1313,12 @@ function openLauncherPicker(onAdd) {
     return label.toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-')
                       .replace(/^-+|-+$/g, '');
   }
+  /* Vita 2026-12-15: AI Creation tools — the photo ones open the picker on Photos, the text ones
+     take no media at all (no ＋, no picker) */
+  var AIC_PHOTO = ['Image to Video', 'Image to Image', 'Motion Swap'], AIC_TEXT = ['Text to Video', 'Text to Image'];
+  function aicTool(list) { return !!(picked && picked.l === 'AI Creation' && pickedSub && list.indexOf(pickedSub) >= 0); }
   function setSlash(label, text) {
+    addBtn.style.display = (label && aicTool(AIC_TEXT)) ? 'none' : '';
     // with a token in front the field shows no hint at all — typing after it is optional
     var st = document.getElementById('slash-t');
     if (label) { st.textContent = slashOf(label); slash.hidden = false;
@@ -1484,6 +1490,7 @@ function openLauncherPicker(onAdd) {
         prompt.value = '';
         prompt.dispatchEvent(new Event('input'));
         chipFill = false;
+        if (aicTool(AIC_PHOTO) && !attachN) openLauncherPicker(function (items) { items.forEach(addAttach); }, 'p');
       });
       row.appendChild(b);
     });
@@ -1520,7 +1527,7 @@ function openLauncherPicker(onAdd) {
     syncSend();
   }
   addBtn.addEventListener('click', function () {
-    openLauncherPicker(function (items) { items.forEach(addAttach); });
+    openLauncherPicker(function (items) { items.forEach(addAttach); }, aicTool(AIC_PHOTO) ? 'p' : 'v');
   });
 
   /* Backspace with nothing typed, or the chip's ✕, removes the token */
