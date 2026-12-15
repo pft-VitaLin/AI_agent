@@ -3781,12 +3781,17 @@ function slideFold(card, on) {
     'align-items:center;gap:calc(var(--f)*3);height:calc(var(--f)*25);padding:0 calc(var(--f)*9) 0 calc(var(--f)*7);' +
     'border-radius:calc(var(--f)*13);background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);' +
     'color:#fff;font-size:calc(var(--f)*11);font-weight:500;line-height:1;cursor:pointer}' +
-    '.vid .ved svg{width:calc(var(--f)*12);height:calc(var(--f)*12)}';
+    '.vid .ved svg{width:calc(var(--f)*12);height:calc(var(--f)*12)}' +
+    /* Vita 2026-12-15: on clip cards the length moves to the left, Edit takes the right; same pill look */
+    '.vid.cl .d{left:calc(var(--f)*9);right:auto;bottom:calc(var(--f)*10);height:calc(var(--f)*25);display:flex;align-items:center;' +
+    'padding:0 calc(var(--f)*8);border-radius:calc(var(--f)*13);background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);' +
+    'font-size:calc(var(--f)*11);font-weight:500;line-height:1}' +
+    '#vChat .agc > div:has(> .clips) + div:has(> .icons){margin-top:0;padding-top:calc(var(--f)*2)}';
   document.head.appendChild(css);
   var PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" ' +
     'stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.83 2.83 0 1 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>';
   function mark(box) {
-    box.querySelectorAll('.vid:not(.cl)').forEach(function (v) {
+    box.querySelectorAll('.vid').forEach(function (v) {   // Vita 2026-12-15: clip cards get Edit too
       if (v.querySelector('.ved')) return;
       var e = document.createElement('span');
       e.className = 'ved'; e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'Edit');
