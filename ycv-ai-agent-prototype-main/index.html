@@ -660,7 +660,7 @@ const SCN = {
 
 /* ---------- state ---------- */
 let S;
-function reset(){
+function reset(){ const ca = document.getElementById('cAdd'); if (ca) ca.classList.remove('invite');   // no leftover Add media tile
   S = {set:'0~15s | 16:9', setUser:false, view:'projects', goal:null, quick:null, atts:[], scn:null, step:'idle', planShown:false, making:false, done:false, videos:0, project:false, suggestion:'', adjN:0, convo:false, timers:[]};
 }
 reset();
@@ -1010,6 +1010,9 @@ async function sendFirst(){
   if (!text && !S.atts.length) return;
   if (S.goal && !isVE(S.goal)){ toast('This demo runs Video Editing end to end'); return; }
   const noMedia = !S.atts.length;   // text first, media later is allowed
+  /* Vita 2026-12-15: a new send never inherits the last chat's "add your clips" state — the reply bar's
+     Add media tile (it follows #cAdd.invite) stayed up when the launcher handed over media next time */
+  S.waitMedia = false; $('#cAdd').classList.remove('invite');
   S.scn = pickScn(text); S.title = text || SCN[S.scn].prompt; S.thumb = noMedia ? null : S.atts[0].id;
   const typeKnown = !!(isVE(S.goal) && QMAP[S.quick]) || KEYS.some(([k,re]) => re.test(text));
   S.secs = parseSecs(text); S.ratio = parseRatio(text) || '9:16';
