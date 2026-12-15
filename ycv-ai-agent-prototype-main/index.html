@@ -1534,8 +1534,7 @@ async function renderPlan(c, title, changed, intro){
 function reviewCard(title, short){
   S.mode='plan2'; lockInput(false); setInput('Or reply directly…','', 'plan2');
   const rows = [
-    ['Confirm plan', `Start with this ${S.dir[0].toLowerCase()} edit.`, () => { me('Confirm plan'); confirmPlan(); }],
-    ['Custom revision','Tell me what to change.', () => { askType('Tell me what to change…', 'Make the ending slower', 'plan2'); }]];
+    ['Confirm plan', `Start with this ${S.dir[0].toLowerCase()} edit.`, () => { me('Confirm plan'); confirmPlan(); }]];   // Vita 2026-12-15: no "Custom revision" row, the in-card field takes typed changes
   if (!short) rows.push([S.round ? 'More refinements' : 'Guided refinement', S.round ? 'Pick more details to fine-tune.' : 'Pick one or more parts to fine-tune.', () => { me(S.round ? 'More refinements' : 'Guided refinement'); guided(); }]);
   card(title, rows);
 }
