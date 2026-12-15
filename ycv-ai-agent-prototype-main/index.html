@@ -5924,7 +5924,16 @@ document.addEventListener('click', function (e) {
   /* 2 — send: read the photo, offer the templates */
   var _send = sendFirst;
   sendFirst = function () { if (on()) return TOOLS[S.quick].text ? t2Send() : i2vSend(); return _send.apply(this, arguments); };
-  function homeMe(hp, text) { return '<div class="me">' + (hp ? '<span class="sl">' + esc(hp.name) + '</span> ' : '') + esc(text) + '</div>'; }
+  /* Vita 2026-12-15: the bubble repeats what the box showed — the tool, the template (if any), then the text
+     the box held — not the hidden quick-action sentence ("Make me do the moves from this dance video") */
+  function homeMe(hp, text, tool, shown) {
+    if (!tool) return '<div class="me">' + (hp ? '<span class="sl">' + esc(hp.name) + '</span> ' : '') + esc(text) + '</div>';
+    return '<div class="me"><span class="sl">' + esc(tool) + '</span>' + (hp ? '<span class="sldot"> · </span><span class="sl">' + esc(hp.name) + '</span>' : '') +
+      (shown ? ' ' + esc(shown) : '') + '</div>';
+  }
+  (function () { var st = document.createElement('style');
+    st.textContent = '#vChat .me .sldot{color:#28B1DE;font-weight:600}';   // the dot between tool and template, in the token's blue
+    document.head.appendChild(st); })();
   async function i2vSend() {
     var hp = window.TPLMODE.pick ? window.TPLMODE.pick() : null;     // a template picked on the start screen
     var ph = (S.atts || []).filter(function (a) { return !a.d; });
@@ -5939,7 +5948,7 @@ document.addEventListener('click', function (e) {
     $('#bTop').innerHTML = ICON.newc; $('#bTop').setAttribute('aria-label', 'New chat');
     await sleep(150);
     add('<div class="thumbs"><img src="' + I(ph[0].id) + '" alt=""></div>');
-    add(homeMe(hp, text));
+    add(homeMe(hp, text, tool, extra));
     $('#dock').style.display = 'block'; setInput('Reply…', '', 'i2v'); lockInput(true);
     await sleep(500);
     add('<div class="hand">Handed to <span style="display:inline-flex;transform:scale(.67)">' + AV + '</span><span style="color:#676779;margin-left:-4px">' + TL().agent + '</span></div>');
@@ -6514,7 +6523,7 @@ document.addEventListener('click', function (e) {
     msgs.style.display = 'flex'; $('#fade').style.opacity = 1;
     $('#bTop').innerHTML = ICON.newc; $('#bTop').setAttribute('aria-label', 'New chat');
     await sleep(150);
-    add(homeMe(hp, text));
+    add(homeMe(hp, text, tool, text));
     $('#dock').style.display = 'block'; setInput('Reply…', '', 'i2v'); lockInput(true);
     await sleep(500);
     add('<div class="hand">Handed to <span style="display:inline-flex;transform:scale(.67)">' + AV + '</span><span style="color:#676779;margin-left:-4px">' + tl.agent + '</span></div>');
