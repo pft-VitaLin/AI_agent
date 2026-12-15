@@ -5765,8 +5765,8 @@ document.addEventListener('click', function (e) {
     await stream(c2, 'Want to make another one, or try something else?');
     var SUGS = sugs();
     var sg = line(c2, '<div class="i2vsug">' + SUGS.map(function (x, i) {
-      /* Vita 2026-12-15 (Figma 2444:62653): blue wand, "Make another" regular, the tool name semibold */
-      return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="again"') + '>' + (i ? '' : AGAIN) + '<span>' + (i ? x[0] : x[0].replace(/^Make another /, 'Make another <b>') + '</b>') + '</span>' + ARR + '</button>'; }).join('') + '</div>');
+      /* Vita 2026-12-15 (Figma 2444:62653): blue wand on the first; "Make another" / "Try" regular, the tool name semibold */
+      return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="again"') + '>' + (i ? '' : AGAIN) + '<span>' + x[0].replace(/^(Make another|Try) /, '$1 <b>') + '</b></span>' + ARR + '</button>'; }).join('') + '</div>');
     sg.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
       if (sg.classList.contains('done')) return; sg.classList.add('done'); b.classList.add('on');
       var x = SUGS[+b.dataset.i]; x[1](x[0]);
@@ -6317,8 +6317,8 @@ document.addEventListener('click', function (e) {
     '#vChat .i2vsug button:hover{background:#F2FAFE;border-color:#49C6EF}',
     '#vChat .i2vsug button:active{transform:scale(.98)}',
     '#vChat .i2vsug .ic{flex:none;width:calc(var(--f)*14);height:calc(var(--f)*14);color:#49C6EF;margin-right:calc(var(--f)*-2)}',
-    '#vChat .i2vsug button.again{font-weight:400}',
-    '#vChat .i2vsug button.again b{font-weight:600}',
+    '#vChat .i2vsug button{font-weight:400}',   /* Vita 2026-12-15: "Make another" / "Try" regular, the tool name semibold */
+    '#vChat .i2vsug button b{font-weight:600}',
     '#vChat .i2vsug .ar{flex:none;width:calc(var(--f)*12);height:calc(var(--f)*12);color:#9C9CAA}',
     '#vChat .i2vsug.done button{cursor:default;pointer-events:none;opacity:.45}',
     '#vChat .i2vsug.done button.on{opacity:1;background:#F2FAFE;border-color:#49C6EF}',
