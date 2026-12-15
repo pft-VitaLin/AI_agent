@@ -1408,10 +1408,10 @@ SCN.relight.tool = {q:'What kind of light do you want?', opts:[
 SCN.expand.tool = {q:'What size should it be?', title:'Ratio', def:0, opts:[
   ['Keep 9:16','keeping it 9:16 and filling in the edges','Here’s your video! It stays 9:16 with the edges filled in.'],
   ['16:9 for YouTube and TV','expanding it to 16:9','Here’s your expanded video! It’s 16:9 now.'],
+  ['4:3 for a classic photo shape','expanding it to 4:3','Here’s your expanded video! It’s 4:3 now.'],   /* Vita 2026-12-15: Figma 2204:275804 order 9:16 16:9 4:3 / 4:5 1:1 3:4 */
   ['4:5 for Instagram and Facebook feed','expanding it to 4:5','Here’s your expanded video! It’s 4:5 now.'],
   ['1:1 for square posts','expanding it to 1:1','Here’s your expanded video! It’s 1:1 now.'],
-  ['3:4 for portrait posts','expanding it to 3:4','Here’s your expanded video! It’s 3:4 now.'],
-  ['4:3 for a classic photo shape','expanding it to 4:3','Here’s your expanded video! It’s 4:3 now.']]};
+  ['3:4 for portrait posts','expanding it to 3:4','Here’s your expanded video! It’s 3:4 now.']]};
 SCN.remove.todos = [['Find what to remove','Finding it…','Found it','Whole clip'],['Remove it','Removing it…','Removed it','Every frame'],['Fill in the background','Filling in the background…','Filled in the background','Whole clip'],SCN.remove.todos[3],SCN.remove.todos[4]];
 SCN.expand.todos = [SCN.expand.todos[0],['Extend the scene','Extending the scene…','Extended the scene','Sides'],SCN.expand.todos[2],SCN.expand.todos[3],['Export the new size','Exporting…','Exported','1080p']];
 DETAIL.remove.done[0] = ['Tracked it across the whole clip']; DETAIL.remove.done[1] = ['Removed it from every frame'];
@@ -1582,8 +1582,8 @@ function topicsFor(r){
     const rat = r => S.planRows[1].replace(/ at \d+:\d+/, ' at '+r);
     T1.splice(2, 0, {name:'Ratio', sub:'The shape of the video for where you post it.', row:1, opts: () => {
       const cur = (S.planRows[1].match(/ at (\d+:\d+)/)||[])[1] || '9:16';
-      const all = [['9:16','Reels, TikTok and Shorts.'],['16:9','YouTube and TV.'],['4:5','Instagram and Facebook feed.'],['1:1','Square posts.'],['3:4','Portrait posts.'],['4:3','Classic photo shape.']];   // Vita 2026-12-14: Figma 2204:275804 grid
-      return [[`Keep ${cur}`,'Recommended: fits where your clips were shot.',null], ...all.filter(a=>a[0]!==cur).map(a => [a[0], a[1], '__ratio:'+a[0]])]; }, sample:'Make it 16:9 for YouTube'});
+      const all = [['9:16','Reels, TikTok and Shorts.'],['16:9','YouTube and TV.'],['4:3','Classic photo shape.'],['4:5','Instagram and Facebook feed.'],['1:1','Square posts.'],['3:4','Portrait posts.']];   // Vita 2026-12-15: Figma 2204:275804 grid, fixed order; the current ratio stays in its own spot
+      return all.map(a => a[0]===cur ? [`Keep ${cur}`,'Recommended: fits where your clips were shot.',null] : [a[0], a[1], '__ratio:'+a[0]]); }, sample:'Make it 16:9 for YouTube'});
     if (S.scn==='guide') T1.push({name:'Place info from the web', sub:'Change the place names and tips from web search.', row:5, opts: () => /^Not used/.test(S.planRows[5]) ? [
       ['Keep it off','Recommended: no web info.',null],
       ['Use web search again','Look up place names and tips.','__web:on']] : [
@@ -1630,9 +1630,10 @@ async function nextTopic(){
 const RSHAPE = {'9:16':[10,17],'16:9':[17,10],'4:5':[12,15],'1:1':[11,11],'3:4':[10,13],'4:3':[13,10]};   /* Vita 2026-12-15: Figma ratio_icon sizes in a 20 box */
 function ratioGrid(){ const ch = $('#panel .choose'); if (!ch) return; ch.classList.add('ratio');
   const g = document.createElement('div'); g.className = 'rgrid'; const bs = [...ch.querySelectorAll('.opt')];
-  bs[0].before(g); bs.forEach(b => { const r = (b.querySelector('.a').textContent.match(/\d+:\d+/)||['9:16'])[0], wh = RSHAPE[r] || [20,20];
-    const a = b.querySelector('.a'), m = a.textContent.match(/(Keep )?\d+:\d+/); if (m && m[0] !== a.textContent.trim()) a.textContent = m[0];   /* tile shows the ratio only, e.g. "16:9 for YouTube" -> "16:9" */
-    b.insertAdjacentHTML('afterbegin', `<i class="rshape" style="--rw:${wh[0]};--rh:${wh[1]}"></i>`); if (r === (S.ratio||'9:16')) b.classList.add('cur'); g.appendChild(b); }); }
+  const hasKeep = bs.some(b => /Keep \d+:\d+/.test(b.querySelector('.a').textContent));   // the "Keep" tile is the current ratio
+  bs[0].before(g); bs.forEach(b => { const r = (b.querySelector('.a').textContent.match(/\d+:\d+/)||['9:16'])[0], wh = RSHAPE[r] || [20,20], keep = /Keep \d+:\d+/.test(b.querySelector('.a').textContent);
+    const a = b.querySelector('.a'), m = a.textContent.match(/\d+:\d+/);   /* "Keep 9:16" shows as "9:16" too */ if (m && m[0] !== a.textContent.trim()) a.textContent = m[0];   /* tile shows the ratio only, e.g. "16:9 for YouTube" -> "16:9" */
+    b.insertAdjacentHTML('afterbegin', `<i class="rshape" style="--rw:${wh[0]};--rh:${wh[1]}"></i>`); if (hasKeep ? keep : r === (S.ratio||'9:16')) b.classList.add('cur'); g.appendChild(b); }); }
 async function webRefine(kind, q){
   if (kind==='off'){ S.planRows[5] = 'Not used. No place names or tips from the web.'; S.planRows[4] = S.planRows[4].replace('Place names and one tip on each place.','Clean titles, no place names or tips.'); S.changed.push(5,4); nextTopic(); return; }
   if (kind==='on'){ S.planRows[5] = 'Looked up 3 places for names and tips: Shifen Waterfall, Pingxi Lantern Festival, Jiufen Old Street.'; S.planRows[4] = S.planRows[4].replace('Clean titles, no place names or tips.','Place names and one tip on each place.'); kind='redo'; }
