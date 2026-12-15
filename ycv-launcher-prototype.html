@@ -1121,7 +1121,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 /* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
    the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
    ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
-var AGENT_BUILD = '20261215a';
+var AGENT_BUILD = '20261215b';
 var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
               + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
                  /* opened from disk the browser keeps its own copy of the iframe, and a
@@ -1144,19 +1144,30 @@ function agentSend() {
   if (agentHand) { msg.hand = agentHand; agentHand = null; }   // hand over once, not on every resize
   agentFrame.contentWindow.postMessage(msg, '*');
 }
+function loadAgent() {
+  if (agentFrame) return;
+  agentFrame = document.createElement('iframe');
+  agentFrame.title = 'AI Agent'; agentFrame.setAttribute('allow', 'autoplay; microphone');
+  agentFrame.src = AGENT_SRC;
+  document.getElementById('agent-layer').appendChild(agentFrame);
+}
+/* Vita 2026-12-15: the agent page is ~3 MB, so load it in the background once the launcher is up —
+   a chip tap then opens it at once instead of waiting on the download */
+window.addEventListener('load', function () { setTimeout(loadAgent, 1200); });
+function agentWaitArm() {
+  /* only a ready agent may be uncovered by the safety timeout: before 'ready' it still shows its
+     default view (My Projects), which used to flash between the spinner and the picked screen */
+  var layer = document.getElementById('agent-layer');
+  clearTimeout(agentWaitT);
+  if (agentReady) agentWaitT = setTimeout(function () { layer.classList.remove('wait'); }, 4000);   // an agent build that never answers
+}
 function openAgent(view, hand) {
   var layer = document.getElementById('agent-layer');
   agentView = view;
   if (hand) agentHand = hand;
-  if (!agentFrame) {
-    agentFrame = document.createElement('iframe');
-    agentFrame.title = 'AI Agent'; agentFrame.setAttribute('allow', 'autoplay; microphone');
-    agentFrame.src = AGENT_SRC;
-    layer.appendChild(agentFrame);
-  }
+  loadAgent();
   layer.classList.add('wait');                       // uncovered on the agent's 'shown'
-  clearTimeout(agentWaitT);
-  agentWaitT = setTimeout(function () { layer.classList.remove('wait'); }, 4000);   // an agent build that never answers
+  agentWaitArm();
   layer.classList.add('on'); layer.setAttribute('aria-hidden', 'false');
   var sw = document.getElementById('ab-switch'); if (sw) sw.style.display = 'none';   // launcher-only control
   agentSend();
@@ -1170,7 +1181,7 @@ function closeAgent() {
 }
 window.addEventListener('message', function (e) {
   if (!agentFrame || e.source !== agentFrame.contentWindow || !e.data) return;
-  if (e.data.ycv === 'ready') { agentReady = true; agentSend(); }
+  if (e.data.ycv === 'ready') { agentReady = true; if (agentView) agentWaitArm(); agentSend(); }
   if (e.data.ycv === 'home')  { closeAgent(); }
   if (e.data.ycv === 'shown') { clearTimeout(agentWaitT); document.getElementById('agent-layer').classList.remove('wait'); }
 });
