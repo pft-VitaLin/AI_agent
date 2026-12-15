@@ -4408,12 +4408,13 @@ function slideFold(card, on) {
     '.tplprev.resv .rg2{position:absolute;left:0;right:0;bottom:0;height:calc(var(--u)*143);z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.6))}',
     '.tplprev.resv .phd{top:calc(var(--u)*40)}',
     '.tplprev.resv .bk svg{filter:drop-shadow(0 0 calc(var(--u)*2) rgba(0,0,0,.8))}',
-    '.tplprev.resv .rcnt{position:absolute;left:0;right:0;top:calc(var(--u)*566);z-index:3;text-align:center;line-height:calc(var(--u)*15);font-family:-apple-system,\'SF Pro Text\',system-ui,sans-serif;font-size:calc(var(--u)*10);font-weight:500;letter-spacing:.2px;font-variant-numeric:tabular-nums;text-shadow:0 0 3px rgba(0,0,0,.5);pointer-events:none}',   /* centred above the thumbnails */
+    '.tplprev.resv .rcnt{position:absolute;left:0;right:0;top:calc(var(--u)*568);z-index:3;text-align:center;line-height:calc(var(--u)*12);font-family:-apple-system,\'SF Pro Text\',system-ui,sans-serif;font-size:calc(var(--u)*10);font-weight:500;letter-spacing:.2px;font-variant-numeric:tabular-nums;text-shadow:0 0 3px rgba(0,0,0,.5);pointer-events:none}',   /* centred above the thumbnails */
     '.tplprev.resv .ract{position:absolute;right:calc(var(--u)*6);top:calc(var(--u)*267);z-index:3;width:calc(var(--u)*66);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*8.2)}',
     '.tplprev.resv .ract button{width:100%;display:flex;flex-direction:column;align-items:center;gap:0;border:0;background:none;padding:0;color:#fff;font-family:-apple-system,\'SF Pro Text\',system-ui,sans-serif;font-size:calc(var(--u)*9.2);line-height:calc(var(--u)*12.2);font-weight:600;letter-spacing:-.12px;text-shadow:0 0 3px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer}',
     '.tplprev.resv .ract i{width:calc(var(--u)*35);height:calc(var(--u)*35);border-radius:calc(var(--u)*9.2);background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center}',
     '.tplprev.resv .ract svg,.tplprev.resv .ract i img{width:calc(var(--u)*20);height:calc(var(--u)*20);display:block}',
-    '.tplprev.resv .aib{top:calc(var(--u)*566);bottom:auto}',
+    '.tplprev.resv .aib{display:none}',
+    '#device:has(.tplprev.resv) .sb{z-index:75;color:#fff}',   /* the status bar stays on top, white */   /* Vita 2026-12-15: Figma 108 has no AI badge */
     '.tplprev.resv .rth{position:absolute;left:0;right:0;top:calc(var(--u)*593);z-index:3;display:flex;justify-content:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*10)}',
     '.tplprev.resv .rth button{position:relative;flex:none;width:calc(var(--u)*52);height:calc(var(--u)*52);padding:0;border:0;border-radius:calc(var(--u)*8);overflow:hidden;background:#202124;opacity:.6;cursor:pointer}',
     '.tplprev.resv .rth button.on{opacity:1}',
@@ -5809,8 +5810,8 @@ document.addEventListener('click', function (e) {
     var r = (cfg && t2R(cfg.ratio)) || t.r || 4 / 3, H = 241, Wd = Math.min(288, Math.round(H * r)); if (Wd === 288) H = Math.round(288 / r);
     /* Vita 2026-12-15: several images stay small — upright ones in one row, square / wide ones two to a row */
     var cols = 1;
-    if (many) { cols = r < 1 ? many : Math.min(many, 2); var tw = r < 1 ? Math.floor((288 - 6 * (cols - 1)) / cols) : r >= 1.3 ? 141 : 112, rows = Math.ceil(many / cols);
-                Wd = tw * cols + 6 * (cols - 1); H = Math.round(tw / r) * rows + 6 * (rows - 1); }
+    /* Vita 2026-12-15 (Figma 2444:62603): several images = one 166 square, 83 square tiles two to a row, no gaps */
+    if (many) { cols = Math.min(many, 2); var rows = Math.ceil(many / cols); Wd = 83 * cols; H = 83 * rows; }
     var out = line(c, '<div class="i2vout" style="width:calc(var(--f)*' + Wd + ');height:calc(var(--f)*' + H + ')">' +
       (many ? '<div class="t2grid" style="grid-template-columns:repeat(' + cols + ',1fr)">' + t2Pics(t, many).map(function (j) { return '<img alt="" src="' + j + '">'; }).join('') + '</div>' :
        img ? '<img alt="" src="' + t.jpg + '">' : '<video muted loop autoplay playsinline poster="' + t.jpg + '" src="' + t.mp4 + '"></video>') +
@@ -5827,7 +5828,7 @@ document.addEventListener('click', function (e) {
     if (v) { v.style.cursor = 'pointer'; v.onclick = function () { openPlayer('v1', { video:t.mp4, poster:t.jpg, len:'0:05', vers:['v1'] }); }; }
     if (v && v.play) v.play().catch(function () {});
     if (sb) sb.onclick = function () { v.muted = !v.muted; sb.innerHTML = v.muted ? VOL0 : VOL1; sb.setAttribute('aria-pressed', String(!v.muted)); if (!v.muted && v.play) v.play().catch(function () {}); };
-    var ic = line(c, '<div class="icons i2vic"><button data-a="save" aria-label="Save">' + ICON.save + '</button><button data-a="like" aria-label="Like">' + ICON.like + '</button><button data-a="dislike" aria-label="Dislike">' + ICON.dislike + '</button></div>');
+    var ic = line(c, '<div class="icons i2vic' + (many ? ' grid' : '') + '"><button data-a="save" aria-label="Save">' + ICON.save + '</button><button data-a="like" aria-label="Like">' + ICON.like + '</button><button data-a="dislike" aria-label="Dislike">' + ICON.dislike + '</button></div>');
     ic.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
       var a = b.dataset.a; if (a === 'save') toast('Saved to Photos'); else if (a === 'share') toast('Share sheet opens here');
       else ic.querySelectorAll('[data-a=like],[data-a=dislike]').forEach(function (y) { y.classList.toggle('on', y === b && !b.classList.contains('on')); });
@@ -6352,11 +6353,12 @@ document.addEventListener('click', function (e) {
     '#vChat .t2tc .t2chips button{height:calc(var(--f)*20);padding:0 calc(var(--f)*7);border:1px solid transparent;border-radius:calc(var(--f)*10);background:#EEF0F3;color:#454552;font-size:calc(var(--f)*8.8);font-weight:400;cursor:pointer}',
     '#vChat .t2tc .t2chips button.on{border-color:#28B1DE;background:#E6F7FD;color:#1A9BC9}',
     '#vChat.tagc-on .ttray.home{visibility:hidden}',
-    '#vChat .i2vout:has(.t2grid){border:0;background:none;border-radius:0}',
-    '#vChat .i2vout .t2grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:calc(var(--f)*6);width:100%;height:100%}',
+    '#vChat .i2vout:has(.t2grid){border:0;background:#F1F1F1;border-radius:calc(var(--f)*8)}',   /* Vita 2026-12-15 (Figma 2444:62603): one rounded block */
+    '#vChat .i2vout .t2grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:0;width:100%;height:100%}',
     '#vChat .i2vout .t2grid img{min-height:0}',
-    '#vChat .i2vout .t2grid img{width:100%;height:100%;object-fit:cover;display:block;border-radius:calc(var(--f)*10);border:1px solid #C9CED7;box-sizing:border-box}',
-    '#vChat .i2vout:has(.t2grid) .ish,#vChat .i2vout:has(.t2grid) .ved{display:none}'
+    '#vChat .i2vout .t2grid img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}',
+    '#vChat .i2vout:has(.t2grid) .ved{display:none}',   /* share stays top-right; no Edit pill */
+    '#vChat .agc > div:has(> .icons.i2vic.grid){display:none}'
   ].join('');
   document.head.appendChild(t2css);
 
