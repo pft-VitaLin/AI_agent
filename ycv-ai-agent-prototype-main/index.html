@@ -1831,7 +1831,7 @@ const CLIP_IMG = ['1511081692775-05d0f180a065','1614649672633-cb78b332a9a9','156
 function clipCount(){ const r = (S.planRows && S.planRows[0]) || ''; const m = r.match(/\b(\d+) clips?\b/) || (/^one clip/i.test(r) ? [0,1] : null) || (S.dir && S.dir[0].match(/^(\d+)/)); return m ? +m[1] : 3; }
 function addClips(c, n){
   const len = '0:' + String(Math.min(59, S.secs||15)).padStart(2,'0');
-  const imgs = [S.thumb, ...CLIP_IMG.filter(x => x!==S.thumb)];
+  const imgs = [S.thumb, ...CLIP_IMG.filter(x => x!==S.thumb)].filter(Boolean);   // no blank card when nothing was attached
   const row = line(c, `<div class="clips">${Array.from({length:n},(_,i)=>`<button class="vid cl" aria-label="Play clip ${i+1}"><img src="${I(imgs[i%imgs.length])}" alt=""><span class="p">${ICON.play}</span><span class="v">Clip ${i+1}</span><span class="d">${len}</span></button>`).join('')}</div>`);
   row.querySelectorAll('.cl').forEach(b => b.onclick = () => openPlayer('v1'));
   const ic = line(c, `<div class="icons"><button data-a="save" aria-label="Save all">${ICON.save}</button><button data-a="share" aria-label="Share">${ICON.share}</button><button data-a="like" aria-label="Like">${ICON.like}</button><button data-a="dislike" aria-label="Dislike">${ICON.dislike}</button></div>`);
@@ -1839,6 +1839,7 @@ function addClips(c, n){
     else ic.querySelectorAll('[data-a=like],[data-a=dislike]').forEach(x=>x.classList.toggle('on', x===b && !b.classList.contains('on'))); });
 }
 function addVideo(c, thumb, ver){
+  if (!thumb) thumb = S.thumb = CLIP_IMG[1];   // Vita 2026-12-15: never a blank grey card when no photo was attached
   const v = line(c, `<button class="vid" aria-label="Play ${ver}"><img src="${I(thumb)}" alt=""><span class="p">${ICON.play}</span>${S.videos>1||ver==='v2'?`<span class="v">${ver}</span>`:''}</button>`);
   v.querySelector('.vid').onclick = () => openPlayer(ver);
   const ic = line(c, `<div class="icons"><button data-a="save" aria-label="Save">${ICON.save}</button><button data-a="share" aria-label="Share">${ICON.share}</button><button data-a="like" aria-label="Like">${ICON.like}</button><button data-a="dislike" aria-label="Dislike">${ICON.dislike}</button></div>`);
