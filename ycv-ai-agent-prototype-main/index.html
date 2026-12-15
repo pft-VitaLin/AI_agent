@@ -2790,6 +2790,10 @@ body,#device{touch-action:manipulation}
   border-radius:50%;background:none;color:#1A9BC9;cursor:pointer}
 #vChat .bigc .slash .sx svg{width:calc(var(--f)*10);height:calc(var(--f)*10)}
 #vChat .bigc .slash .sx:active{background:rgba(73,198,239,.2)}
+/* Vita 2026-12-15: text after a chip gets more room — line 1.5 (18 on 12), the same as the launcher; the
+   18-high chip then fills the first line exactly, so it needs no nudge up */
+#vChat .bigc.has-slash textarea,#vChat .pill.has-slash textarea,#vChat .pill.has-tchip textarea{line-height:calc(var(--f)*18)}
+#device #vChat .bigc.has-slash .slash,#device #vChat .bigc .htchip{margin-top:0}
 /* vFIX4 — Figma 1965:128139 / 1460:6113 */
 /* (3) the Add Media slot is an empty dashed well, not a filled tile */
 /* both composers use the same well: the quick-actions block (#bigc) and the reply bar
