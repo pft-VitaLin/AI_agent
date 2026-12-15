@@ -944,7 +944,7 @@ function renderBig(){
  };
   const fit = () => { const r=$('#bigc .brow1'); r.classList.remove('multi'); ta.style.height='36px'; const m = S.atts.length || (ta.value && ta.scrollHeight>40); r.classList.toggle('multi', !!m); ta.style.height='36px'; ta.style.height=Math.max(S.atts.length?52:0, Math.min(ta.scrollHeight, 140))+'px'; };
   ta.addEventListener('input', () => { upd(); fit(); }); upd(); requestAnimationFrame(fit);
-  ta.addEventListener('focus', () => { if (!ta.value && S.atts.length) typeInto(ta, SCN[pickScn('')].prompt); });
+  ta.addEventListener('focus', () => { if (!ta.value && S.atts.length) typeInto(ta, (window.I2VDEF && window.I2VDEF()) || SCN[pickScn('')].prompt); });
   $('#bAdd').addEventListener('click', () => openPicker());
   $('#pbN')?.addEventListener('click', () => pbSheet('n'));
   $('#pbM')?.addEventListener('click', () => pbSheet('m'));
@@ -4130,6 +4130,9 @@ function slideFold(card, on) {
     var _type = typeInto;
     typeInto = function (input, text) {
       if (input && input.id === 'bta' && typeof S === 'object' && S && S.quick) {
+        // Vita 2026-12-15: AI Creation photo tools with a photo in — type the prompt written for it
+        var d = window.I2VDEF ? window.I2VDEF() : '';
+        if (d && !input.value.trim()) { setSlash(S.quick); input.dataset.auto = d; return _type.call(this, input, d); }
         // only the command changes; anything the user wrote after it is left alone
         setSlash(S.quick);
         input.dispatchEvent(new Event('input', { bubbles:true }));
@@ -4180,7 +4183,7 @@ function slideFold(card, on) {
     // the composer's own fit() also sets the height, with its own 140px ceiling, and it runs
     // after this capture listener — so the last word has to be scheduled behind it
     var ta = e.target;
-    grow(ta); setTimeout(function () { grow(ta); }, 0);
+    grow(ta); queueMicrotask(function () { grow(ta); });   // Vita 2026-12-15: right after fit(), before any paint — a timeout let fit()'s height show for a frame, so the box flickered while typing
   }, true);
   new MutationObserver(function () {
     var ta = document.getElementById('bta');
@@ -4799,7 +4802,7 @@ function slideFold(card, on) {
     }, { passive:false });
     prev.querySelector('.bk').onclick = function () { prev.remove(); prev = null; };
     prev.querySelector('.use').onclick = function () {
-      if (homeNow && window.TPLHOME_ON && window.TPLHOME_ON()) { picked = l[k]; mark(); prev.remove(); prev = null; closeSheet(); sugPaint(); if (window.TPLHOME_FILL) window.TPLHOME_FILL(picked); return; }   // start screen: the ring marks it, the first send uses it
+      if (homeNow && window.TPLHOME_ON && window.TPLHOME_ON()) { picked = l[k]; dropAuto(); mark(); prev.remove(); prev = null; closeSheet(); sugPaint(); if (window.TPLHOME_FILL) window.TPLHOME_FILL(picked); return; }   // start screen: the ring marks it, the first send uses it
       if (!canUse()) { toast('Templates can be picked while the agent asks for a direction'); return; }
       use(l[k]); prev.remove(); prev = null; closeSheet();
     };
@@ -4851,8 +4854,12 @@ function slideFold(card, on) {
       if (s !== sig) { sig = s; again(); }                            // only real layout changes: chipPaint itself touches the class too
     }).observe(pill, { attributes:true, attributeFilter:['class'] });
   })();
+  function dropAuto() {   // Vita 2026-12-15: a template replaces the prompt the box typed for the photo (even half typed)
+    var bta = document.getElementById('bta'), a = bta && bta.dataset.auto;
+    if (a && bta.value.trim() && a.indexOf(bta.value.trim()) === 0) { typeTok++; bta.value = ''; bta.dispatchEvent(new Event('input', { bubbles:true })); }
+  }
   function use(t) {
-    picked = t;
+    picked = t; dropAuto();
     if (savedSug === null) { savedSug = S.suggestion || ''; S.suggestion = ''; }
     var cin = document.getElementById('cin'); if (cin) { cin.value = ''; if (cin.dataset.tph == null) cin.dataset.tph = cin.placeholder; cin.placeholder = ''; }   // like the quick-action chip: no hint after it
     mark(); chipPaint();
@@ -5725,6 +5732,18 @@ document.addEventListener('click', function (e) {
      photo tools; at once for the text tools). Switching tools only swaps the templates: no picker, the
      photo stays (hidden while Text to Video / Text to Image is picked, back with a photo tool). */
   function hasPhoto() { return (S.atts || []).some(function (a) { return !a.d; }); }
+  /* Vita 2026-12-15: a photo in and no template — the box types a prompt written for this photo and tool */
+  var DEFP = { 'Image to Video':'A soft smile, a slow turn toward the camera and a gentle push-in, with natural light',
+               'Image to Image':'Restyle this portrait as a soft watercolor painting, keeping the face, hair and pose',
+               'Motion Swap':'A short, upbeat dance with easy steps and arm moves, facing the camera' };
+  window.I2VDEF = function () {
+    if (!on() || TOOLS[S.quick].text || !hasPhoto() || (window.TPLMODE && window.TPLMODE.pick && window.TPLMODE.pick())) return '';
+    return DEFP[S.quick] || '';
+  };
+  function autoPrompt() {
+    var ta = document.getElementById('bta'), p = window.I2VDEF(); if (!ta || !p || ta.value.trim()) return;
+    ta.dataset.auto = p; typeInto(ta, p);
+  }
   function homeOn() {
     var bc = document.getElementById('bigc');
     return on() && !!bc && !bc.classList.contains('hide') && msgs.style.display !== 'flex' && !document.querySelector('.sheet.pk') && (!!TOOLS[S.quick].text || hasPhoto());
@@ -5748,7 +5767,7 @@ document.addEventListener('click', function (e) {
     sh.addEventListener('click', function (e) {
       var g = e.target.closest && e.target.closest('.gi'); if (!g || g.classList.contains('on')) return;
       sh.querySelectorAll('.gi.on').forEach(function (x) { if (x !== g) x.click(); });   // picking another photo swaps it
-      setTimeout(function () { var add = sh.querySelector('#kAdd'); if (add && sh.querySelector('.gi.on')) add.click(); }, 120);
+      setTimeout(function () { var add = sh.querySelector('#kAdd'); if (add && sh.querySelector('.gi.on')) { add.click(); setTimeout(autoPrompt, 450); } }, 120);
     }, true);
   }
   /* Vita 2026-12-15: in Image to Video / Image to Image / Motion Swap the + opens the same photo-only picker */
@@ -5787,16 +5806,26 @@ document.addEventListener('click', function (e) {
     await sleep(500);
     add('<div class="hand">Handed to <span style="display:inline-flex;transform:scale(.67)">' + AV + '</span><span style="color:#676779;margin-left:-4px">' + TL().agent + '</span></div>');
     await sleep(400);
-    return analyze(extra, hp);
+    /* Vita 2026-12-15: no template — go on with the prompt in the box, or one written for this photo */
+    return analyze(extra, hp, hp ? '' : (extra || DEFP[tool] || ''), extra ? (extra === DEFP[tool] ? 'def' : 'own') : 'none');
   }
   function goPicked(hp, extra) { window.TPLMODE(TL().mode); S.mode = 'i2vgo'; window.__tplPick = { t:hp, extra:extra || '' }; return i2vReply(''); }
-  async function analyze(extra, hp) {
+  async function analyze(extra, hp, auto, how) {
     var c = agent();
     await working(c, 'Thinking', '<b>Thought</b> 1s', 1000);
     await working(c, 'Analyzing...', '<b>Analyzed</b> 1 photo', 1300);
     var tl = TL();
-    await stream(c, tl.look + (extra ? ' I’ll keep your note in mind.' : ''));
+    await stream(c, tl.look + (extra && !auto ? ' I’ll keep your note in mind.' : ''));
     if (hp) return goPicked(hp, extra);
+    if (auto) {   // no template, no words: go on with a prompt written for this photo
+      S.i2v.tpl = null; S.i2v.prompt = auto;
+      await stream(c, how === 'none' ? 'You didn’t pick a template, so I wrote a prompt for this photo: “' + auto + '.”'
+                    : how === 'def' ? 'No template picked, so I’ll go with the prompt I wrote for this photo.'
+                    : 'No template picked, so I’ll go with your prompt.');
+      if (!tl.audio) return make2(false);
+      S.mode = 'i2vaudio'; lockInput(false); setInput('Reply…', '', 'i2vaudio');
+      return audioCard();
+    }
     await stream(c, tl.ask);
     window.TPLMODE(tl.mode);
     lockInput(false); setInput('Reply…', tl.sample, 'i2v');
