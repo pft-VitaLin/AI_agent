@@ -4575,7 +4575,9 @@ function slideFold(card, on) {
       /* Vita 2026-12-14: Motion Swap follows Figma 2126:191052 — Before (the template's source still) over
          After (its video), with the user's photo in a circle; still templates show one image, no sound */
       '<div class="clip"><div class="stg">' +
-      (PK === 'ba' ? '<div class="pane bf"><img alt=""><span class="lb">Before</span></div><div class="pane af"><video muted playsinline loop autoplay></video><span class="lb">After</span></div>'
+      /* Vita 2026-12-15: Motion Swap plays the 9:16 video that already stacks Before over After
+         (content/Video2Video_template_w_before_after → assets/videos/v2v_template_916/), no split panes */
+      (PK === 'ba' ? '<div class="pane af one"><video muted playsinline loop autoplay></video></div>'
         : PK === 'img' ? '<div class="pane one im"><img alt=""></div>'
         : '<div class="pane af one"><video muted playsinline loop autoplay></video></div>') +
       '</div></div>' +
@@ -4594,7 +4596,8 @@ function slideFold(card, on) {
     function fill(st, t) {
       var im = st.querySelector('img'), v = st.querySelector('video');
       if (im) im.src = t.jpg;
-      if (v) { v.style.objectFit = (t.r && PK !== 'ba') ? 'contain' : ''; v.muted = true; v.poster = t.jpg; v.src = t.mp4; v.play && v.play().catch(function () {}); }
+      var V916 = PK === 'ba' ? '../assets/videos/v2v_template_916/' + encodeURI(t.name) : null;
+      if (v) { v.style.objectFit = (t.r && PK !== 'ba') ? 'contain' : ''; v.muted = true; v.poster = V916 ? V916 + '.jpg' : t.jpg; v.src = V916 ? V916 + '.mp4' : t.mp4; v.play && v.play().catch(function () {}); }
       return st;
     }
     function vid() { return stg.querySelector('video'); }
@@ -5552,7 +5555,7 @@ document.addEventListener('click', function (e) {
   var canI = function () { return typeof S === 'object' && S && S.mode === 'i2v' && !S.busy; };
   MODE.face = null;
   var V2V_CATS = [{ k:'All', root:'../assets/videos/v2v_template/', r:3 / 4, items:["Add Explosion Effect", "Add Tornado Effect", "Apply Green Screen Effect", "Apply Mime Motion", "B-Boy Dance", "Big Bite", "Big Reactions", "Change BG to Balcony", "Change BG to Egypt", "Change BG to Living room", "Change Clothing Color", "Change Outfit", "Cute Dance", "Dance Kung Fu", "Dynamic Dance", "Girls Hip Hop", "Graceful Dance", "Happy Dance", "Heart Dance", "Hip Hop", "Kawaii Dance", "Kungfu Dance", "Love Dance", "Make a Character Older", "Playful Dance", "Product Promo", "Remove Bystanders", "Replace Sky", "Send a Love Message", "Shaolin Kung Fu", "Street Dance", "Sway Dance", "Techno Dance", "Transfer to Wool Felt", "Turn People into Animals", "Turn Scene into Autumn", "Turn Scene into Winter", "Wall Clean Up", "Y2K Dance"] }];
-  var MODE_MS = { cats:V2V_CATS, why:'your photo', dots:[], prevKind:'ba', face:face, canUse:canI,
+  var MODE_MS = { cats:V2V_CATS, why:'your photo', dots:[], prevKind:'ba', canUse:canI,   /* Vita 2026-12-15: no photo circle, the 9:16 video already shows Before / After */
     fit:['B-Boy Dance', 'Hip Hop', 'Kawaii Dance', 'Change Outfit', 'Big Reactions', 'Street Dance', 'Kungfu Dance', 'Y2K Dance'].map(function (n) { return T(V2V_CATS[0], n); }),
     kw:[{ cat:'All', w:['dance', 'dancing', 'hip hop', 'kung fu', 'kungfu', 'moves'] }] };
   var T2I_CATS = [{"k": "Figurines", "items": ["PVC Figurines", "Chic Doll", "Bubble Heads", "Clay", "Mini Marvels", "Toy Bricks", "Needle Felting", "Puppet", "Gingerbread", "Porcelain", "Jade", "Bronze Statue", "Stone Statue"]}, {"k": "Artistry", "items": ["Oil Painting", "Watercolor", "Ink Painting", "Pencil Sketch", "Van Gogh", "Monet", "Klimt", "Mucha", "Botticelli", "Art Nouveau", "Ukiyo-e", "Cubism", "Pop Art", "Mosaic", "Dot Art", "Chinoiserie", "Realism Art", "Coloring Book", "Kid's Artwork", "Vector Art"]}, {"k": "Contemporary", "items": ["Realistic", "Auto", "Cinematic", "Movie Persona", "Digi-Portrait", "Neon Light", "Retro", "Urban Drift", "Nature", "Springtime", "Winter Whisper"]}, {"k": "Cartoon", "items": ["3D Cartoon", "2D Anime", "Anime Girl", "Animecore", "Big-Eyed Toon", "Comic", "Manga Mood", "Retro Kawaii", "Spirited Hue"]}, {"k": "Imaginary", "items": ["Fantasy", "Dark Fantasy", "Ethereal", "Mystical", "Princess Tales", "Flameheart", "Sci-Fi", "Steampunk"]}, {"k": "Game", "items": ["Pixel Art", "Console Style", "Poly Art"]}, {"k": "Horror", "items": ["Horror", "Horror Play", "Zombie", "Gothic", "Gothic Whimsy"]}].map(function (c) { return { k:c.k, root:'../assets/images/t2i_template/', r:1, items:c.items }; });
