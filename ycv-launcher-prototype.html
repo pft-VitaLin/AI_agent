@@ -128,6 +128,10 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
   align-items:center; justify-content:center; color:#1A9BC9; cursor:pointer; }
 .slash-x svg { width:9px; height:9px; }
 .slash[hidden] { display:none; }
+/* Vita 2026-12-15: text after the token wraps back to the left edge, under the token —
+   the token sits over the first line and the textarea's first line is indented by its width */
+.input-type { position:relative; }
+.input-type.has-slash .slash { position:absolute; left:12px; top:0; }
 .prompt {
   flex:1 1 auto; min-width:0; border:0; outline:0; resize:none; background:transparent; display:block;
   /* longhands, not the `font:` shorthand: `inherit` is not a legal family inside it, so the
@@ -1335,11 +1339,12 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
     attachRow.style.display = (label && aicTool(AIC_TEXT)) ? 'none' : '';   // a photo stays put but is hidden, as in the agent
     // with a token in front the field shows no hint at all — typing after it is optional
     var st = document.getElementById('slash-t');
-    if (label) { st.textContent = slashOf(label); slash.hidden = false;
+    slash.parentElement.classList.toggle('has-slash', !!label);
+    if (label) { st.textContent = slashOf(label); slash.hidden = false; prompt.style.textIndent = (slash.offsetWidth + 4) + 'px';
                  document.getElementById('slash-x').setAttribute('aria-label', 'Remove ' + slashOf(label));
                  subPrompt = text; prompt.placeholder = AIC_PH[label] && aicTool(AIC_TEXT) ? AIC_PH[label] : '';
                  if (!prompt.value) { prompt.style.height = '20px'; prompt.style.height = Math.min(prompt.scrollHeight, 72) + 'px'; } }   // the hint may need two lines
-    else       { st.textContent = ''; slash.hidden = true;
+    else       { st.textContent = ''; slash.hidden = true; prompt.style.textIndent = '';
                  subPrompt = ''; prompt.placeholder = PH_DEFAULT;
                  if (!prompt.value) { prompt.style.height = '20px'; prompt.style.height = Math.min(prompt.scrollHeight, 72) + 'px'; } }
   }
