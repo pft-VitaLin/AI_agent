@@ -2697,17 +2697,17 @@ body,#device{touch-action:manipulation}
   font-size:calc(var(--f)*11);font-weight:510;line-height:normal;letter-spacing:.2px;color:#212127}
 #vChat .qsub .op{color:#676779;font-weight:400}
 /* Ratio grid — Figma 2204:275804 (Vita 2026-12-15): 3 x 2 tiles 80 x 32, shape icon (20 box) left of the label, gap 4;
-   white with a 0.6px #C9CED7 line, radius 8; picked = 2px #49C6EF + 10% blue wash, label main-text. Until a tile is tapped the current ratio shows picked. */
+   white with a 0.6px #C9CED7 line, radius 8; picked = 2px #49C6EF + 10% blue wash, label main-text. Nothing shows picked until a tile is tapped (Vita 2026-12-15). */
 #vChat .choose.ratio .cnote{display:none}   /* Vita 2026-12-14: the ratio card keeps its ‹ n of N › */
 #vChat .choose.ratio .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--f)*8);padding:0 0 calc(var(--f)*4);margin:0}
 #vChat .choose.ratio .rgrid .opt{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:calc(var(--f)*4);box-sizing:border-box;
   height:calc(var(--f)*32);min-height:0;margin:0;padding:0;background:#fff;border:.6px solid #C9CED7;border-radius:calc(var(--f)*8);box-shadow:none}
-#device #vChat .choose.ratio .rgrid .opt.on,#device #vChat .choose.ratio .rgrid:not(:has(.on)) .opt.cur{border:2px solid #49C6EF;background:linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff}
+#device #vChat .choose.ratio .rgrid .opt.on{border:2px solid #49C6EF;background:linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff}
 #vChat .choose.ratio .rgrid .opt>.k,#vChat .choose.ratio .rgrid .opt>svg,#vChat .choose.ratio .rgrid .opt .b,
 #vChat .choose.ratio .rgrid .opt .rtag,#vChat .choose.ratio .rgrid .opt .no{display:none}
 #vChat .choose.ratio .rgrid .opt>div{display:block;flex:none;min-height:0;text-align:left;padding:0;margin:0;font-size:calc(var(--f)*11);line-height:normal;white-space:nowrap}
 #vChat .choose.ratio .rgrid .opt .a{font-size:calc(var(--f)*11);line-height:normal;font-weight:500;color:#676779;letter-spacing:0}
-#vChat .choose.ratio .rgrid .opt.on .a,#vChat .choose.ratio .rgrid:not(:has(.on)) .opt.cur .a{color:#212127}
+#vChat .choose.ratio .rgrid .opt.on .a{color:#212127}   /* Vita 2026-12-15: nothing looks picked until a tile is tapped */
 #vChat .choose.ratio .rshape{flex:none;display:flex;align-items:center;justify-content:center;width:calc(var(--f)*20);height:calc(var(--f)*20)}
 #vChat .choose.ratio .rshape::before{content:"";width:calc(var(--f)*var(--rw));height:calc(var(--f)*var(--rh));border-radius:calc(var(--f)*1.1);
   background:rgba(33,33,39,.10)}   /* Vita 2026-12-14: Figma 2141:49397, main-text + main-text_sub */
