@@ -146,9 +146,16 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
 }
 .prompt::placeholder { color:var(--text); opacity:.5; }
 
-.input-bar-l { display:flex; align-items:center; gap:4px; min-width:0; }
+.input-bar-l { display:flex; align-items:center; gap:4px; min-width:0; flex:1 1 auto; margin-right:6px; }
 .attach-row { display:none; gap:4px; align-items:center; }      /* Figma: pics, 40x24, gap 4 */
-.attach-row.on { display:flex; }
+/* Vita 2026-12-15: many clips scroll sideways between ＋ and the mic; the cut-off edge fades into the card */
+.attach-row.on { display:flex; flex:1 1 auto; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+  overscroll-behavior-x:contain; --fl:0px; --fr:0px;
+  -webkit-mask-image:linear-gradient(90deg, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%);
+          mask-image:linear-gradient(90deg, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%); }
+.attach-row.on::-webkit-scrollbar { display:none; }
+.attach-row.fade-l { --fl:18px; }
+.attach-row.fade-r { --fr:18px; }
 /* Figma non1: a 40x24 chip — #212127 @6% fill, r6, padding 4 — holding a 16x16 thumb (r4),
    a 2px gap, then a 14x14 remove glyph (10px, #676779). */
 .attach {
@@ -171,7 +178,7 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
   color:var(--text); cursor:pointer; background:none; border:0; padding:0;
 }
 .icon-btn svg { display:block; }
-.input-bar-r { display:flex; align-items:center; gap:6px; }
+.input-bar-r { display:flex; align-items:center; gap:6px; flex-shrink:0; }
 .send {
   width:26px; height:26px; border-radius:30px; background:var(--accent-2);
   display:flex; align-items:center; justify-content:center; opacity:.5;
@@ -1128,7 +1135,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 /* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
    the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
    ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
-var AGENT_BUILD = '20261215h';
+var AGENT_BUILD = '20261215i';
 var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
               + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
                  /* opened from disk the browser keeps its own copy of the iframe, and a
@@ -1550,6 +1557,14 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
 
   /* ＋ opens the picker; the thumbnails only appear once something is chosen there */
   var attachItems = [];          // what the picker handed over, in order, for the chat
+  /* the fades show only on a side that has more to scroll to */
+  function syncAttachFades() {
+    var max = attachRow.scrollWidth - attachRow.clientWidth;
+    attachRow.classList.toggle('fade-l', attachRow.scrollLeft > 1);
+    attachRow.classList.toggle('fade-r', max > 1 && attachRow.scrollLeft < max - 1);
+  }
+  attachRow.addEventListener('scroll', syncAttachFades, { passive:true });
+  window.addEventListener('resize', syncAttachFades);
   function addAttach(item) {
     attachN++; attachItems.push(item);
     var wrap = document.createElement('span'); wrap.className = 'attach';
@@ -1565,11 +1580,13 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
     x.addEventListener('click', function (e) {
       e.stopPropagation(); wrap.remove(); attachN--;
       var k = attachItems.indexOf(item); if (k >= 0) attachItems.splice(k, 1);
-      attachRow.classList.toggle('on', attachN > 0); syncSend();
+      attachRow.classList.toggle('on', attachN > 0); syncSend(); syncAttachFades();
     });
     wrap.appendChild(x);
     attachRow.appendChild(wrap);
     attachRow.classList.add('on');
+    attachRow.scrollLeft = attachRow.scrollWidth;   // the newest clip in view
+    syncAttachFades();
     syncSend();
   }
   addBtn.addEventListener('click', function () {
