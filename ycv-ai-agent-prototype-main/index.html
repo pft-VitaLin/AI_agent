@@ -638,8 +638,8 @@ const SCN = {
     v2steps:[['Added an end card','Opening hours']], v2:'Done! Added the opening hours at the end.',
   },
   clips: {
-    prompt:'Cut my long video into short clips', think:'3s', watched:n => n>1 ? `${n} videos · 24:10` : '1 video · 12:40',
-    seen:'Fun vlog! I see a morning market walk, a street food stop and a sunset by the river.',
+    prompt:'Cut my long video into short clips', think:'3s', watched:n => n>1 ? `${n} videos · 49:08` : '1 video · 49:08',
+    seen:'Fun party video! I see a street fan meetup, a dance performance, a video call and a birthday with a gift reveal.',
     ask:'How many clips do you want, and where will you post them?', reply:'3 clips for Reels',
     intro:'Your video has three clear moments: the market, the food stop and the sunset, so three short clips fit well. Here’s my plan:',
     intro2:'You want short clips from a long video, 0~15s at 9:16, so one clip per highlight fits well. Here’s my plan:',
@@ -1040,6 +1040,7 @@ async function runAgent(c, sc){
   await stream(c, sc.seen); await sleep(200);
   await webSearch(c);
   if (sc.tool){ await toolStart(c, sc); return; }   // tools skip the plan
+  if (S.scn === 'clips'){ await rankStart(c); return; }   // Long video to clips: ranking table → reply → plan
   await dirStart(c, sc); return;   // PoC flow: direction → plan → refine → music
   if (S.clear){
     // echo back only what the user actually said (length / ratio); otherwise the plan proposes them
@@ -1065,7 +1066,7 @@ $('#cSend').addEventListener('click', () => {
   const t = $('#cin').value.trim(); if (!t || S.busy) return;
   $('#cin').value=''; $('#cin').blur(); grow(); updSend();
   add(`<div class="me">${esc(t)}</div>`);
-  ({needmedia: async () => { lockInput(true); const c = agent(); await stream(c, 'I’ll need your clips first — add them below and I’ll carry on.'); lockInput(false); setInput('Add your clips to continue…','', 'needmedia'); }, voice:onVoice, lang:onLang, dir:onDir, plan2:onPlan2, topic:onTopic, music:onMusic, pick:onPick, reply:onReply, adjust:onAdjust, refine:onAdjust, plan:onAdjust, follow:onFollow, free:onFree}[S.mode]||onFree)(t);
+  ({needmedia: async () => { lockInput(true); const c = agent(); await stream(c, 'I’ll need your clips first — add them below and I’ll carry on.'); lockInput(false); setInput('Add your clips to continue…','', 'needmedia'); }, voice:onVoice, lang:onLang, dir:onDir, rank:onRank, plan2:onPlan2, topic:onTopic, music:onMusic, pick:onPick, reply:onReply, adjust:onAdjust, refine:onAdjust, plan:onAdjust, follow:onFollow, free:onFree}[S.mode]||onFree)(t);
 });
 
 async function onReply(t){ S.secs = parseSecs(t) || DEFSECS[S.scn]; S.ratio = parseRatio(t) || S.ratio || '9:16';   // the user just answered length / where to post
@@ -1499,19 +1500,51 @@ async function dirStart(c, sc){
   await stream(c, S.hasTpl ? 'Choose an editing direction above, or explore a template below to get started.' : 'Which direction should I use?');
   askDir();
 }
+/* Vita 2026-12-15: Long video to clips — after the analysis the agent ranks the best moments first.
+   Its own step before the plan: ranking table → user reply → plan. POC: 6 rows, highest score first. */
+const RANK = [
+  ['47:22–48:23', 61, 'Birthday countdown, candle blowout and the crowd’s celebration. Strong buildup with a satisfying payoff.', 9.5],
+  ['48:23–48:56', 33, 'Birthday gift reveal. The unwrapping creates curiosity, then lands on a clear reveal and reaction.', 9.2],
+  ['40:37–41:11', 34, 'Ray shows a video call and reacts while friends are around him. The phone reveal keeps viewers watching.', 8.7],
+  ['31:03–31:25', 22, 'High-energy dance performance with crowd cheers. Good for a fast, visual clip.', 8.2],
+  ['09:45–10:05', 20, 'A ticket is checked while the group watches. Some suspense, though the payoff is less clear.', 7.5],
+  ['04:02–04:22', 20, 'Ray in a blonde wig signs a fan’s shirt on a busy street. A distinctive look and a quick fan moment.', 7.4]
+].sort((a, b) => b[3] - a[3]);
+async function rankStart(c){
+  S.ratio = S.ratio || '9:16'; S.rankPick = null;
+  await stream(c, 'Here are the moments most likely to keep viewers watching. Scores are my editing estimate, not real viewer data. Your video is about 49 minutes at 16:9.');
+  const p = line(c, '<table class="rk"><thead><tr><th>Rank</th><th>Suggested cut</th><th>Moment</th><th>Score</th></tr></thead><tbody></tbody></table>');
+  const tb = p.querySelector('tbody');
+  for (let i = 0; i < RANK.length; i++){ const r = RANK[i];
+    tb.insertAdjacentHTML('beforeend', `<tr><td>${i+1}</td><td>${r[0]}<i>~${r[1]} sec</i></td><td>${esc(r[2])}</td><td>${r[3].toFixed(1)}/10</td></tr>`); scrollEnd(); await sleep(200); }
+  await stream(c, 'I’d post #1 and #2 first: they have the clearest payoff. So far I’ve only found these moments and suggested where to cut. Nothing has been cut or exported yet. Which ones should I make?');
+  askType('Reply with numbers, e.g. 1, 2, 3…', 'Make 1, 2 and 3', 'rank');
+}
+async function onRank(t){
+  let pick = [...new Set((t.match(/\b[1-6]\b/g) || []).map(n => +n - 1))];
+  if (/\ball\b/i.test(t)) pick = RANK.map((_, i) => i);
+  if (!pick.length) pick = [0, 1];   // "sounds good", "your call" → the two the agent suggested
+  pick.sort((a, b) => a - b); S.rankPick = pick;
+  S.dirs = dirsFor('clips'); pickDir(0, null);
+}
 // no option card: the user replies in the input (a number, a name, or their own direction)
 function askDir(){ S.mode='dir'; lockInput(false); $('#panel').innerHTML='';
   askType(`Reply 1–${S.dirs.length} or describe it…`, S.dirs[0][0], 'dir'); }
 function askType(ph, sample, mode){ lockInput(false); setInput(ph, sample||'', mode); const i=$('#cin'), pill=i.closest('.pill'); pill.classList.add('invite'); i.addEventListener('focus', () => pill.classList.remove('invite'), {once:true}); scrollEnd(); }   // glow and wait; the sample types itself when the user taps the box
 async function pickDir(i, note){ const d = S.dirs[i]; S.dir = d; S.secs = d[2]; S.voice = null; S.voLang = null; S.round = 0; S.fullShown = true; lockInput(true);
   S.planRows = [S.scn==='guide' ? 'Shifen Waterfall in the morning, then the Pingxi lanterns at night, end on Jiufen Old Street.' : S.scn==='clips' ? ({'1 best-moment clip':'1 clip: the sunset by the river, the strongest moment.','5 quick teasers':'5 clips: the market walk, the street food stop, the river walk, the sunset and the night lights.'}[d[0]] || SCN.clips.plan[0][1]) : SCN[S.scn].plan[0][1], `About ${d[2]}s at ${S.ratio}, ${SCN[S.scn].plan[1][1].replace(/^About \d+s,?\s*/i,'').replace(/^\w/,m=>m.toLowerCase())}`, d[3], d[4], d[5]];
+  if (S.scn === 'clips' && S.rankPick){   // rows come from the ranking the user picked from
+    const ps = S.rankPick.map(i => RANK[i]), secs = ps.map(r => r[1]);
+    S.planRows[0] = `${ps.length} clip${ps.length > 1 ? 's' : ''}: ` + ps.map(r => `${r[0]} (#${RANK.indexOf(r)+1}, ~${r[1]}s)`).join(', ') + '.';
+    S.planRows[1] = `Keep each suggested range (${Math.min(...secs) === Math.max(...secs) ? '~' + secs[0] : Math.min(...secs) + '–' + Math.max(...secs)}s), reframed from 16:9 to ${S.ratio}.`;
+    S.secs = Math.max(...secs); }
   if (hasVO()) S.planRows[2] += VO_LATER;
   setPhotoMotion();
   if (WEB[S.scn]) S.planRows[5] = 'Looked up 3 places for names and tips: Shifen Waterfall, Pingxi Lantern Festival, Jiufen Old Street.';
   if (note) applyNote(note);
   const c = agent();
   await working(c, 'Working', `<b>Worked through 3 steps</b>`, 1400);
-  await renderPlan(c, `${d[0]} plan`, null);
+  await renderPlan(c, `${S.scn==='clips' && S.rankPick ? 'Clips' : d[0]} plan`, null);
   reviewCard('Choose how to proceed');
 }
 const PL = i => PLAN_KEYS[i] || 'Web search';
@@ -2191,6 +2224,17 @@ newChat(); S.view='projects'; renderProjects();
 #vChat .meta{font-size:calc(var(--f)*12);line-height:calc(var(--f)*16);color:#676779}
 #vChat .meta b{color:#676779}
 #vChat .plan{gap:calc(var(--f)*12)}
+/* Vita 2026-12-15: Long video to clips — ranking table before the plan */
+#vChat .rk{width:100%;border-collapse:collapse;border:1px solid #E6E6EB;border-radius:calc(var(--f)*10);overflow:hidden;border-spacing:0;
+  font-size:calc(var(--f)*11);line-height:calc(var(--f)*15);color:#212127;table-layout:fixed}
+#vChat .rk th{font-weight:600;color:#676779;text-align:left;background:#F6F6F8;padding:calc(var(--f)*6) calc(var(--f)*5);vertical-align:bottom}
+#vChat .rk td{padding:calc(var(--f)*7) calc(var(--f)*5);border-top:1px solid #EFEFF2;vertical-align:top}
+#vChat .rk th:first-child,#vChat .rk td:first-child{width:calc(var(--f)*32);text-align:center;padding-left:calc(var(--f)*3);padding-right:calc(var(--f)*3)}
+#vChat .rk th:nth-child(2){width:calc(var(--f)*80)}
+#vChat .rk td:nth-child(2){white-space:nowrap}
+#vChat .rk td:nth-child(2){font-weight:600}
+#vChat .rk td:nth-child(2) i{display:block;font-style:normal;font-weight:400;color:#676779}
+#vChat .rk th:last-child,#vChat .rk td:last-child{width:calc(var(--f)*44);text-align:right;font-weight:600;white-space:nowrap}
 #vChat .pi{gap:calc(var(--f)*4)}
 #vChat .pi .n{width:calc(var(--f)*15);height:calc(var(--f)*15);border-radius:50%;background:rgba(33,33,39,.5);color:#fff;
   font-size:calc(var(--f)*9);font-weight:600;margin-top:calc(var(--f)*.5)}
