@@ -648,7 +648,7 @@ const SCN = {
     ask:'How many clips do you want, and where will you post them?', reply:'3 clips for Reels',
     intro:'Your video has three clear moments: the market, the food stop and the sunset, so three short clips fit well. Here’s my plan:',
     intro2:'You want short clips from a long video, 0~15s at 9:16, so one clip per highlight fits well. Here’s my plan:',
-    plan:[['Clips','3 clips: the market walk, the street food stop, the sunset by the river.'],['Length and rhythm','About 15s each, cut on the beat.'],['Sound','Keep your voice; add light music under it.'],['Look and text','Auto captions from your voice and a short title on each clip.'],['Format','9:16 for Reels and Shorts.']],
+    plan:[['Clips','3 clips: the market walk, the street food stop, the sunset by the river.'],['Length and rhythm','About 15s each, cut on the beat.'],['Sound','Keep your voice; add light music under it.'],['Look and text','Captions from your voice and a short title on each clip.'],['Format','9:16 for Reels and Shorts.']],
     adjust:'Make 2 clips and keep them under 10s', adjusted:[[1,'Clips','2 clips: the street food stop and the sunset by the river.'],[2,'Length and rhythm','About 10s each, quick cuts.']],
     go:'On it: 3 short clips, about 15s each. Making them now.',
     todos:[['Find the best moments in {n}','Finding the best moments…','Found the best moments','3 highlights'],['Cut 3 clips','Cutting 3 clips…','Cut 3 clips','About 15s each'],['Add captions from your voice','Adding captions…','Added captions','3 clips'],['Add music under your voice','Adding music…','Added music','Light · 15s'],['Export 9:16','Exporting…','Exported','3 clips · 1080p']],
@@ -1460,8 +1460,8 @@ const DIRS = {
   party:[['Fun recap','Recommended: about 15s, upbeat music with the candles in slow motion.',15,'Keep the cheering. No voice-over.','Upbeat party music.','Bright color, candles in slow motion. No added subtitles.','upbeat'],
          ['Heartfelt moment','About 30s, soft music and the birthday song kept in.',30,'Keep everyone singing. No voice-over.','Soft music under the singing.','Warm, soft color and a short title. No added subtitles.','chill'],
          ['Hype reel','About 15s, fast beat cuts with sparkler flashes.',15,'Music only.','High-energy beat.','Punchy color and flash transitions. No added subtitles.','upbeat']],
-  clips:[['3 highlight clips','Recommended: 3 clips of about 15s each, one per highlight, with captions from your voice.',15,'Keep your voice in each clip. No voice-over.','Light music under your voice.','Auto captions from your voice and a short title on each clip.','other'],
-         ['1 best-moment clip','One clip of about 30s with the strongest moment.',30,'Keep your voice. No voice-over.','Light music under your voice.','Auto captions from your voice.','other'],
+  clips:[['3 highlight clips','Recommended: 3 clips of about 15s each, one per highlight, with captions from your voice.',15,'Keep your voice in each clip. No voice-over.','Light music under your voice.','Captions from your voice and a short title on each clip.','other'],
+         ['1 best-moment clip','One clip of about 30s with the strongest moment.',30,'Keep your voice. No voice-over.','Light music under your voice.','Captions from your voice.','other'],
          ['5 quick teasers','5 clips of about 10s each, quick cuts for teasers.',10,'Keep a few lines of your voice.','Upbeat music.','Bold captions on each clip.','upbeat']],
 };
 function dirsFor(scn){ if (DIRS[scn]) return DIRS[scn]; const sc=SCN[scn], s=DEFSECS[scn]||15;
@@ -1551,7 +1551,7 @@ async function pickDir(i, note){ const d = S.dirs[i]; S.dir = d; S.secs = d[2]; 
     S.planRows[0] = `${ps.length} clip${ps.length > 1 ? 's' : ''}: ` + ps.map(r => `${r[0]} (#${RANK.indexOf(r)+1}, ~${r[1]}s)`).join(', ') + '.';
     S.planRows[1] = `Keep ${ps.length > 1 ? 'each' : 'the'} suggested range (${Math.min(...secs) === Math.max(...secs) ? '~' + secs[0] : Math.min(...secs) + '–' + Math.max(...secs)}s), reframed from 16:9 to ${S.ratio}.`;
     S.secs = Math.max(...secs);
-    if (ps.length === 1) S.planRows = S.planRows.map(r => typeof r === 'string' ? r.replace(/ in each clip\b/g, ' in the clip') : r); }
+    if (ps.length === 1) S.planRows = S.planRows.map(r => typeof r === 'string' ? r.replace(/ (in|on) each clip\b/g, ' $1 the clip') : r); }
   if (hasVO()) S.planRows[2] += VO_LATER;
   setPhotoMotion();
   if (WEB[S.scn]) S.planRows[5] = 'Looked up 3 places for names and tips: Shifen Waterfall, Pingxi Lantern Festival, Jiufen Old Street.';
