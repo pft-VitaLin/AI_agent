@@ -1214,7 +1214,12 @@ var PICK_POOL = (function () {
     if (m.sec && out[4] && !out[4].sec) out[4].sec = m.sec;
     m.sec = null; out.splice(3, 1); out.push(m);
   }
-  return out;
+  /* Vita 2026-12-15: the same 15 portraits the AI Agent picker leads its Photos tab with */
+  var por = [];
+  for (var p = 1; p <= 15; p++) por.push({ id:'portrait-' + p, jpg:'assets/images/portrait/portrait-' + p + '.jpg',
+                                          mp4:null, d:null, t:'day', sec:null, rz:'1080 x 1920' });
+  if (out[0]) { por[0].sec = out[0].sec; out[0].sec = null; }
+  return por.concat(out);
 })();
 
 function openLauncherPicker(onAdd, tab) {
@@ -1227,7 +1232,7 @@ function openLauncherPicker(onAdd, tab) {
     /* the AI Agent picker hides its date headers, so this one carries none either */
     return '<button class="lgi' + (it.d ? ' vid' : '') + '" data-i="' + i + '" type="button">' +
              '<img src="' + it.jpg + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
-             '<span class="rz">' + (i % 7 === 3 ? '1920 x 1080' : '1080 x 1920') + '</span>' +
+             '<span class="rz">' + (it.rz || (i % 7 === 3 ? '1920 x 1080' : '1080 x 1920')) + '</span>' +
              (it.d ? '<span class="du">' + it.d + '</span>' : '') +
            '</button>';
   }).join('');
