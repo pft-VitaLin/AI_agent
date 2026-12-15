@@ -1313,8 +1313,8 @@ function openLauncherPicker(onAdd, tab) {
     return label.toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-')
                       .replace(/^-+|-+$/g, '');
   }
-  /* Vita 2026-12-15: AI Creation tools — the photo ones open the picker on Photos, the text ones
-     take no media at all (no ＋, no picker) */
+  /* Vita 2026-12-15: AI Creation tools — picking one never opens the picker by itself; with a photo
+     tool ＋ opens it on Photos, the text tools take no media at all (no ＋) */
   var AIC_PHOTO = ['Image to Video', 'Image to Image', 'Motion Swap'], AIC_TEXT = ['Text to Video', 'Text to Image'];
   function aicTool(list) { return !!(picked && picked.l === 'AI Creation' && pickedSub && list.indexOf(pickedSub) >= 0); }
   function setSlash(label, text) {
@@ -1490,7 +1490,6 @@ function openLauncherPicker(onAdd, tab) {
         prompt.value = '';
         prompt.dispatchEvent(new Event('input'));
         chipFill = false;
-        if (aicTool(AIC_PHOTO) && !attachN) openLauncherPicker(function (items) { items.forEach(addAttach); }, 'p');
       });
       row.appendChild(b);
     });
