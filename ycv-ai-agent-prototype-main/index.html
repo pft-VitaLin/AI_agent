@@ -3805,7 +3805,8 @@ function slideFold(card, on) {
     /* Vita 2026-12-15: clip cards get a share circle top right (same as the AI Creation result) */
     '.vid .vsh{position:absolute;right:calc(var(--f)*9);top:calc(18px - var(--f)*12.25);z-index:2;width:calc(var(--f)*24.5);height:calc(var(--f)*24.5);border-radius:50%;' +
     'background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);display:flex;align-items:center;justify-content:center;cursor:pointer}' +
-    '.vid .vsh svg{width:calc(var(--f)*12);height:calc(var(--f)*12)}';
+    '.vid .vsh svg{width:calc(var(--f)*12);height:calc(var(--f)*12)}' +
+    '.vid.cl .v{display:none}';   /* Vita 2026-12-15: no "Clip N" label — the PRD does not ask for one; bring it back if it does */
   document.head.appendChild(css);
   var PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" ' +
     'stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.83 2.83 0 1 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>';
