@@ -1529,7 +1529,7 @@ async function rankStart(c){
   /* Vita 2026-12-15: one moment per request — a single number, with the same hint as every other numbered step */
   await stream(c, 'I’d post #1 first: it has the clearest payoff. So far I’ve only found these moments and suggested where to cut. Nothing has been cut or exported yet.');
   await stream(c, 'Which one should I make?', 'rkq');   // Vita 2026-12-15: the question on its own line, bold
-  askType(`Reply 1–${RANK.length} or describe it…`, '1', 'rank');
+  askType('Reply…', '1', 'rank');   // Vita 2026-12-15: the hint is just "Reply…"
 }
 async function onRank(t){
   const n = (t.match(/\b[1-6]\b/) || [])[0];   // one moment: the first number given
@@ -1539,7 +1539,7 @@ async function onRank(t){
 }
 // no option card: the user replies in the input (a number, a name, or their own direction)
 function askDir(){ S.mode='dir'; lockInput(false); $('#panel').innerHTML='';
-  askType(`Reply 1–${S.dirs.length} or describe it…`, S.dirs[0][0], 'dir'); }
+  askType('Reply…', S.dirs[0][0], 'dir'); }   // Vita 2026-12-15: the hint is just "Reply…"
 function askType(ph, sample, mode){ lockInput(false); setInput(ph, sample||'', mode); const i=$('#cin'), pill=i.closest('.pill'); pill.classList.add('invite'); i.addEventListener('focus', () => pill.classList.remove('invite'), {once:true}); scrollEnd(); }   // glow and wait; the sample types itself when the user taps the box
 async function pickDir(i, note){ const d = S.dirs[i]; S.dir = d; S.secs = d[2]; S.voice = null; S.voLang = null; S.round = 0; S.fullShown = true; lockInput(true);
   S.planRows = [S.scn==='guide' ? 'Shifen Waterfall in the morning, then the Pingxi lanterns at night, end on Jiufen Old Street.' : S.scn==='clips' ? ({'1 best-moment clip':'1 clip: the sunset by the river, the strongest moment.','5 quick teasers':'5 clips: the market walk, the street food stop, the river walk, the sunset and the night lights.'}[d[0]] || SCN.clips.plan[0][1]) : SCN[S.scn].plan[0][1], `About ${d[2]}s at ${S.ratio}, ${SCN[S.scn].plan[1][1].replace(/^About \d+s,?\s*/i,'').replace(/^\w/,m=>m.toLowerCase())}`, d[3], d[4], d[5]];
@@ -4045,7 +4045,7 @@ function slideFold(card, on) {
     t.box.classList.toggle('has-slash', !!cur);
     // with a token in front the field shows no hint at all — typing after it is optional
     var ta = t.ta;
-    if (ta.id !== 'cin') {   // Vita 2026-12-15: the reply bar keeps each step's own hint ("Reply 1–3 or describe it…"); it never has a token
+    if (ta.id !== 'cin') {   // Vita 2026-12-15: the reply bar keeps each step's own hint ("Reply…"); it never has a token
       if (ta.dataset.ph == null) ta.dataset.ph = ta.getAttribute('placeholder') || '';
       var ph = cur ? '' : ta.dataset.ph;
       if (ta.getAttribute('placeholder') !== ph) ta.setAttribute('placeholder', ph);

@@ -150,12 +150,14 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
 .attach-row { display:none; gap:4px; align-items:center; }      /* Figma: pics, 40x24, gap 4 */
 /* Vita 2026-12-15: many clips scroll sideways between ＋ and the mic; the cut-off edge fades into the card */
 .attach-row.on { display:flex; flex:1 1 auto; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
-  overscroll-behavior-x:contain; --fl:0px; --fr:0px;
+  overscroll-behavior-x:contain; --fl:0px; --fr:0px; touch-action:pan-x; cursor:grab;
+  user-select:none; -webkit-user-select:none;   /* a drag scrolls the row; it never selects the ✕ glyphs */
   -webkit-mask-image:linear-gradient(90deg, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%);
           mask-image:linear-gradient(90deg, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%); }
 .attach-row.on::-webkit-scrollbar { display:none; }
-.attach-row.fade-l { --fl:18px; }
-.attach-row.fade-r { --fr:18px; }
+.attach-row.on.drag { cursor:grabbing; }
+.attach-row.fade-l { --fl:12px; }
+.attach-row.fade-r { --fr:12px; }
 /* Figma non1: a 40x24 chip — #212127 @6% fill, r6, padding 4 — holding a 16x16 thumb (r4),
    a 2px gap, then a 14x14 remove glyph (10px, #676779). */
 .attach {
@@ -1135,7 +1137,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 /* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
    the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
    ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
-var AGENT_BUILD = '20261215i';
+var AGENT_BUILD = '20261215k';
 var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
               + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
                  /* opened from disk the browser keeps its own copy of the iframe, and a
@@ -1564,7 +1566,39 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
     attachRow.classList.toggle('fade-r', max > 1 && attachRow.scrollLeft < max - 1);
   }
   attachRow.addEventListener('scroll', syncAttachFades, { passive:true });
-  window.addEventListener('resize', syncAttachFades);
+  /* Vita 2026-12-15: the row ends partway into a clip, so the cut-off one shows it scrolls */
+  var ATT_STEP = 44, ATT_PEEK = 22;   // a 40px chip + the 4px gap; how much of the next one shows
+  function sizeAttach() {
+    attachRow.style.maxWidth = '';
+    var w = attachRow.clientWidth;
+    if (attachRow.scrollWidth - w > 1) {
+      var k = Math.max(1, Math.floor((w - ATT_PEEK) / ATT_STEP));
+      attachRow.style.maxWidth = (k * ATT_STEP + ATT_PEEK) + 'px';
+    }
+    syncAttachFades();
+  }
+  window.addEventListener('resize', sizeAttach);
+  /* a mouse drags the row (a finger already scrolls it); the wheel scrolls it sideways */
+  var drag = null;
+  attachRow.addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    drag = { x:e.clientX, s:attachRow.scrollLeft, moved:false, id:e.pointerId };
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) > 4) { drag.moved = true; attachRow.classList.add('drag'); }
+    if (drag.moved) { attachRow.scrollLeft = drag.s - dx; e.preventDefault(); }
+  });
+  window.addEventListener('pointerup', function () {
+    if (!drag) return;
+    var moved = drag.moved; drag = null; attachRow.classList.remove('drag');
+    if (moved) attachRow.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); }, { capture:true, once:true });   // a drag is not a tap on ✕
+  });
+  attachRow.addEventListener('wheel', function (e) {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || attachRow.scrollWidth <= attachRow.clientWidth) return;
+    attachRow.scrollLeft += e.deltaY; e.preventDefault();
+  }, { passive:false });
   function addAttach(item) {
     attachN++; attachItems.push(item);
     var wrap = document.createElement('span'); wrap.className = 'attach';
@@ -1580,13 +1614,13 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
     x.addEventListener('click', function (e) {
       e.stopPropagation(); wrap.remove(); attachN--;
       var k = attachItems.indexOf(item); if (k >= 0) attachItems.splice(k, 1);
-      attachRow.classList.toggle('on', attachN > 0); syncSend(); syncAttachFades();
+      attachRow.classList.toggle('on', attachN > 0); syncSend(); sizeAttach();
     });
     wrap.appendChild(x);
     attachRow.appendChild(wrap);
     attachRow.classList.add('on');
-    attachRow.scrollLeft = attachRow.scrollWidth;   // the newest clip in view
-    syncAttachFades();
+    attachRow.scrollLeft = 0;   // start at the first clip; the last one in view is cut, so the row reads as scrollable
+    sizeAttach();
     syncSend();
   }
   addBtn.addEventListener('click', function () {
