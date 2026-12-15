@@ -2155,7 +2155,7 @@ newChat(); S.view='projects'; renderProjects();
 #vChat .v-tr > .addc{opacity:.6}
 #vChat .vbox{flex:1 1 0;min-width:0;height:calc(var(--f)*24);display:flex;align-items:center;overflow:hidden}
 /* tall composer: the prompt row stays visible; the wave goes in the bottom row, between + and mic */
-#vChat .bigc.c-tall .v-on > textarea{display:block!important;visibility:hidden}   /* row kept, text gone while recording */
+#vChat .bigc.c-tall .v-on > textarea{display:block!important}   /* Vita 2026-12-15: the prompt stays on screen while recording */
 #vChat .bigc.c-tall .v-on > .addc{margin-right:0}
 #vChat .vwave{display:flex;align-items:center;justify-content:flex-end;gap:calc(var(--f)*1.6);height:100%;width:100%;padding:0 calc(var(--f)*1)}
 #vChat .vwave i{flex:0 0 calc(var(--f)*1.1);height:calc(var(--f)*4);border-radius:1px;background:rgba(33,33,39,.4)}
@@ -4865,7 +4865,7 @@ function slideFold(card, on) {
     /* Vita 2026-12-14: open and folded both say "Try Templates"; the fitted title stays hidden */
     '#vChat .ttray .tt .tm{display:none}',
     /* Vita 2026-12-15: "(optional)" says a template is a nice-to-try, not a must — same grey as "Quick Start from Tools (optional)" */
-    '#vChat .ttray .tt .ttopt{display:inline;font-weight:400;color:#676779}','#vChat .ttray .tt,#vChat .ttray .tt .to{white-space:nowrap}',
+    '#vChat .ttray .tt .ttopt{display:inline;font-size:F10;font-weight:400;color:#676779}','#vChat .ttray .tt,#vChat .ttray .tt .to{white-space:nowrap}',
     '#vChat .ttray.min .tt .ttopt{display:none}',
     '#vChat .ttray.min .bd{width:0}',
     '#vChat .ttray.min .hd .tt{flex:0 1 auto}',
