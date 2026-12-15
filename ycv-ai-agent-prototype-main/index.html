@@ -3821,7 +3821,7 @@ function slideFold(card, on) {
         sh.innerHTML = SHR; sh.addEventListener('click', function (ev) { ev.stopPropagation(); ev.preventDefault(); toast('Share sheet opens here'); }); v.appendChild(sh); }
       var e = document.createElement('span');
       e.className = 'ved'; e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'Edit');
-      e.innerHTML = (cl ? CUT : PEN) + 'Edit';
+      e.innerHTML = CUT + 'Edit';   // Vita 2026-12-15: every Edit uses the Figma scissors
       e.addEventListener('click', function (ev) {
         ev.stopPropagation(); ev.preventDefault();
         notInDemo();
@@ -6449,7 +6449,7 @@ document.addEventListener('click', function (e) {
   document.head.appendChild(t2css);
 
   var NODES = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.32 10.76 15.7 6.42M8.32 13.24l7.38 4.34"/></svg>';
-  var PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.83 2.83 0 1 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>';
+  var PEN = '<svg viewBox="9.5 6 11 13" fill="#fff"><path d="M17.1211 6.69629C18.149 8.27019 16.3627 10.9759 15.7002 12.624C15.6026 12.8669 15.5018 13.119 15.3994 13.3779L16.1357 15.2568C16.3226 14.9706 16.5948 14.7897 16.8789 14.668C17.8031 14.3495 18.7598 14.7647 19.1396 15.6709C19.4475 16.5307 18.9841 17.5533 18.1191 17.8594C17.2075 18.237 16.2373 17.7638 15.8574 16.8574C15.6067 16.0521 15.3059 15.2155 15 14.4102C14.6941 15.2155 14.3933 16.0522 14.1426 16.8574C13.7627 17.7638 12.7925 18.237 11.8809 17.8594C11.0159 17.5533 10.5525 16.5307 10.8604 15.6709C11.2402 14.7647 12.1969 14.3495 13.1211 14.668C13.4052 14.7897 13.6774 14.9706 13.8643 15.2568L14.5996 13.3779C14.4973 13.1191 14.3974 12.8668 14.2998 12.624C13.6373 10.9759 11.8511 8.27019 12.8789 6.69629L14.1826 10.1816L15 12.3525L15.8174 10.1816L17.1211 6.69629ZM12.9014 15.1152C12.2739 14.8596 11.5797 15.2063 11.3223 15.8301C11.1244 16.4664 11.4008 17.2034 12.041 17.4004C12.7277 17.6686 13.4221 17.3219 13.6797 16.6982C13.8778 16.0619 13.5884 15.3838 12.9014 15.1152ZM18.6777 15.8301C18.4203 15.2063 17.7261 14.8596 17.0986 15.1152C16.4116 15.3838 16.1222 16.0619 16.3203 16.6982C16.5779 17.3219 17.2723 17.6686 17.959 17.4004C18.5992 17.2034 18.8756 16.4664 18.6777 15.8301Z"/></svg>';   /* Vita 2026-12-15: Edit icon is the Figma scissors (agent_result_edit) */
   var VOL0 = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="#fff"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
   var VOL1 = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 
