@@ -132,6 +132,10 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
    the token sits over the first line and the textarea's first line is indented by its width */
 .input-type { position:relative; }
 .input-type.has-slash .slash { position:absolute; left:12px; top:0; }
+/* with a token, the row scrolls instead of the textarea, so the token scrolls away with the first line */
+.input-type.has-slash { max-height:80px; overflow-y:auto; scrollbar-width:none; }
+.input-type.has-slash::-webkit-scrollbar { display:none; }
+.input-type.has-slash .prompt { max-height:none; }
 .prompt {
   flex:1 1 auto; min-width:0; border:0; outline:0; resize:none; background:transparent; display:block;
   /* longhands, not the `font:` shorthand: `inherit` is not a legal family inside it, so the
@@ -1334,6 +1338,12 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
   var AIC_PH = { 'Text to Video':'Describe a video, e.g. a wizard in a dark cave',
                  'Text to Image':'Describe an image, e.g. a surfer at sunset' };
   function aicTool(list) { return !!(picked && picked.l === 'AI Creation' && pickedSub && list.indexOf(pickedSub) >= 0); }
+  /* the textarea grows to its text; with a token the row scrolls (see .has-slash), without one it stops at 72 */
+  function fitPrompt() {
+    var tok = prompt.parentElement.classList.contains('has-slash');
+    prompt.style.height = '20px';
+    prompt.style.height = (tok ? prompt.scrollHeight : Math.min(prompt.scrollHeight, 72)) + 'px';
+  }
   function setSlash(label, text) {
     addBtn.style.display = (label && aicTool(AIC_TEXT)) ? 'none' : '';
     attachRow.style.display = (label && aicTool(AIC_TEXT)) ? 'none' : '';   // a photo stays put but is hidden, as in the agent
@@ -1343,10 +1353,10 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
     if (label) { st.textContent = slashOf(label); slash.hidden = false; prompt.style.textIndent = (slash.offsetWidth + 4) + 'px';
                  document.getElementById('slash-x').setAttribute('aria-label', 'Remove ' + slashOf(label));
                  subPrompt = text; prompt.placeholder = AIC_PH[label] && aicTool(AIC_TEXT) ? AIC_PH[label] : '';
-                 if (!prompt.value) { prompt.style.height = '20px'; prompt.style.height = Math.min(prompt.scrollHeight, 72) + 'px'; } }   // the hint may need two lines
+                 fitPrompt(); }   // the hint may need two lines
     else       { st.textContent = ''; slash.hidden = true; prompt.style.textIndent = '';
                  subPrompt = ''; prompt.placeholder = PH_DEFAULT;
-                 if (!prompt.value) { prompt.style.height = '20px'; prompt.style.height = Math.min(prompt.scrollHeight, 72) + 'px'; } }
+                 fitPrompt(); slash.parentElement.scrollTop = 0; }
   }
   var picked   = null;    // topic object, or null = C_1
   var pickedSub= null;
@@ -1577,8 +1587,9 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
   var chipFill = false;          // true while a sub-chip is writing into the prompt
   prompt.addEventListener('input', function () {
     if (!chipFill) {
-      prompt.style.height = '20px';
-      prompt.style.height = Math.min(prompt.scrollHeight, 72) + 'px';
+      fitPrompt();
+      var tr = prompt.parentElement;
+      if (tr.classList.contains('has-slash') && prompt.selectionEnd === prompt.value.length) tr.scrollTop = tr.scrollHeight;   // keep the caret line in view
     }
     syncSend();
   });
