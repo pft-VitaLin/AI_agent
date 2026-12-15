@@ -4328,6 +4328,8 @@ function slideFold(card, on) {
     '.tplt{flex:0 0 calc((100% - var(--g,6px) * 3) / 3.5);border:0;padding:0;background:none;text-align:left;cursor:pointer;scroll-snap-align:start;color:#676779;font:inherit}',
     '#vChat .tplsc .tplt{--g:calc(var(--f)*6)}',
     '.tplt i{display:block;position:relative;aspect-ratio:3/4;border-radius:calc(var(--u)*8);background:#EBEBEC center/cover no-repeat;margin-bottom:calc(var(--u)*3)}',
+    '.tplt i video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;pointer-events:none}',
+    '.tplt i:has(video) em{display:none!important}',
     '.tplt span{display:block;font-size:calc(var(--u)*10);line-height:calc(var(--u)*12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.tplt.on i{outline:calc(var(--u)*2) solid #28B1DE;outline-offset:calc(var(--u)*-2)}',
     '.tplt.on i::after{content:"\\2713";position:absolute;right:calc(var(--u)*4);top:calc(var(--u)*4);width:calc(var(--u)*16);height:calc(var(--u)*16);border-radius:50%;background:#28B1DE;color:#fff;font-size:calc(var(--u)*10);font-weight:700;display:flex;align-items:center;justify-content:center;font-style:normal}',
@@ -4406,8 +4408,25 @@ function slideFold(card, on) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'tplt'; b.dataset.n = t.name;
     b.innerHTML = '<i style="background-image:url(&quot;' + t.jpg + '&quot;)"></i><span>' + esc(t.name) + '</span>';
     if (t.r) { b.classList.add('wide'); b.style.setProperty('--r', t.r); }   // keeps the clip's own shape (AI MV: 16:9)
+    /* Vita 2026-12-15: video templates play in the tile — muted, autoplay, loop. Only tiles on screen
+       load and play (the full list has dozens); the poster shows until the clip starts. */
+    if (MODE && !MODE.still && t.mp4) {
+      var v = document.createElement('video');
+      v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true;
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+      v.preload = 'none'; v.poster = t.jpg; v.dataset.src = t.mp4;
+      b.querySelector('i').appendChild(v);
+      if (TIO) TIO.observe(v); else { v.src = t.mp4; v.autoplay = true; }
+    }
     return b;
   }
+  var TIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      var v = e.target;
+      if (e.isIntersecting) { if (!v.getAttribute('src')) v.src = v.dataset.src; if (v.play) v.play().catch(function () {}); }
+      else if (!v.paused) v.pause();
+    });
+  }, { threshold:0.2 }) : null;
   /* Vita 2026-12-14: templates show only in AI Creation › Image to Video for now; every other flow hides them */
   function canUse() { return MODE ? MODE.canUse() : false; }
 
