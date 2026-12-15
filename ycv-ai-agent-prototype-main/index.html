@@ -3800,6 +3800,7 @@ function slideFold(card, on) {
     'padding:0 calc(var(--f)*8);border-radius:calc(var(--f)*13);background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);' +
     'font-size:11px;font-weight:500;line-height:1}' +   // same size as the Clip 1 label
     '#vChat .agc > div:has(> .clips) + div:has(> .icons){margin-top:0;padding-top:calc(var(--f)*2)}' +
+    '#vChat .agc > div:has(> .clips) + div:has(> .icons) [data-a="share"]{display:none}' +   /* Vita 2026-12-15: share lives on each clip card */
     /* Vita 2026-12-15: clip cards get a share circle top right (same as the AI Creation result) */
     '.vid .vsh{position:absolute;right:calc(var(--f)*9);top:calc(18px - var(--f)*12.25);z-index:2;width:calc(var(--f)*24.5);height:calc(var(--f)*24.5);border-radius:50%;' +
     'background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px);display:flex;align-items:center;justify-content:center;cursor:pointer}' +
