@@ -4802,7 +4802,7 @@ function slideFold(card, on) {
     }, { passive:false });
     prev.querySelector('.bk').onclick = function () { prev.remove(); prev = null; };
     prev.querySelector('.use').onclick = function () {
-      if (homeNow && window.TPLHOME_ON && window.TPLHOME_ON()) { picked = l[k]; dropAuto(); mark(); prev.remove(); prev = null; closeSheet(); sugPaint(); if (window.TPLHOME_FILL) window.TPLHOME_FILL(picked); return; }   // start screen: the ring marks it, the first send uses it
+      if (homeNow && window.TPLHOME_ON && window.TPLHOME_ON()) { picked = l[k]; mark(); prev.remove(); prev = null; closeSheet(); sugPaint(); if (!fillTpl(document.getElementById('bta'), picked) && window.TPLHOME_FILL) window.TPLHOME_FILL(picked); return; }   // start screen: the ring marks it, the first send uses it
       if (!canUse()) { toast('Templates can be picked while the agent asks for a direction'); return; }
       use(l[k]); prev.remove(); prev = null; closeSheet();
     };
@@ -4834,7 +4834,7 @@ function slideFold(card, on) {
       pill.insertBefore(el, cin);
     }
     el.innerHTML = esc(picked.name) + '<button type="button" aria-label="Remove ' + esc(picked.name) + '">' + XS + '</button>';
-    el.querySelector('button').onclick = function (e) { e.preventDefault(); e.stopPropagation(); picked = null; mark(); chipPaint(); };
+    el.querySelector('button').onclick = function (e) { e.preventDefault(); e.stopPropagation(); unuse(); };
     pill.classList.add('has-tchip');
     var cs = getComputedStyle(cin);
     el.style.left = cin.offsetLeft + 'px';
@@ -4854,15 +4854,42 @@ function slideFold(card, on) {
       if (s !== sig) { sig = s; again(); }                            // only real layout changes: chipPaint itself touches the class too
     }).observe(pill, { attributes:true, attributeFilter:['class'] });
   })();
-  function dropAuto() {   // Vita 2026-12-15: a template replaces the prompt the box typed for the photo (even half typed)
-    var bta = document.getElementById('bta'), a = bta && bta.dataset.auto;
-    if (a && bta.value.trim() && a.indexOf(bta.value.trim()) === 0) { typeTok++; bta.value = ''; bta.dispatchEvent(new Event('input', { bubbles:true })); }
+  /* Vita 2026-12-15: picking a template never leaves the box blank — the text the box typed itself
+     (the photo's default prompt, a sample, an earlier template's prompt) is retyped as the new
+     template's prompt; words the user wrote are left alone. Removing the chip types the earlier text back. */
+  var autoTok = 0;
+  document.addEventListener('keydown', function (e) { if (e.isTrusted && e.target && (e.target.id === 'bta' || e.target.id === 'cin')) autoTok++; }, true);
+  function isAuto(ta) { var v = ta.value.trim(), a = ta.dataset.auto || ''; return !v || (!!a && a.indexOf(v) === 0); }
+  function typeAuto(ta, txt) {
+    typeTok++; var tok = ++autoTok, i = 0; ta.dataset.auto = txt; ta.value = '';
+    ta.dispatchEvent(new Event('input', { bubbles:true }));
+    (function step() {
+      if (tok !== autoTok) return;
+      i = Math.min(txt.length, i + 2); ta.value = txt.slice(0, i); ta.dispatchEvent(new Event('input', { bubbles:true }));
+      if (i < txt.length) setTimeout(step, 22);
+    })();
   }
+  function fillTpl(ta, t) {   // false: a text tool on the start screen, its own filler types it
+    if (!ta || !t || !window.TPLPROMPT) return false;
+    if (ta.id === 'bta' && window.TPLHOME_FILL && window.TPLPROMPT.homeText && window.TPLPROMPT.homeText()) return false;
+    if (isAuto(ta)) typeAuto(ta, window.TPLPROMPT(t));
+    return true;
+  }
+  var cinBefore = '';
   function use(t) {
-    picked = t; dropAuto();
+    picked = t;
     if (savedSug === null) { savedSug = S.suggestion || ''; S.suggestion = ''; }
-    var cin = document.getElementById('cin'); if (cin) { cin.value = ''; if (cin.dataset.tph == null) cin.dataset.tph = cin.placeholder; cin.placeholder = ''; }   // like the quick-action chip: no hint after it
+    var cin = document.getElementById('cin');
+    if (cin) { if (cin.dataset.tph == null) cin.dataset.tph = cin.placeholder; cin.placeholder = ''; }   // like the quick-action chip: no hint after it
     mark(); chipPaint();
+    if (cin && isAuto(cin)) { if (!cin.dataset.tpl) cinBefore = cin.value.trim() || savedSug || ''; cin.dataset.tpl = '1'; typeAuto(cin, window.TPLPROMPT(t)); }
+  }
+  function unuse() {   // the chip's ✕: the template's prompt gives way to what was there before
+    var cin = document.getElementById('cin'), back = cinBefore; cinBefore = '';
+    picked = null; mark(); chipPaint();
+    if (!cin || !cin.dataset.tpl) return; delete cin.dataset.tpl;
+    if (!isAuto(cin)) return;
+    if (back) typeAuto(cin, back); else { autoTok++; cin.value = ''; delete cin.dataset.auto; cin.dispatchEvent(new Event('input', { bubbles:true })); }
   }
   if (typeof updSend === 'function') {
     var _upd = updSend;
@@ -4878,7 +4905,9 @@ function slideFold(card, on) {
   document.addEventListener('click', function (e) {
     if (!picked || !e.target.closest || !e.target.closest('#cSend')) return;
     var cin = document.getElementById('cin'), extra = cin.value.trim();
-    bubble = { t:picked, extra:extra }; window.__tplPick = bubble;   // vTPL2 writes the plan from it
+    var au = !!extra && !!cin.dataset.auto && extra === cin.dataset.auto.trim();   // Vita 2026-12-15: the template's own prompt is not a note
+    delete cin.dataset.tpl; delete cin.dataset.auto; cinBefore = '';
+    bubble = { t:picked, extra:extra, auto:au }; window.__tplPick = bubble;   // vTPL2 writes the plan from it
     cin.value = 'Use the ' + picked.name + ' template' + (extra ? '. ' + extra : '');
     picked = null; chipPaint();                                     // the chip goes; the row keeps the mark (below)
   }, true);
@@ -5154,7 +5183,7 @@ function slideFold(card, on) {
   pickDir = async function (i, note) {
     var p = window.__tplPick; window.__tplPick = null;
     if (!p) return _pick.apply(this, arguments);
-    var t = p.t, L = LOOK[t.cat] || LOOK['Dance Moves'], extra = p.extra || '';
+    var t = p.t, L = LOOK[t.cat] || LOOK['Dance Moves'], extra = p.auto ? '' : (p.extra || '');
     var m = extra.match(/(\d+)\s*(?:s|sec|secs|seconds|秒)\b/i), secs = m ? +m[1] : 15;
     var rest = extra.replace(/(?:make it\s+|keep it\s+)?(\d+)\s*(?:s|sec|secs|seconds|秒)\b/i, '').replace(/^[\s,.;—-]+|[\s,.;—-]+$/g, '');
     var rows = [L.story(t.name), 'About ' + secs + 's at ' + (S.ratio || '9:16') + ', paced to the template.',
@@ -5736,6 +5765,43 @@ document.addEventListener('click', function (e) {
   var DEFP = { 'Image to Video':'A soft smile, a slow turn toward the camera and a gentle push-in, with natural light',
                'Image to Image':'Restyle this portrait as a soft watercolor painting, keeping the face, hair and pose',
                'Motion Swap':'A short, upbeat dance with easy steps and arm moves, facing the camera' };
+  /* Vita 2026-12-15: picking a template types a prompt written for it (any tool, start screen or reply bar) */
+  var TPP = {
+    'Image to Video': { 'Fashion Icon':'Strike a confident pose in a sleek black outfit, slow push-in, studio light',
+      'Glamour Icon':'Turn to the camera with a glamorous smile under a soft spotlight and sparkle',
+      'Starlet':'Walk the red carpet and wave to the cameras as the flashes pop',
+      'Flower Crown':'Smile softly as petals drift down around a flower crown, warm sunlight',
+      'Oil Painting Goddess':'Come alive inside a classic oil painting with a gentle head turn, golden light',
+      'Vogue Show':'Walk the runway toward the camera with a model’s stride, bright show lights',
+      'Hair Swap':'Toss the hair as it changes into a new style, then turn to the camera',
+      'Young You':'Smile as you turn back into a younger you, soft warm light' },
+    'Image to Image': { 'PVC Figurines':'Turn this portrait into a glossy PVC figurine on a display base, keeping the face',
+      '3D Cartoon':'Restyle this portrait as a cheerful 3D cartoon character, keeping the face and hair',
+      'Chic Doll':'Turn this portrait into a stylish fashion doll, keeping the face and pose',
+      '2D Anime':'Redraw this portrait in a clean 2D anime style, keeping the face and hair',
+      'Oil Painting':'Repaint this portrait as a classic oil painting with rich brush strokes',
+      'Watercolor':'Paint this portrait in loose, soft watercolor washes, keeping the face',
+      'Fantasy':'Reimagine this portrait as a fantasy hero lit by glowing magic',
+      'Pixel Art':'Turn this portrait into colorful pixel art, keeping the face recognizable' },
+    'Motion Swap': { 'B-Boy Dance':'Do the b-boy moves with sharp freezes and footwork, facing the camera',
+      'Hip Hop':'Dance the hip hop routine with a strong groove, facing the camera',
+      'Kawaii Dance':'Do the cute kawaii dance with light hops and hand hearts',
+      'Change Outfit':'Spin around and switch into a new outfit on the beat',
+      'Big Reactions':'Act out big, surprised reactions in time with the clip',
+      'Street Dance':'Dance the street routine with bouncy steps and arm waves',
+      'Kungfu Dance':'Do the kung fu dance with crisp punches and strong stances',
+      'Y2K Dance':'Do the Y2K dance with playful poses and a retro groove' }
+  };
+  window.TPLPROMPT = function (t) {
+    if (!t) return '';
+    var k = (S.i2v && S.i2v.tool) || S.quick, tl = S.goal === 'AI Creation' ? TOOLS[k] : null;
+    if (tl && tl.text) return window.TPLTEXT ? window.TPLTEXT(t) : '';
+    if (tl && TPP[k]) return TPP[k][t.name] || (k === 'Motion Swap' ? 'Do the ' + t.name + ' moves, facing the camera'
+      : tl.kind === 'img' ? 'Restyle this portrait in the ' + t.name + ' look, keeping the face and pose'
+      : 'Bring this photo to life in the ' + t.name + ' style, with natural motion');
+    return 'Make it in the ' + t.name + ' style, following the template';
+  };
+  window.TPLPROMPT.homeText = function () { var tl = S.goal === 'AI Creation' ? TOOLS[S.quick] : null; return !!(tl && tl.text); };
   window.I2VDEF = function () {
     if (!on() || TOOLS[S.quick].text || !hasPhoto() || (window.TPLMODE && window.TPLMODE.pick && window.TPLMODE.pick())) return '';
     return DEFP[S.quick] || '';
@@ -5807,16 +5873,17 @@ document.addEventListener('click', function (e) {
     add('<div class="hand">Handed to <span style="display:inline-flex;transform:scale(.67)">' + AV + '</span><span style="color:#676779;margin-left:-4px">' + TL().agent + '</span></div>');
     await sleep(400);
     /* Vita 2026-12-15: no template — go on with the prompt in the box, or one written for this photo */
-    return analyze(extra, hp, hp ? '' : (extra || DEFP[tool] || ''), extra ? (extra === DEFP[tool] ? 'def' : 'own') : 'none');
+    var au = !!(ta && ta.dataset.auto) && extra === ta.dataset.auto.trim();
+    return analyze(extra, hp, hp ? '' : (extra || DEFP[tool] || ''), hp ? (au ? 'tpl' : '') : extra ? (au ? 'def' : 'own') : 'none');
   }
-  function goPicked(hp, extra) { window.TPLMODE(TL().mode); S.mode = 'i2vgo'; window.__tplPick = { t:hp, extra:extra || '' }; return i2vReply(''); }
+  function goPicked(hp, extra, au) { window.TPLMODE(TL().mode); S.mode = 'i2vgo'; window.__tplPick = { t:hp, extra:extra || '', auto:!!au }; return i2vReply(''); }
   async function analyze(extra, hp, auto, how) {
     var c = agent();
     await working(c, 'Thinking', '<b>Thought</b> 1s', 1000);
     await working(c, 'Analyzing...', '<b>Analyzed</b> 1 photo', 1300);
     var tl = TL();
-    await stream(c, tl.look + (extra && !auto ? ' I’ll keep your note in mind.' : ''));
-    if (hp) return goPicked(hp, extra);
+    await stream(c, tl.look + (extra && !auto && how !== 'tpl' ? ' I’ll keep your note in mind.' : ''));
+    if (hp) return goPicked(hp, extra, how === 'tpl');
     if (auto) {   // no template, no words: go on with a prompt written for this photo
       S.i2v.tpl = null; S.i2v.prompt = auto;
       await stream(c, how === 'none' ? 'You didn’t pick a template, so I wrote a prompt for this photo: “' + auto + '.”'
@@ -5847,7 +5914,7 @@ document.addEventListener('click', function (e) {
     var c = agent();
     await working(c, 'Thinking', '<b>Thought</b> 1s', 900);
     var tl = TL();
-    await stream(c, p ? tl.fitLine(p.t) + (p.extra ? ', and work in your note.' : '.') : tl.freeLine);
+    await stream(c, p ? tl.fitLine(p.t) + (p.extra && !p.auto ? ', and work in your note.' : '.') : tl.freeLine);
     if (tl.text) { S.mode = 'i2vset'; lockInput(false); setInput('Reply…', '', 'i2vset'); return setCard(); }   // Vita 2026-12-14: settings come here, as a card
     if (!tl.audio) return make2(false);                               // a still image has no sound to ask about
     S.mode = 'i2vaudio'; lockInput(false); setInput('Reply…', '', 'i2vaudio');
@@ -6205,6 +6272,11 @@ document.addEventListener('click', function (e) {
     'Gothic Whimsy':['A skeleton gentleman with red hair in a tuxedo in a gothic hall', 'A grinning skeleton in a tuxedo with spiky red hair inside a gothic hall']
   };
   var lastAuto = '';
+  window.TPLTEXT = function (t) {   // Vita 2026-12-15: a scene prompt for a text-tool template (reply bar uses it too)
+    var L = TPLP[t.name] || ['Something magical in the ' + t.name + ' style'];
+    var pool = L.filter(function (x) { return x !== lastAuto; });
+    return (lastAuto = (pool.length ? pool : L)[Math.floor(Math.random() * (pool.length || L.length))]);
+  };
   window.TPLHOME_FILL = function (t) {
     var tl = t2Tool(), ta = document.getElementById('bta'); if (!tl || !ta || !t) return;
     if (ta.value.trim() && !(lastAuto && lastAuto.indexOf(ta.value) === 0)) return;   // the user typed something: keep it (our own text, even half typed, is replaced)
