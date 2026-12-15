@@ -5662,9 +5662,12 @@ document.addEventListener('click', function (e) {
     openPicker(onAdd);
     var sh = [].slice.call(document.querySelectorAll('.sheet.pk')).pop(); if (!sh) return;
     var b = sh.querySelector('.pkseg button[data-f="p"]'); if (b) b.click();
+    /* Vita 2026-12-15: these tools take one photo — no Selected Items footer; tapping a photo picks it and closes */
+    var sf = sh.querySelector('.sf'); if (sf) sf.style.display = 'none';
     sh.addEventListener('click', function (e) {
       var g = e.target.closest && e.target.closest('.gi'); if (!g || g.classList.contains('on')) return;
       sh.querySelectorAll('.gi.on').forEach(function (x) { if (x !== g) x.click(); });   // picking another photo swaps it
+      setTimeout(function () { var add = sh.querySelector('#kAdd'); if (add && sh.querySelector('.gi.on')) add.click(); }, 120);
     }, true);
   }
   document.addEventListener('click', function (e) {

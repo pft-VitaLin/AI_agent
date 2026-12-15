@@ -1120,7 +1120,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 /* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
    the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
    ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
-var AGENT_BUILD = '20261215b';
+var AGENT_BUILD = '20261215c';
 var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
               + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
                  /* opened from disk the browser keeps its own copy of the iframe, and a
@@ -1289,8 +1289,13 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
     });
   });
   Array.prototype.forEach.call(sh.querySelectorAll('.lgi'), function (b) {
-    b.addEventListener('click', function () { toggle(+b.dataset.i); });
+    b.addEventListener('click', function () {
+      toggle(+b.dataset.i);
+      /* Vita 2026-12-15: a one-photo tool has no Selected Items footer — the tap itself is the pick */
+      if (single && sel.length) { var it = PICK_POOL[sel[0]]; setTimeout(function () { close(); setTimeout(function () { onAdd([it]); }, 230); }, 120); }
+    });
   });
+  if (single) sh.querySelector('.lpk-sf').style.display = 'none';
   next.addEventListener('click', function () {
     var items = sel.map(function (i) { return PICK_POOL[i]; });
     close(); setTimeout(function () { onAdd(items); }, 230);
@@ -1321,16 +1326,22 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
   /* Vita 2026-12-15: AI Creation tools — picking one never opens the picker by itself; with a photo
      tool ＋ opens it on Photos, the text tools take no media at all (no ＋) */
   var AIC_PHOTO = ['Image to Video', 'Image to Image', 'Motion Swap'], AIC_TEXT = ['Text to Video', 'Text to Image'];
+  /* Vita 2026-12-15: the text tools have nothing to work from but words, so the field hints at a prompt */
+  var AIC_PH = { 'Text to Video':'Describe a video, e.g. a wizard in a dark cave',
+                 'Text to Image':'Describe an image, e.g. a surfer at sunset' };
   function aicTool(list) { return !!(picked && picked.l === 'AI Creation' && pickedSub && list.indexOf(pickedSub) >= 0); }
   function setSlash(label, text) {
     addBtn.style.display = (label && aicTool(AIC_TEXT)) ? 'none' : '';
+    attachRow.style.display = (label && aicTool(AIC_TEXT)) ? 'none' : '';   // a photo stays put but is hidden, as in the agent
     // with a token in front the field shows no hint at all — typing after it is optional
     var st = document.getElementById('slash-t');
     if (label) { st.textContent = slashOf(label); slash.hidden = false;
                  document.getElementById('slash-x').setAttribute('aria-label', 'Remove ' + slashOf(label));
-                 subPrompt = text; prompt.placeholder = ''; }
+                 subPrompt = text; prompt.placeholder = AIC_PH[label] && aicTool(AIC_TEXT) ? AIC_PH[label] : '';
+                 if (!prompt.value) { prompt.style.height = '20px'; prompt.style.height = Math.min(prompt.scrollHeight, 72) + 'px'; } }   // the hint may need two lines
     else       { st.textContent = ''; slash.hidden = true;
-                 subPrompt = ''; prompt.placeholder = PH_DEFAULT; }
+                 subPrompt = ''; prompt.placeholder = PH_DEFAULT;
+                 if (!prompt.value) { prompt.style.height = '20px'; prompt.style.height = Math.min(prompt.scrollHeight, 72) + 'px'; } }
   }
   var picked   = null;    // topic object, or null = C_1
   var pickedSub= null;
