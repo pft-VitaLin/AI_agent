@@ -1526,15 +1526,15 @@ async function rankStart(c){
   const tb = p.querySelector('tbody');
   for (let i = 0; i < RANK.length; i++){ const r = RANK[i];
     tb.insertAdjacentHTML('beforeend', `<tr><td>${i+1}</td><td>${r[0]}<i>~${r[1]} sec</i></td><td>${esc(r[2])}</td><td>${r[3].toFixed(1)}/10</td></tr>`); scrollEnd(); await sleep(200); }
-  await stream(c, 'I’d post #1 and #2 first: they have the clearest payoff. So far I’ve only found these moments and suggested where to cut. Nothing has been cut or exported yet.');
-  await stream(c, 'Which ones should I make?', 'rkq');   // Vita 2026-12-15: the question on its own line, bold
-  askType('Reply with numbers, e.g. 1, 2, 3…', 'Make 1, 2 and 3', 'rank');
+  /* Vita 2026-12-15: one moment per request — a single number, with the same hint as every other numbered step */
+  await stream(c, 'I’d post #1 first: it has the clearest payoff. So far I’ve only found these moments and suggested where to cut. Nothing has been cut or exported yet.');
+  await stream(c, 'Which one should I make?', 'rkq');   // Vita 2026-12-15: the question on its own line, bold
+  askType(`Reply 1–${RANK.length} or describe it…`, '1', 'rank');
 }
 async function onRank(t){
-  let pick = [...new Set((t.match(/\b[1-6]\b/g) || []).map(n => +n - 1))];
-  if (/\ball\b/i.test(t)) pick = RANK.map((_, i) => i);
-  if (!pick.length) pick = [0, 1];   // "sounds good", "your call" → the two the agent suggested
-  pick.sort((a, b) => a - b); S.rankPick = pick;
+  const n = (t.match(/\b[1-6]\b/) || [])[0];   // one moment: the first number given
+  const w = RANK.findIndex(r => t.length > 3 && r[2].toLowerCase().split(/\W+/).some(x => x.length > 4 && t.toLowerCase().includes(x)));   // or described in words
+  S.rankPick = [n ? +n - 1 : w >= 0 ? w : 0];   // "sounds good", "your call" → #1, the one the agent suggested
   S.dirs = dirsFor('clips'); pickDir(0, null);
 }
 // no option card: the user replies in the input (a number, a name, or their own direction)
@@ -1546,15 +1546,16 @@ async function pickDir(i, note){ const d = S.dirs[i]; S.dir = d; S.secs = d[2]; 
   if (S.scn === 'clips' && S.rankPick){   // rows come from the ranking the user picked from
     const ps = S.rankPick.map(i => RANK[i]), secs = ps.map(r => r[1]);
     S.planRows[0] = `${ps.length} clip${ps.length > 1 ? 's' : ''}: ` + ps.map(r => `${r[0]} (#${RANK.indexOf(r)+1}, ~${r[1]}s)`).join(', ') + '.';
-    S.planRows[1] = `Keep each suggested range (${Math.min(...secs) === Math.max(...secs) ? '~' + secs[0] : Math.min(...secs) + '–' + Math.max(...secs)}s), reframed from 16:9 to ${S.ratio}.`;
-    S.secs = Math.max(...secs); }
+    S.planRows[1] = `Keep ${ps.length > 1 ? 'each' : 'the'} suggested range (${Math.min(...secs) === Math.max(...secs) ? '~' + secs[0] : Math.min(...secs) + '–' + Math.max(...secs)}s), reframed from 16:9 to ${S.ratio}.`;
+    S.secs = Math.max(...secs);
+    if (ps.length === 1) S.planRows = S.planRows.map(r => typeof r === 'string' ? r.replace(/ in each clip\b/g, ' in the clip') : r); }
   if (hasVO()) S.planRows[2] += VO_LATER;
   setPhotoMotion();
   if (WEB[S.scn]) S.planRows[5] = 'Looked up 3 places for names and tips: Shifen Waterfall, Pingxi Lantern Festival, Jiufen Old Street.';
   if (note) applyNote(note);
   const c = agent();
   await working(c, 'Working', `<b>Worked through 3 steps</b>`, 1400);
-  await renderPlan(c, `${S.scn==='clips' && S.rankPick ? 'Clips' : d[0]} plan`, null);
+  await renderPlan(c, `${S.scn==='clips' && S.rankPick ? (S.rankPick.length > 1 ? 'Clips' : 'Clip') : d[0]} plan`, null);
   reviewCard('Choose how to proceed');
 }
 const PL = i => PLAN_KEYS[i] || 'Web search';
@@ -5172,7 +5173,8 @@ function slideFold(card, on) {
       '#vChat .bigc .htchip .tx{overflow:hidden;text-overflow:ellipsis;min-width:0}' +
       '#vChat .bigc .htchip .sx{flex:none;display:flex;align-items:center;justify-content:center;width:F16;height:F16;margin:F-2 0;padding:0;' +
       'border:0;border-radius:50%;background:none;color:#1A9BC9;cursor:pointer}' +
-      '#vChat .bigc .htchip .sx svg{width:F10;height:F10}#vChat .bigc .htchip .sx:active{background:rgba(73,198,239,.2)}')
+      '#vChat .bigc .htchip .sx svg{width:F10;height:F10}#vChat .bigc .htchip .sx:active{background:rgba(73,198,239,.2)}' +
+      '#vChat .bigc .slash.tplhid{opacity:0!important;pointer-events:none!important}')
       .replace(/F(-?\d+(?:\.\d+)?)/g, 'calc(var(--f)*$1)');
     document.head.appendChild(st);
     var XS2 = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
@@ -5188,9 +5190,12 @@ function slideFold(card, on) {
       var bta = document.getElementById('bta'), row = bta && bta.parentNode, ch = row && row.querySelector('.htchip');
       var sl = row && row.querySelector('.slash'), t = homeNow ? picked : null;
       if (!t || !sl || sl.hidden || !sl.offsetWidth) {
+        if (sl && sl.classList.contains('tplhid')) sl.classList.remove('tplhid');   // the tool chip comes back
         if (ch) { ch.remove(); if (bta) { bta.style.paddingTop = ''; bta.dispatchEvent(new Event('input', { bubbles:true })); } }
         return;
       }
+      /* PM 2026-12-15: a picked template REPLACES the tool chip — only the template chip shows, in the tool chip's place */
+      if (!sl.classList.contains('tplhid')) sl.classList.add('tplhid');
       if (!ch) { ch = document.createElement('span'); ch.className = 'htchip'; row.insertBefore(ch, bta); }
       if (ch.dataset.n !== t.name) {
         ch.dataset.n = t.name;
@@ -5202,9 +5207,9 @@ function slideFold(card, on) {
       if (bta.__bp == null) bta.__bp = bta.style.paddingTop ? 0 : (parseFloat(cs.paddingTop) || 0);   // the box's own top padding, read before we add to it
       var lh = parseFloat(cs.lineHeight) || fs * 1.2, top = (bta.offsetTop + bta.__bp - bta.scrollTop) + 'px';
       ch.style.fontSize = cs.fontSize; ch.style.visibility = sl.style.visibility;
-      var left = sl.offsetLeft + sl.offsetWidth + gap, right = bta.offsetLeft + bta.clientWidth;
+      var left = sl.offsetLeft, right = bta.offsetLeft + bta.clientWidth;
       ch.style.left = left + 'px'; ch.style.maxWidth = Math.max(40, right - left) + 'px';
-      /* two chips can fill the first line: then the prompt starts on the line below them, not squeezed (or cut) after them */
+      /* a long template name can fill the first line: then the prompt starts on the line below, not squeezed (or cut) after it */
       var wrap = right - (left + ch.offsetWidth + gap) < bta.clientWidth * 0.25;
       var pad = wrap ? (bta.__bp + lh) + 'px' : '', ind = wrap ? '0px' : Math.round(left - bta.offsetLeft + ch.offsetWidth + gap) + 'px';
       var moved = bta.style.paddingTop !== pad;
@@ -5924,16 +5929,14 @@ document.addEventListener('click', function (e) {
   /* 2 — send: read the photo, offer the templates */
   var _send = sendFirst;
   sendFirst = function () { if (on()) return TOOLS[S.quick].text ? t2Send() : i2vSend(); return _send.apply(this, arguments); };
-  /* Vita 2026-12-15: the bubble repeats what the box showed — the tool, the template (if any), then the text
+  /* Vita 2026-12-15: the bubble repeats what the box showed — the chip (template if picked, else tool), then the text
      the box held — not the hidden quick-action sentence ("Make me do the moves from this dance video") */
   function homeMe(hp, text, tool, shown) {
     if (!tool) return '<div class="me">' + (hp ? '<span class="sl">' + esc(hp.name) + '</span> ' : '') + esc(text) + '</div>';
-    return '<div class="me"><span class="sl">' + esc(tool) + '</span>' + (hp ? '<span class="sldot"> · </span><span class="sl">' + esc(hp.name) + '</span>' : '') +
-      (shown ? ' ' + esc(shown) : '') + '</div>';
+    /* PM 2026-12-15: a picked template replaces the tool chip, in the box and so in the bubble */
+    return '<div class="me"><span class="sl">' + esc(hp ? hp.name : tool) + '</span>' + (shown ? ' ' + esc(shown) : '') + '</div>';
   }
-  (function () { var st = document.createElement('style');
-    st.textContent = '#vChat .me .sldot{color:#28B1DE;font-weight:600}';   // the dot between tool and template, in the token's blue
-    document.head.appendChild(st); })();
+
   async function i2vSend() {
     var hp = window.TPLMODE.pick ? window.TPLMODE.pick() : null;     // a template picked on the start screen
     var ph = (S.atts || []).filter(function (a) { return !a.d; });
