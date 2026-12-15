@@ -5765,7 +5765,8 @@ document.addEventListener('click', function (e) {
     await stream(c2, 'Want to make another one, or try something else?');
     var SUGS = sugs();
     var sg = line(c2, '<div class="i2vsug">' + SUGS.map(function (x, i) {
-      return '<button type="button" data-i="' + i + '">' + (i ? '' : AGAIN) + '<span>' + x[0] + '</span>' + ARR + '</button>'; }).join('') + '</div>');
+      /* Vita 2026-12-15 (Figma 2444:62653): blue wand, "Make another" regular, the tool name semibold */
+      return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="again"') + '>' + (i ? '' : AGAIN) + '<span>' + (i ? x[0] : x[0].replace(/^Make another /, 'Make another <b>') + '</b>') + '</span>' + ARR + '</button>'; }).join('') + '</div>');
     sg.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
       if (sg.classList.contains('done')) return; sg.classList.add('done'); b.classList.add('on');
       var x = SUGS[+b.dataset.i]; x[1](x[0]);
@@ -6315,7 +6316,9 @@ document.addEventListener('click', function (e) {
     '#vChat .i2vsug button{display:inline-flex;align-items:center;gap:calc(var(--f)*6);max-width:100%;min-height:calc(var(--f)*32);padding:calc(var(--f)*7) calc(var(--f)*10) calc(var(--f)*7) calc(var(--f)*12);border:1px solid #C9EAF7;border-radius:calc(var(--f)*10);background:#fff;color:#212127;font:inherit;font-size:calc(var(--f)*12);font-weight:500;line-height:calc(var(--f)*16);text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(33,33,39,.06);transition:background .15s,border-color .15s,transform .1s}',
     '#vChat .i2vsug button:hover{background:#F2FAFE;border-color:#49C6EF}',
     '#vChat .i2vsug button:active{transform:scale(.98)}',
-    '#vChat .i2vsug .ic{flex:none;width:calc(var(--f)*14);height:calc(var(--f)*14);color:#28B1DE}',
+    '#vChat .i2vsug .ic{flex:none;width:calc(var(--f)*14);height:calc(var(--f)*14);color:#49C6EF;margin-right:calc(var(--f)*-2)}',
+    '#vChat .i2vsug button.again{font-weight:400}',
+    '#vChat .i2vsug button.again b{font-weight:600}',
     '#vChat .i2vsug .ar{flex:none;width:calc(var(--f)*12);height:calc(var(--f)*12);color:#9C9CAA}',
     '#vChat .i2vsug.done button{cursor:default;pointer-events:none;opacity:.45}',
     '#vChat .i2vsug.done button.on{opacity:1;background:#F2FAFE;border-color:#49C6EF}',
