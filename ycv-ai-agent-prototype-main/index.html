@@ -5985,9 +5985,9 @@ document.addEventListener('click', function (e) {
   var MODE_T2I = Object.assign({}, MODE_IMG, { why:'your prompt' });
   var T2S = { t2v:{ ratio:'16:9', dur:'5s' }, t2i:{ ratio:'Auto', q:'2K', n:'1' } };
   var T2M = { t2v:'Kling 4.0 Flash', t2i:'Kling Image 4.0' };
-  var T2OPT = { t2v:[['ratio', 'Aspect Ratio', ['16:9', '1:1', '9:16', '21:9'], 3],
+  var T2OPT = { t2v:[['ratio', 'Aspect Ratio', ['9:16', '16:9', '1:1', '21:9'], 3],
                      ['dur', 'Duration', '5 6 7 8 9 10'.split(' ').map(function (x) { return x + 's'; }), 3]],
-                t2i:[['ratio', 'Aspect Ratio', ['Auto', '1:1', '3:4', '4:3', '9:16', '16:9', '21:9'], 3],
+                t2i:[['ratio', 'Aspect Ratio', ['Auto', '9:16', '16:9', '4:3', '1:1', '3:4', '21:9'], 3],
                      ['q', 'Quality of image', ['2K', '4K', '8K'], 3],
                      ['n', 'Number of Output', ['1', '2', '3', '4'], 4]] };
   var TAGS = [['Lens', ['Zoom in', 'Zoom out', 'Follow the moving subject', 'Handheld camera', 'Stationary camera', 'Rotates around the subject', 'Fisheye lens']],
@@ -6254,7 +6254,7 @@ document.addEventListener('click', function (e) {
     function tile(f, v) {
       var r = t2R(v), ic = '';
       if (f === 'ratio') ic = v === 'Auto' ? '<svg class="au" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>'
-        : '<i style="width:calc(var(--f)*' + (r >= 1 ? 14 : Math.round(14 * r)) + ');height:calc(var(--f)*' + (r >= 1 ? Math.max(5, Math.round(14 / r)) : 14) + ')"></i>';
+        : (function (wh) { return '<i class="rshape" style="--rw:' + wh[0] + ';--rh:' + wh[1] + '"></i>'; })(RSHAPE[v] || (r >= 1 ? [18, Math.max(7, Math.round(18 / r))] : [Math.round(18 * r), 18]));   /* Vita 2026-12-15: same tile as the Ratio card (Figma 2204:275804) */
       return '<button type="button" class="op' + (cur[f] === v ? ' on' : '') + '" data-f="' + f + '" data-v="' + v + '">' + ic + '<span>' + v + '</span></button>';
     }
     p.innerHTML = '<div class="choose i2va t2c" data-pick="1" role="group" aria-label="Settings">' +
@@ -6354,6 +6354,13 @@ document.addEventListener('click', function (e) {
     '#device #vChat #panel .t2c .gr:not(.g-ratio){display:grid;grid-auto-flow:column;grid-auto-columns:1fr}',
     '#device #vChat #panel .t2c .gr:not(.g-ratio) .op{min-width:0;width:100%}',
     '#device #vChat #panel .t2c .op.on{border:2px solid #28B1DE;background:#F2FBFE}',
+    /* Vita 2026-12-15: Aspect Ratio tiles match the Ratio card (Figma 2204:275804): 32 high, thin grey line, 20 icon box, 11 medium grey label; picked = 2px blue line + 10% blue */
+    '#device #vChat #panel .t2c .gr.g-ratio .op{height:calc(var(--f)*32);gap:calc(var(--f)*4);padding:0;border:.6px solid #C9CED7;font-size:calc(var(--f)*11);font-weight:500;color:#676779}',
+    '#device #vChat #panel .t2c .gr.g-ratio .op.on{border:2px solid #49C6EF;background:linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff;color:#212127}',
+    '#device #vChat #panel .t2c .gr.g-ratio .rshape{flex:none;display:flex;align-items:center;justify-content:center;width:calc(var(--f)*20);height:calc(var(--f)*20);background:none!important}',
+    '#device #vChat #panel .t2c .gr.g-ratio .rshape::before{content:"";width:calc(var(--f)*var(--rw));height:calc(var(--f)*var(--rh));border-radius:calc(var(--f)*1.1);background:rgba(33,33,39,.10)}',
+    '#device #vChat #panel .t2c .gr.g-ratio .op .au{width:calc(var(--f)*16);height:calc(var(--f)*16);color:#9C9CAA}',
+    '#device #vChat #panel .t2c .gr.g-ratio .op.on .au{color:#9C9CAA}',
     '#device #vChat #panel .t2c .op i{display:block;flex:none;border-radius:calc(var(--f)*2);background:#C9CED7}',
     '#device #vChat #panel .t2c .op.on i{background:#28B1DE}',
     '#device #vChat #panel .t2c .op .au{width:calc(var(--f)*14);height:calc(var(--f)*14);color:#9C9CAA}',
