@@ -1517,7 +1517,8 @@ async function rankStart(c){
   const tb = p.querySelector('tbody');
   for (let i = 0; i < RANK.length; i++){ const r = RANK[i];
     tb.insertAdjacentHTML('beforeend', `<tr><td>${i+1}</td><td>${r[0]}<i>~${r[1]} sec</i></td><td>${esc(r[2])}</td><td>${r[3].toFixed(1)}/10</td></tr>`); scrollEnd(); await sleep(200); }
-  await stream(c, 'I’d post #1 and #2 first: they have the clearest payoff. So far I’ve only found these moments and suggested where to cut. Nothing has been cut or exported yet. Which ones should I make?');
+  await stream(c, 'I’d post #1 and #2 first: they have the clearest payoff. So far I’ve only found these moments and suggested where to cut. Nothing has been cut or exported yet.');
+  await stream(c, 'Which ones should I make?', 'rkq');   // Vita 2026-12-15: the question on its own line, bold
   askType('Reply with numbers, e.g. 1, 2, 3…', 'Make 1, 2 and 3', 'rank');
 }
 async function onRank(t){
@@ -2225,6 +2226,7 @@ newChat(); S.view='projects'; renderProjects();
 #vChat .meta b{color:#676779}
 #vChat .plan{gap:calc(var(--f)*12)}
 /* Vita 2026-12-15: Long video to clips — ranking table before the plan */
+#vChat .rkq{font-weight:600;font-size:calc(var(--f)*13);line-height:calc(var(--f)*18)}
 #vChat .rk{width:100%;border-collapse:collapse;border:1px solid #E6E6EB;border-radius:calc(var(--f)*10);overflow:hidden;border-spacing:0;
   font-size:calc(var(--f)*11);line-height:calc(var(--f)*15);color:#212127;table-layout:fixed}
 #vChat .rk th{font-weight:600;color:#676779;text-align:left;background:#F6F6F8;padding:calc(var(--f)*6) calc(var(--f)*5);vertical-align:bottom}
