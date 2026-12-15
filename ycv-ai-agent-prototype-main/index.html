@@ -3763,7 +3763,8 @@ function slideFold(card, on) {
 /* vHERO — the start screen carries six goals in Figma's order, AI MV last (1886:547985) */
 (function heroGoals() {
   if (typeof GOALS === 'undefined') return;
-  var want = ['Auto Edit', 'Video Editing', 'AI Shorts', 'AI Creation', 'Beauty', 'Photo Editing', 'AI MV'];
+  /* Vita 2026-12-15: Video Editing first */
+  var want = ['Video Editing', 'Auto Edit', 'AI Shorts', 'AI Creation', 'Beauty', 'Photo Editing', 'AI MV'];
   /* AI MV has no thumbnail in the agent's image map, so one frame of the launcher's own
      ai_mv.mp4 was inlined here; it is now a 144x144 frame of the J-Pop Idol clip, the
      thumbnail Figma 1886:547998 uses (file: assets/images/agent/goal-ai-mv.jpg). */
