@@ -705,11 +705,13 @@ if (window.visualViewport){
     clearInterval(qsRoom.t);
     const vc = document.getElementById('vChat'), qs = document.getElementById('qs');
     if (!vc || !qs) return;
-    if (!kb) { vc.style.removeProperty('--qsb'); qs.scrollTop = 0; return; }
+    const hero = document.getElementById('hero');
+    if (!kb) { vc.style.removeProperty('--qsb'); vc.style.removeProperty('--herob'); qs.scrollTop = 0; if (hero) hero.scrollTop = 0; return; }
     const fit = () => {
       const tr = vc.querySelector('.ttray.home'), bc = document.getElementById('bigc'), dk = document.getElementById('dock');
       const ob = [tr, bc, dk].find(e => e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0');
       if (ob) vc.style.setProperty('--qsb', Math.max(0, vc.clientHeight - ob.offsetTop + 4) + 'px');
+      if (dk && dk.offsetParent) vc.style.setProperty('--herob', Math.max(0, vc.clientHeight - dk.offsetTop + 4) + 'px');
     };
     fit(); qsRoom.t = setInterval(() => { if (!dev.classList.contains('kb')) clearInterval(qsRoom.t); else fit(); }, 250);
   };
@@ -2692,7 +2694,8 @@ body,#device{touch-action:manipulation}
 /* Vita 2026-12-16: with the phone keyboard up the start screen hides its tab bar, and the composer sits on the keyboard */
 #device.kb #vChat.nav-on > nav.tabbar.fg { display:none; }
 #device.kb #vChat.nav-on .dock { bottom:0; }
-#device.kb #vChat.nav-on .hero { bottom:calc(var(--bb) + var(--bch,60px) + 12px); }
+#device.kb #vChat.nav-on .hero { bottom:var(--herob, calc(var(--bb) + var(--bch,60px) + 12px)); }   /* ends right above the reply bar (set in qsRoom) */
+#device.kb #vChat.nav-on #bigc { visibility:hidden; }   /* the start screen's unused big composer sat behind the tab bar; with the bar gone it peeked out above the reply bar */
 /* vDRAG — the choice card gets a grabber: drag down to fold it to its title bar, drag up
    (or tap the bar) to open it again. Figma 1940:29525. */
 #vChat .choose{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
@@ -2734,7 +2737,7 @@ body,#device{touch-action:manipulation}
 /* s1 gap 6 · s1→s2 16 · label→row 6 · s2→s3 16 */
 #vChat .qs{top:calc(var(--st) + var(--f)*40 + var(--f)*16);bottom:auto}
 /* Vita 2026-12-16: with the phone keyboard up, the title and tools scroll in the room left between the top bar and the tray / composer */
-#device.kb #vChat .qs{bottom:var(--qsb,0px);overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#device.kb #vChat .qs{top:calc(var(--st) + var(--f)*40);padding-top:calc(var(--f)*16);bottom:var(--qsb,0px);overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #device.kb #vChat .qs::-webkit-scrollbar{display:none}
 #device.kb #vChat .qs::before{display:none}   /* its 400px white tail made blank room to scroll into */
 #vChat .qhd{margin:0 calc(var(--f)*16) calc(var(--f)*6);
@@ -5092,12 +5095,12 @@ function slideFold(card, on) {
     '#vChat .ttray .va{font-size:F12;font-weight:600;gap:F2}',
     '#vChat .ttray .va svg{width:F9;height:F9}',
     '#vChat .ttray .ls{gap:F7;padding:F10 F16 F2;scroll-padding-left:F16}',   /* Vita 2026-12-16: gap 5 → 7 */
-    '#vChat .ttray .tplt{flex:0 0 F44;width:F44}',   /* Vita 2026-12-16: portrait thumbs keep their shape and are 44 wide; landscape and square ones are 44 high (was 40), scaled down in proportion (Figma 42 x 56 shape) */
-    '#vChat .ttray .tplt i{height:calc(F44 * 4 / 3);border-radius:F7;margin-bottom:0;box-shadow:inset 0 0 0 .5px #C9CED7,0 F1.7 F5 rgba(153,51,128,.12)}',
+    '#vChat .ttray .tplt{flex:0 0 F46;width:F46}',   /* Vita 2026-12-16: base size 46 (was 40, then 44) — portrait thumbs keep their shape and are 46 wide; landscape and square ones are 46 high, scaled down in proportion (Figma 42 x 56 shape) */
+    '#vChat .ttray .tplt i{height:calc(F46 * 4 / 3);border-radius:F7;margin-bottom:0;box-shadow:inset 0 0 0 .5px #C9CED7,0 F1.7 F5 rgba(153,51,128,.12)}',
     '#vChat .ttray .tplt em,#vChat .ttray .tplt span{display:none}',
     '.tplsheet.one .cats,.tplsheet.one .hd .ab,.tplsheet.one .sec > b,.tplsheet.one .sec > small{display:none}',
-    '#vChat .ttray .tplt.wide{flex-basis:max(F44, calc(F44 * var(--r)));width:max(F44, calc(F44 * var(--r)))}',   /* Vita 2026-12-16: portrait 44 wide, landscape 44 high */
-    '#vChat .ttray .tplt.wide i{height:max(F44, calc(F44 / var(--r)))}',   // a 16:9 template keeps its shape in the tray
+    '#vChat .ttray .tplt.wide{flex-basis:max(F46, calc(F46 * var(--r)));width:max(F46, calc(F46 * var(--r)))}',   /* Vita 2026-12-16: portrait 46 wide, landscape 46 high */
+    '#vChat .ttray .tplt.wide i{height:max(F46, calc(F46 / var(--r)))}',   // a 16:9 template keeps its shape in the tray
     '#vChat .ttray .tplt.on i::before{border-radius:F10}',
     '#vChat .ttray.min{z-index:2;align-self:center;width:max-content;max-width:calc(100% - F32);margin:0 auto F-10;padding:F6;border:1.5px solid #49C6EF;border-bottom:0;border-radius:F16 F16 0 0;background:linear-gradient(90deg,#E2F7FF,#FFECF6 55%,#fff);box-shadow:0 F-2 F8 rgba(33,33,39,.2)}',
     '#vChat .ttray.min::before{display:none}',
@@ -6006,12 +6009,13 @@ document.addEventListener('click', function (e) {
     sh.addEventListener('click', function (e) {
       var g = e.target.closest && e.target.closest('.gi'); if (!g || g.classList.contains('on')) return;
       sh.querySelectorAll('.gi.on').forEach(function (x) { if (x !== g) x.click(); });   // picking another photo swaps it
-      setTimeout(function () { var add = sh.querySelector('#kAdd'); if (add && sh.querySelector('.gi.on')) { add.click(); setTimeout(autoPrompt, 450); } }, 120);
+      setTimeout(function () { var add = sh.querySelector('#kAdd'); if (add && sh.querySelector('.gi.on')) { add.click(); if (on()) setTimeout(autoPrompt, 450); } }, 120);
     }, true);
   }
   /* Vita 2026-12-15: in Image to Video / Image to Image / Motion Swap the + opens the same photo-only picker */
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('#bAdd'); if (!a || !on() || TOOLS[S.quick].text) return;
+    var a = e.target.closest && e.target.closest('#bAdd');   /* Vita 2026-12-16: on AI Creation the + is always one photo, tool picked or not */
+    if (!a || !(S && S.goal === 'AI Creation') || (TOOLS[S.quick] && TOOLS[S.quick].text)) return;
     e.stopImmediatePropagation(); e.preventDefault();
     if (!document.querySelector('.sheet.pk')) openI2VPicker();
   }, true);
