@@ -428,6 +428,9 @@ input,textarea{font:inherit;color:inherit;border:0;outline:0;background:transpar
 #device #vChat #panel .choose > .cwrap{padding-left:calc(var(--f)*4);padding-right:calc(var(--f)*4)}
 #device #vChat #panel .choose > .opt:not(.rec):not(.mrow) > div{min-height:0}
 #device #vChat #panel .choose > .opt:not(.rec):not(.mrow) > div > .b{margin-top:0}
+/* Vita 2026-12-16: music list — the cover sits 8 from the left, the same as above and below */
+#device #vChat #panel .choose > .mrow:has(> .vav.mic){padding-left:calc(var(--f)*8)}
+#device #vChat #panel .choose > .mrow > .vav.mic{margin-left:0}
 #device #vChat #panel .choose > .ownhint{padding:0 calc(var(--f)*4);font-size:calc(var(--f)*10);line-height:calc(var(--f)*12);letter-spacing:.2px;color:#676779;text-wrap:balance}
 </style>
 </head>
@@ -497,7 +500,7 @@ QUICK['Auto Edit'] = QUICK['Video Editing'];
    goals, and the section label under each caption. */
 const AGI = '../assets/images/agent/';
 const TOOLGOALS = ['Video Editing','AI Creation','Beauty','Photo Editing'];
-const QSL = {'Auto Edit':'Choose a skill to start','AI MV':'Choose a skill to start','AI Shorts':'Get inspired (Optional)',
+const QSL = {'Auto Edit':'Try a style to start (Optional)','AI MV':'Choose a skill to start','AI Shorts':'Get inspired (Optional)',
   'Video Editing':'Quick Start from Tools (Optional)','AI Creation':'Quick Start from Tools (Optional)','Beauty':'Quick Start from Tools (Optional)','Photo Editing':'Quick Start from Tools (Optional)'};
 QUICK['Auto Edit'] = [['Daily vlog','ae-daily-vlog'],['Travel memo','ae-travel-memo'],['Destination Guide','ae-destination-guide'],['Kids & family','ae-kids-family'],['Celebrate a moment','ae-celebrate-a-moment']];
 QUICK['Auto Edit'].forEach(([,id]) => { window.IMG[id] = '../assets/videos/autoedit/' + id.slice(3) + '.jpg'; });   // Vita 2026-12-14: style tiles play muted clips from assets/videos/autoedit/
