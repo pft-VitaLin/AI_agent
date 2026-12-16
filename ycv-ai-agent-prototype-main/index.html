@@ -4595,14 +4595,9 @@ function slideFold(card, on) {
     '.tplsheet .bd{flex:1;overflow-y:auto;padding:0 calc(var(--u)*16) calc(var(--u)*24);scrollbar-width:none}',
     '.tplsheet .sec{margin-bottom:calc(var(--u)*16)}.tplsheet .sec.best b{margin-bottom:calc(var(--u)*2)}.tplsheet .sec.best small{display:block;font-size:calc(var(--u)*11);color:#676779;margin-bottom:calc(var(--u)*8)}.tplsheet .grid{margin-top:0}',
     '.tplsheet .sec b{display:block;font-size:calc(var(--u)*14);margin-bottom:calc(var(--u)*8)}',
-    '.tplsheet .rw{display:flex;gap:calc(var(--u)*6);overflow-x:auto;scrollbar-width:none;margin-right:calc(var(--u)*-16)}.tplsheet .rw .tplt{--g:calc(var(--u)*6)}',
     '.tplsheet .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*10) calc(var(--u)*6)}.tplsheet .grid .tplt{flex:none}',
-    /* Vita 2026-12-14: wide (16:9) templates keep their shape; in a row they stay as tall as the 3:4 ones and get wider */
+    /* Vita 2026-12-14: wide (16:9) templates keep their shape */
     '.tplt.wide i{aspect-ratio:var(--r)}',
-    /* Vita 2026-12-14: B rows end with 16 of room after the last thumb (6 gap + 10 spacer) */
-    '.tplsheet .rw::after{content:"";flex:0 0 calc(var(--u)*10)}',
-    '.tplsheet .rw .tplt.wide{flex-basis:calc((100% - var(--g,6px) * 3) / 3.5 * 4 / 3 * var(--r))}',
-    '.tplsheet .rw .tplt{min-width:0}',   // Vita 2026-12-14: a long name must not widen its card (all rows the same height)
     /* preview */
     /* Vita 2026-12-14: synced to Figma chat_template_preview 2139:43737 — ycv/bg page, video 84→649,
        85px fade at the video bottom into the page colour; AI badge, sound, Next Template, Use It laid out as in Figma.
@@ -4725,27 +4720,19 @@ function slideFold(card, on) {
 
   /* See all: the Templates sheet at full height */
   var sheet = null;
-  /* vSHEETAB (Vita 2026-12-14) — See all comes in two layouts, switched in the bar under the phone:
-     A — a two-column waterfall per category (cards of mixed heights, name below);
-     B — the first version: one row per category that scrolls sideways.
-     Both list every category in one scroll. The tabs on top follow it: the tab of the section in
-     view lights up (and scrolls into view), and a tab jumps to its section. */
-  var SHEETV = /[?&]sheet=b/i.test(location.search) ? 'B' : 'A';
-  (function abToggle() {
+  /* See all (Vita 2026-12-14): a two-column waterfall per category (cards of mixed heights, name below),
+     every category in one scroll. The tabs on top follow it: the tab of the section in view lights up
+     (and scrolls into view), and a tab jumps to its section. The sideways-row layout (B) was dropped 2026-12-16. */
+  (function sheetCss() {
     var css2 = document.createElement('style');
     css2.textContent = [
-      /* the A / B switch sits in the sheet header, between the title and ✕ (prototype-only control) */
-      '.tplsheet .hd .ab{display:inline-flex;margin-left:auto;margin-right:calc(var(--u)*12);padding:calc(var(--u)*2);border-radius:999px;background:#F1F1F3}',
-      '.tplsheet .hd .ab button{width:auto!important;height:calc(var(--u)*24)!important;padding:0 calc(var(--u)*10)!important;border-radius:999px;font:inherit;font-size:calc(var(--u)*11);font-weight:600;color:#676779;white-space:nowrap}',
-      '.tplsheet .hd .ab button.on{background:#fff;color:#212127;box-shadow:0 1px 3px rgba(0,0,0,.12)}',
-      '.tplsheet.noanim .sh,.tplsheet.noanim .dim{animation:none}',
       '.tplsheet .bd{position:relative;scroll-behavior:auto}',
       '.tplsheet .sec{scroll-margin-top:0}',
       '.tplsheet .wf{display:flex;gap:calc(var(--u)*8);align-items:flex-start}',
       '.tplsheet .wf .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(var(--u)*12)}',
       '.tplsheet .wf .tplt{flex:none;width:100%}',
       '.tplsheet .wf .tplt i{border-radius:calc(var(--u)*12);margin-bottom:calc(var(--u)*3)}',
-      '.tplsheet .wf .tplt span{font-size:calc(var(--u)*10);line-height:calc(var(--u)*12)}',   // Vita 2026-12-14: same as B rows (regular, #676779)
+      '.tplsheet .wf .tplt span{font-size:calc(var(--u)*10);line-height:calc(var(--u)*12)}',   // Vita 2026-12-14: regular, #676779
       '.tplsheet.vA .sec{margin-bottom:calc(var(--u)*20)}',
       /* tabs = Figma page_nav_list 2139:43616: 28 high, radius 8, 13 medium; off white + #C9CED7 60% line, #676779;
          on #49C6EF filled, white; a 4px #F23B77 dot marks what is new */
@@ -4759,14 +4746,12 @@ function slideFold(card, on) {
   })();
   var TABEMO = { 'Dance Moves':'🪇', 'Aesthetic':'🫧', 'Summer Fun':'☀️', 'Trending':'👻', 'Text to Video':'🎬', 'AI Shorts':'⚡', 'Video Ads':'📣', 'AI MV':'🎤' };
   var RAT = [0.75, 0.62, 0.8, 0.68, 0.72, 0.6, 0.78, 0.66];            // waterfall card shapes (w / h)
-  function openSheet(swap) {
+  function openSheet() {
     closeSheet(true);
-    var one = !!MODE && CATS.length === 1, SV = one ? 'A' : SHEETV;   // Vita 2026-12-14: Motion Swap has no categories — no tabs, waterfall only
-    sheet = document.createElement('div'); sheet.className = 'tplsheet v' + SV + (one ? ' one' : '') + (swap ? ' noanim' : '');
+    var one = !!MODE && CATS.length === 1;   // Vita 2026-12-14: Motion Swap has no categories — no tabs
+    sheet = document.createElement('div'); sheet.className = 'tplsheet vA' + (one ? ' one' : '');
     sheet.innerHTML = '<div class="dim"></div><div class="sh" role="dialog" aria-label="Templates"><div class="gr"></div>' +
-      '<div class="hd"><span>Templates</span><span class="ab" role="group" aria-label="Layout">' +
-      ['A', 'B'].map(function (v) { return '<button type="button" data-v="' + v + '" class="' + (v === SHEETV ? 'on' : '') + '">' + (v === 'A' ? 'A 瀑布流' : 'B 橫列') + '</button>'; }).join('') +
-      '</span><button type="button" class="cx" aria-label="Close">' + XS.replace('2.4', '2') + '</button></div>' +
+      '<div class="hd"><span>Templates</span><button type="button" class="cx" aria-label="Close">' + XS.replace('2.4', '2') + '</button></div>' +
       '<div class="cats" role="tablist"></div><div class="bd"></div></div>';
     var cats = sheet.querySelector('.cats'), bd = sheet.querySelector('.bd');
     var best = SUGGEST.slice();
@@ -4782,22 +4767,16 @@ function slideFold(card, on) {
       cats.appendChild(b); tabs.push(b);
       var sec = document.createElement('div'); sec.className = 'sec' + (si || MODE ? '' : ' best');
       sec.innerHTML = '<b>' + esc(sc.title) + '</b>' + (sc.sub ? '<small>' + esc(sc.sub) + '</small>' : '');
-      if (SV === 'A') {
-        var wf = document.createElement('div'); wf.className = 'wf';
-        var cols = [document.createElement('div'), document.createElement('div')], hs = [0, 0];
-        cols.forEach(function (c) { c.className = 'col'; wf.appendChild(c); });
-        sc.items.forEach(function (t, i) {
-          var r = t.r || 0.75, b2 = thumb(t), k = hs[0] <= hs[1] ? 0 : 1;   // Vita 2026-12-14: the source's own shape
-          b2.querySelector('i').style.aspectRatio = String(r);
-          b2.onclick = function () { openPreview(sc.items, i); };
-          cols[k].appendChild(b2); hs[k] += 1 / r + 0.12;
-        });
-        sec.appendChild(wf);
-      } else {
-        var rw = document.createElement('div'); rw.className = 'rw';
-        sc.items.forEach(function (t, i) { var b2 = thumb(t); b2.onclick = function () { openPreview(sc.items, i); }; rw.appendChild(b2); });
-        sec.appendChild(rw);
-      }
+      var wf = document.createElement('div'); wf.className = 'wf';
+      var cols = [document.createElement('div'), document.createElement('div')], hs = [0, 0];
+      cols.forEach(function (c) { c.className = 'col'; wf.appendChild(c); });
+      sc.items.forEach(function (t, i) {
+        var r = t.r || 0.75, b2 = thumb(t), k = hs[0] <= hs[1] ? 0 : 1;   // Vita 2026-12-14: the source's own shape
+        b2.querySelector('i').style.aspectRatio = String(r);
+        b2.onclick = function () { openPreview(sc.items, i); };
+        cols[k].appendChild(b2); hs[k] += 1 / r + 0.12;
+      });
+      sec.appendChild(wf);
       bd.appendChild(sec); els.push(sec);
     });
     // Vita 2026-12-14: no blank pad under the last section; at the bottom the last tab lights up,
@@ -4828,9 +4807,6 @@ function slideFold(card, on) {
     setTab(0);
     sheet.querySelector('.dim').onclick = function () { closeSheet(); };
     sheet.querySelector('.hd .cx').onclick = function () { closeSheet(); };
-    sheet.querySelectorAll('.hd .ab button').forEach(function (x) {
-      x.onclick = function () { if (x.dataset.v === SHEETV) return; var at = cur; SHEETV = x.dataset.v; openSheet(at || true); };
-    });
     // drag the grabber down to close
     var gr = sheet.querySelector('.gr'), sh = sheet.querySelector('.sh'), y0 = null;
     gr.style.touchAction = 'none'; gr.style.cursor = 'grab';
@@ -4838,12 +4814,9 @@ function slideFold(card, on) {
     gr.addEventListener('pointermove', function (e) { if (y0 !== null) sh.style.transform = 'translateY(' + Math.max(0, e.clientY - y0) + 'px)'; });
     gr.addEventListener('pointerup', function (e) { var d = y0 === null ? 0 : e.clientY - y0; y0 = null; sh.style.transform = ''; if (d > 80) closeSheet(); });
     dev.scrollLeft = dev.scrollTop = 0;     // the frame clips, but a stray scrollIntoView can still shift it
-    if (!swap) {
-      sheet.classList.add('slide');
-      sh.addEventListener('animationend', function () { sheet && sheet.classList.remove('slide'); sh.style.willChange = 'auto'; }, { once:true });
-    }
+    sheet.classList.add('slide');
+    sh.addEventListener('animationend', function () { sheet && sheet.classList.remove('slide'); sh.style.willChange = 'auto'; }, { once:true });
     dev.appendChild(sheet);
-    if (typeof swap === 'number' && swap > 0) { bd.scrollTop = els[swap].offsetTop; setTab(swap); landed = bd.scrollTop; }   // switching layout stays on the same category
     mark();
   }
   function closeSheet(now) {
@@ -5185,7 +5158,7 @@ function slideFold(card, on) {
     '#vChat .ttray .tplt{flex:0 0 F46;width:F46}',   /* Vita 2026-12-16: base size 46 (was 40, then 44) — portrait thumbs keep their shape and are 46 wide; landscape and square ones are 46 high, scaled down in proportion (Figma 42 x 56 shape) */
     '#vChat .ttray .tplt i{height:calc(F46 * 4 / 3);border-radius:F7;margin-bottom:0;box-shadow:inset 0 0 0 .5px #C9CED7,0 F1.7 F5 rgba(153,51,128,.12)}',
     '#vChat .ttray .tplt em,#vChat .ttray .tplt span{display:none}',
-    '.tplsheet.one .cats,.tplsheet.one .hd .ab,.tplsheet.one .sec > b,.tplsheet.one .sec > small{display:none}',
+    '.tplsheet.one .cats,.tplsheet.one .sec > b,.tplsheet.one .sec > small{display:none}',
     '#vChat .ttray .tplt.wide{flex-basis:max(F46, calc(F46 * var(--r)));width:max(F46, calc(F46 * var(--r)))}',   /* Vita 2026-12-16: portrait 46 wide, landscape 46 high */
     '#vChat .ttray .tplt.wide i{height:max(F46, calc(F46 / var(--r)))}',   // a 16:9 template keeps its shape in the tray
     '#vChat .ttray .tplt.on i::before{border-radius:F10}',
