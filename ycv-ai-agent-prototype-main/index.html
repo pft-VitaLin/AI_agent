@@ -5129,6 +5129,17 @@ function slideFold(card, on) {
     bar.querySelector('.gb').setAttribute('aria-label', v ? 'Show templates' : 'Hide templates');
     bar.querySelector('.gb').setAttribute('aria-expanded', v ? 'false' : 'true');
   }
+  /* Vita 2026-12-16: while the phone keyboard is up the tray folds to its title bar, and goes back to how
+     the user left it when the keyboard closes. */
+  (function () {
+    var dv = document.getElementById('device'), was = null;
+    if (!dv || !window.MutationObserver) return;
+    new MutationObserver(function () {
+      var kb = dv.classList.contains('kb');
+      if (kb && was === null) { was = mini; if (!mini) setMin(true); }
+      else if (!kb && was !== null) { var w = was; was = null; if (mini !== w) setMin(w); }
+    }).observe(dv, { attributes: true, attributeFilter: ['class'] });
+  })();
   function addThumb(ls, t, list, i, first) {
     var b = thumb(t); if (!(MODE && MODE.still)) b.querySelector('i').insertAdjacentHTML('beforeend', '<em>' + PLAY + '</em>');
     b.onclick = function () { openPreview(list, i); };
