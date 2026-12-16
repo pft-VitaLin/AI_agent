@@ -396,12 +396,12 @@ input,textarea{font:inherit;color:inherit;border:0;outline:0;background:transpar
 <style id="choiceTray">
 /* Vita 2026-12-14: single / multi select follow Figma 2398:65701 again — the framed card stays
    (16 in from the sides, 1.5px #49C6EF, r16, white with a 10% blue wash (Vita 2026-12-16, was 4%), soft blue shadow, p 8/8/12,
-   6 between blocks); options are white cards: p 8 (sides 12 -> 8) and at least 44 high (Vita 2026-12-16), r12, .6px #EBEBEB 70%, 6 apart; a picked card
+   6 between blocks); options are white cards: p 8/10 and at least 44 high, r8 (Vita 2026-12-16), .6px #EBEBEB 70%, 6 apart; a picked card
    adds 30% blue on white (m-blue-alpha-30) and keeps its edge. The ratio grid keeps its own tiles. */
 #device #vChat #panel .choose{gap:calc(var(--f)*6);background:linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff;box-shadow:0 calc(var(--f)*4) calc(var(--f)*14) rgba(27,173,226,.12)}
 #device #vChat #panel .choose .grab i{width:calc(var(--f)*32);height:calc(var(--f)*4);background:rgba(33,33,39,.2)}
-#device #vChat #panel .choose > .opt,#device #vChat #panel .choose > .opt.rec{margin:0;box-sizing:border-box;min-height:calc(var(--f)*44);padding:calc(var(--f)*8);
-  border:.6px solid rgba(235,235,235,.7);border-radius:calc(var(--f)*12);background:#fff}
+#device #vChat #panel .choose > .opt,#device #vChat #panel .choose > .opt.rec{margin:0;box-sizing:border-box;min-height:calc(var(--f)*44);padding:calc(var(--f)*8) calc(var(--f)*10);
+  border:.6px solid rgba(235,235,235,.7);border-radius:calc(var(--f)*8);background:#fff}
 #device #vChat #panel .choose > .opt + .opt{margin-top:0}
 #device #vChat #panel .choose > .opt.on,#device #vChat #panel .choose > .opt.ms.pick{
   background:linear-gradient(rgba(73,198,239,.3),rgba(73,198,239,.3)),#fff}
@@ -2992,7 +2992,8 @@ body,#device{touch-action:manipulation}
 #vChat .choose .own input::placeholder{color:#212127;opacity:.5}
 #vChat .choose .own .mic{flex:0 0 auto;width:calc(var(--f)*24);height:calc(var(--f)*24);
   display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0}
-#vChat .choose .own .mic svg{width:calc(var(--f)*14);height:calc(var(--f)*14);
+#vChat .choose .own .mic svg{width:calc(var(--f)*18);height:calc(var(--f)*18);   /* the drawn mic is 15 tall, as in Figma */
+ 
   stroke:#212127;stroke-width:1.8}
 #vChat .choose .cwrap{display:flex;justify-content:flex-end;position:static;margin:0;
   padding:calc(var(--f)*4) 0 0}
