@@ -511,6 +511,32 @@ const GSEC = [
   ['Nov 16', 'room', [['1583847268964-b28dc8f51f92','0:26'],['1757524503555-b62633f47670','0:18'],['1589834390005-5d4fb9bf3d32','0:14'],['1737898378296-94dc316cd443','0:16'],['1564078516393-cf04bd966897','0:11'],['6254fbb93a5e46ab6a31a3a768f00d53','0:27']]],
   ['Nov 12', 'product', [['1764694187667-f28a05a52c0e','0:08'],['1615396899839-c99c121888b0','0:10'],['1608571423902-eed4a5ad8108','0:09'],['93e4716579855757067dc2ea2d36f553','0:14']]],
 ];
+/* Vita 2026-12-16: what the agent sees in each photo, so its first reply matches the photo the user picked */
+window.PHOTO_SEEN = {
+  'portrait-1':['p','a close-up portrait of a red-haired woman with freckles'], 'portrait-2':['p','a smiling woman with wavy blonde hair outdoors'],
+  'portrait-3':['p','a man in a black turtleneck against a dark backdrop'], 'portrait-4':['s','Mount Fuji framed by cherry blossoms'],
+  'portrait-5':['p','a red-haired woman by a bright blue window frame'], 'portrait-6':['o','a perfume bottle with a soft pink ribbon'],
+  'portrait-7':['p','a woman with her hair blowing against a blue sky'], 'portrait-8':['p','a man in a black sweater in warm studio light'],
+  'portrait-9':['p','a woman with curly hair in a floral red top'], 'portrait-10':['s','a sunset over a lake, framed by palm leaves'],
+  'portrait-11':['o','a perfume bottle with dried flowers in warm light'], 'portrait-12':['p','a young man with tousled dark hair in soft light'],
+  'portrait-13':['p','a woman with dark wavy hair in soft studio light'], 'portrait-14':['p','a woman with long brown hair and a gentle smile'],
+  'portrait-15':['p','a smiling woman with a bob against a purple backdrop'],
+  '510805e70a4d5530628653a8e1a73df0':['r','a bright living room with a tan sofa and plants'], '55254b856c0764bf04bd7b02eaab7b33':['f','a bowl of ramen topped with a fried egg'],
+  '1535471050552-d5a3fb50529f':['s','people walking along the beach under a blue sky'], '1589424987100-72303ec43d04':['g','three friends taking a selfie under a palm tree']
+};
+const PHOTO_LEAD = {p:'Great photo!', g:'Fun photo!', s:'Beautiful shot!', o:'Nice product shot!', f:'Looks tasty!', r:'Lovely place!'};
+function seenFor(sc){   // the first "I see …" line follows the media the user actually added
+  const at = S.atts || [], vids = at.filter(a => a.d);
+  if (at.length && !vids.length){
+    const ds = at.map(a => PHOTO_SEEN[a.id]).filter(Boolean);
+    if (ds.length){ const l = ds.slice(0,3).map(d => d[1]); return (ds.length === 1 ? PHOTO_LEAD[ds[0][0]] : 'Nice photos!') + ' I see ' + (l.length > 1 ? l.slice(0,-1).join(', ') + ' and ' + l[l.length-1] : l[0]) + '.'; }
+  }
+  if (vids.length && !sc.tool && !['guide','clips'].includes(S.scn)){
+    const n = {}; vids.forEach(a => n[a.t] = (n[a.t]||0) + 1); const t = Object.keys(n).sort((a,b) => n[b]-n[a])[0];
+    if (t && t !== S.scn && SCN[t] && SCN[t].seen) return SCN[t].seen;
+  }
+  return sc.seen;
+}
 const GALLERY = GSEC.flatMap(([sec, t, items]) => items.map(([id, d], k) => ({id, d, t, sec: k === 0 ? sec : null})));
 const QMAP = {'Daily vlog':'day','Travel memo':'trip','Destination Guide':'guide','Kids & family':'kids','Celebrate a moment':'party','Video Enhance':'enhance','Object Removal':'remove','Lighting':'relight','Video Denoise':'denoise','Video Expansion':'expand','Long Video to Clips':'clips'};
 const QRATIO = {'Daily vlog':'0~15s | 9:16','Travel memo':'Auto | 9:16','Destination Guide':'Auto | 9:16','Kids & family':'0~15s | 9:16','Celebrate a moment':'0~15s | 9:16','Video Enhance':'Auto | 9:16','Object Removal':'Auto | 9:16','Lighting':'Auto | 9:16','Video Denoise':'Auto | 9:16','Video Expansion':'Auto | 16:9','Long Video to Clips':'0~15s | 9:16'};
@@ -1088,6 +1114,7 @@ async function gotFirstMedia(items){ if (!items.length) return;
   await runAgent(agent(), sc);
 }
 async function runAgent(c, sc){
+  sc = Object.assign({}, sc, { seen: seenFor(sc) });
   await working(c, 'Thinking', `<b>Thought</b> ${sc.think}`, 1400);
   const nV = S.atts.filter(a=>a.d).length, nP = S.atts.length - nV;
   await working(c, 'Analyzing...', `<b>Analyzed</b> ${nV ? sc.watched(nV).replace(/^1 clips/,'1 clip') : ''}${nV&&nP?' + ':''}${nP ? `${nP} photo${nP>1?'s':''}` : ''}`, 1500);
@@ -5874,7 +5901,7 @@ document.addEventListener('click', function (e) {
       { k:"Fantasy", items:["Angel", "Bannerborne", "Blazemode", "Celestial Blade", "Celestial Sword", "Cloud Ride", "Coralverse", "Cyber Halo", "Cyber Skater", "Dark Angel", "Dragon Egg", "Dragon Knight", "Dream Flight", "Dreamland", "Dreamscape", "Dreamshell", "Enchanted", "Evil Fairy", "Fairy", "Firewalk", "Flareman", "Flora Nymph", "Flutter", "Fly Away", "Free Fall", "Gift Magic", "Halloween Spell", "Hanfu Dream", "Ice Queen", "Kaleidoscope", "Lift Off", "Lost Atlantis", "Love Angel", "Lunar Angel", "Medusa", "Mermaid", "Mermaid Princess", "Merry Magic", "Misty Witch", "Moonlit Wave", "Mystic Card", "Mystic Fox", "Noodleverse", "Ocean Odyssey", "Ocean Reverie", "Ocean Sonata", "Ocean Warden", "Origami Skies", "Otherworldly", "Pastel Portal", "Pixie Perch", "Poseidonna", "Quantum", "Sea Witch", "Sky Romance", "Sky Rush Kid", "Skydiving", "Skysurf", "Sorcery", "Space Kid", "Wave Whisper", "Wonderland Dreams", "Xmas Angel"] },
       { k:"Product", items:["Anamorphic Ad", "Apple Bite", "Bubble Tea", "Burger Bite", "Cabriolet", "Chopper Cool", "Food Explosion", "Ice Cream", "Money Flex", "Product Spin", "Splash Showcase", "Splashy", "Storefront Beauty", "Swirling Drink", "Teacup Spin", "Trade Up", "Watermelon", "Whirling Beverage", "Zongzi Wrap"] },
     ];
-  var I2V_FIT = ["Fashion Icon", "Glamour Icon", "Starlet", "Flower Crown", "Oil Painting Goddess", "Vogue Show", "Hair Swap", "Young You"];
+  var I2V_FIT = ["Flower Crown", "Oil Painting Goddess", "Vogue Show", "Hair Swap", "Young You", "Fashion Icon", "Glamour Icon", "Starlet"];   // Vita 2026-12-16: Fashion Icon, Glamour Icon, Starlet moved back
   var CATS = I2V_CATS.map(function (c) { return { k:c.k, root:VR, r:4 / 3, rs:I2V_RS, items:c.items }; });
   var T = window.TPLMODE.T;
   var MODE = {
@@ -5940,6 +5967,20 @@ document.addEventListener('click', function (e) {
   var DEFP = { 'Image to Video':'A soft smile and a slow turn to the camera',
                'Image to Image':'Restyle this portrait as a soft watercolor',
                'Motion Swap':'A short, upbeat dance facing the camera' };
+  /* Vita 2026-12-16: the default prompt follows what is in the photo (a perfume bottle doesn't smile) */
+  var DEFK = { 'Image to Video': { g:'Everyone laughs and waves as the camera drifts in', s:'A slow camera glide as the light gently shifts',
+                                   o:'The bottle turns slowly as soft light glides across the glass', f:'Steam rises as the yolk glistens, slow push-in',
+                                   r:'A slow walk through the room in soft daylight' },
+               'Image to Image': { g:'Restyle this group photo as a bright cartoon', s:'Restyle this scene as a soft watercolor painting',
+                                   o:'Restyle this product as a clean, glossy 3D render', f:'Restyle this dish as a cozy hand-drawn illustration',
+                                   r:'Restyle this room as a warm watercolor sketch' } };
+  var DEFID = { 'Image to Video': { 'portrait-4':'Petals drift down as the camera glides toward Mount Fuji',
+                                    'portrait-10':'Palm leaves sway as the sunset glows over the lake',
+                                    '1535471050552-d5a3fb50529f':'Waves roll in as people stroll along the shore' } };
+  function defFor(tool) {
+    var ph = (S.atts || []).filter(function (a) { return !a.d; })[0], pd = ph && window.PHOTO_SEEN[ph.id];
+    return (ph && DEFID[tool] && DEFID[tool][ph.id]) || (pd && DEFK[tool] && DEFK[tool][pd[0]]) || DEFP[tool] || '';
+  }
   /* Vita 2026-12-15: picking a template types a prompt written for it (any tool, start screen or reply bar) */
   var TPP = {
     'Image to Video': { 'Fashion Icon':'Strike a confident pose, slow push-in',
@@ -5979,7 +6020,7 @@ document.addEventListener('click', function (e) {
   window.TPLPROMPT.homeText = function () { var tl = S.goal === 'AI Creation' ? TOOLS[S.quick] : null; return !!(tl && tl.text); };
   window.I2VDEF = function (anyPick) {
     if (!on() || TOOLS[S.quick].text || !hasPhoto() || (!anyPick && window.TPLMODE && window.TPLMODE.pick && window.TPLMODE.pick())) return '';
-    return DEFP[S.quick] || '';
+    return defFor(S.quick);
   };
   function autoPrompt() {
     var ta = document.getElementById('bta'), p = window.I2VDEF(); if (!ta || !p || ta.value.trim()) return;
@@ -6015,9 +6056,20 @@ document.addEventListener('click', function (e) {
   /* Vita 2026-12-15: in Image to Video / Image to Image / Motion Swap the + opens the same photo-only picker */
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('#bAdd');   /* Vita 2026-12-16: on AI Creation the + is always one photo, tool picked or not */
-    if (!a || !(S && S.goal === 'AI Creation') || (TOOLS[S.quick] && TOOLS[S.quick].text)) return;
+    /* Vita 2026-12-16: Photo Editing's + is one photo too */
+    if (!a || !(S && (S.goal === 'AI Creation' || S.goal === 'Photo Editing')) || (S.goal === 'AI Creation' && TOOLS[S.quick] && TOOLS[S.quick].text)) return;
     e.stopImmediatePropagation(); e.preventDefault();
     if (!document.querySelector('.sheet.pk')) openI2VPicker();
+  }, true);
+  /* Vita 2026-12-16: Video Editing's + picks clips only — Videos tab, no Photos or Live Photos */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('#bAdd'); if (!a || !(S && S.goal === 'Video Editing')) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (document.querySelector('.sheet.pk')) return;
+    openPicker();
+    var sh = [].slice.call(document.querySelectorAll('.sheet.pk')).pop(); if (!sh) return;
+    var vb = sh.querySelector('.pkseg button[data-f="v"]'); if (vb) vb.click();
+    ['p', 'l'].forEach(function (f) { var b = sh.querySelector('.pkseg button[data-f="' + f + '"]'); if (b) b.style.display = 'none'; });
   }, true);
   document.addEventListener('click', function (e) {
     var q = e.target.closest && e.target.closest('#qs .qi'); if (!q) return;
@@ -6058,15 +6110,16 @@ document.addEventListener('click', function (e) {
     await sleep(400);
     /* Vita 2026-12-15: no template — go on with the prompt in the box, or one written for this photo */
     var at = (window.AUTOTXT || {}).bta || '', au = !!at && extra === at.trim();
-    return analyze(extra, hp, hp ? '' : (extra || DEFP[tool] || ''), hp ? (au ? 'tpl' : '') : extra ? (au ? 'def' : 'own') : 'none');
+    return analyze(extra, hp, hp ? '' : (extra || defFor(tool)), hp ? (au ? 'tpl' : '') : extra ? (au ? 'def' : 'own') : 'none');
   }
   function goPicked(hp, extra, au) { window.TPLMODE(TL().mode); S.mode = 'i2vgo'; window.__tplPick = { t:hp, extra:extra || '', auto:!!au }; return i2vReply(''); }
   async function analyze(extra, hp, auto, how) {
     var c = agent();
     await working(c, 'Thinking', '<b>Thought</b> 1s', 1000);
     await working(c, 'Analyzing...', '<b>Analyzed</b> 1 photo', 1300);
-    var tl = TL();
-    await stream(c, tl.look + (extra && !auto && how !== 'tpl' ? ' I’ll keep your note in mind.' : ''));
+    var tl = TL(), pd = window.PHOTO_SEEN[S.i2v.photo], look = tl.look;   /* Vita 2026-12-16: say what is in the photo */
+    if (pd) look = 'I see ' + pd[1] + '. ' + (pd[0] === 'p' ? look : look.replace('A clear portrait with good light', 'Good light and a clear subject').replace('a clear, full view of the person', 'a clear view of the subject').replace('A clear, full view of the person', 'A clear view of the subject'));
+    await stream(c, look + (extra && !auto && how !== 'tpl' ? ' I’ll keep your note in mind.' : ''));
     if (hp) return goPicked(hp, extra, how === 'tpl');
     if (auto) {   // no template, no words: go on with a prompt written for this photo
       S.i2v.tpl = null; S.i2v.prompt = auto;
