@@ -687,9 +687,13 @@ if (window.visualViewport){
     if (innerWidth > 500){ dev.style.height=''; wrap.style.transform=''; dev.classList.remove('kb'); return; }
     let h = vv.height, top = vv.offsetTop, kb = vv.height < document.documentElement.clientHeight - 120;
     if (pw && pfr) {
+      /* Vita 2026-12-16 (2nd try): on the phone the offsets mapped wrong and pushed the app down under the
+         keyboard. Don't map Safari's pan: size the app to the visible height, keep it at the frame's top,
+         and scroll the parent back to the top so the frame's top is the top of the screen. */
       const pv = pw.visualViewport, r = pfr.getBoundingClientRect(), k = r.height / innerHeight || 1;
       kb = pv.height < pw.document.documentElement.clientHeight - 120;
-      h = Math.min(innerHeight, pv.height / k); top = Math.max(0, (pv.offsetTop - r.top) / k);
+      h = Math.min(innerHeight, pv.height / k); top = 0;
+      if (kb && (pv.offsetTop > 0 || pw.scrollY > 0)) { pw.scrollTo(0, 0); clearTimeout(onvv.t); onvv.t = setTimeout(() => { if (pw.visualViewport.offsetTop > 0 || pw.scrollY > 0) pw.scrollTo(0, 0); }, 120); }
     }
     dev.classList.toggle('kb', kb);
     if (kb) dev.style.setProperty('height', h + 'px', 'important'); else dev.style.removeProperty('height');   // beats in-launcher height:100%!important
@@ -851,7 +855,7 @@ function renderQuick(){
   const items = qItems(); const tools = TOOLGOALS.includes(S.goal); q.classList.toggle('two', tools);
   // Vita 2026-12-10: section label under the caption — required styles vs optional quick starts
   const qsl = QSL[S.goal] ? `<div class="qsub">${esc(QSL[S.goal]).replace(/(\([^)]*\))\s*$/, '<span class="op">$1</span>')}</div>` : '';
-  q.innerHTML = `<div class="qhd">${S.goal} quick actions</div><div class="qcap">${QCAP[S.goal]||''}</div>` + qsl + (tools
+  q.innerHTML = `<div class="qhd">${S.goal}</div><div class="qcap">${QCAP[S.goal]||''}</div>` + qsl + (tools
     ? `<div class="tgrid">${items.map(([l],i)=>`<button class="qi tl ${S.quick===l?'on':''}" data-i="${i}">${VTICON[l] ? `<img src="${I(VTICON[l])}" alt="">` : ICON.clipsTool}<span>${esc(l)}</span></button>`).join('')}</div>`
     : rowH(QUICK[S.goal],0));
   requestAnimationFrame(()=>q.classList.remove('hide'));
