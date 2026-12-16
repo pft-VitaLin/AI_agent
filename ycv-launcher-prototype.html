@@ -517,8 +517,10 @@ body[data-ab="a"] .tab-items { position:relative; z-index:1; }
 .lpk-t i { display:block; font-style:normal; font-size:12px; color:var(--text-muted); margin-top:2px; }
 .lpk-next {
   margin-left:auto; height:34px; padding:0 20px; border:0; border-radius:17px;
-  background:#49C6EF; color:#fff; font-size:15px; font-weight:600; cursor:pointer;
+  background:#49C6EF; color:#fff; font-size:15px; font-weight:400; cursor:pointer;
+  display:inline-flex; align-items:center; gap:5px;   /* Vita 2026-12-16: Figma 2286:55324 - Regular 15 + chevron, no ">" */
 }
+.lpk-next svg { width:7px; height:11.5px; }
 .lpk-next[disabled] { opacity:.4; }
 .lpk-tray { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:12px 10px 2px 2px; }
 .lpk-tray::-webkit-scrollbar { display:none; }
@@ -1137,7 +1139,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 /* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
    the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
    ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
-var AGENT_BUILD = '20261216a';
+var AGENT_BUILD = '20261216h';
 var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
               + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
                  /* opened from disk the browser keeps its own copy of the iframe, and a
@@ -1265,7 +1267,7 @@ function openLauncherPicker(onAdd, tab, single) {   // single: one photo only, a
       '<button type="button">Upgrade</button></div>' +
     '<div class="lpk-grid">' + cells + '<div class="lpk-empty">No Live Photos</div></div>' +
     '<div class="lpk-sf"><div class="lpk-top"><div class="lpk-t"><b>Selected Items</b><i>0 item(s) selected</i></div>' +
-      '<button type="button" class="lpk-next" disabled>Next &gt;</button></div><div class="lpk-tray"></div></div>';
+      '<button type="button" class="lpk-next" disabled>Next<svg viewBox="0 0 8 13" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5"/></svg></button></div><div class="lpk-tray"></div></div>';
 
   var close = function () {
     sh.style.animation = 'lpickin .22s reverse both'; scrim.style.opacity = 0;

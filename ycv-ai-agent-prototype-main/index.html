@@ -678,14 +678,25 @@ addEventListener('resize', fit); fit();
 // iOS keyboard: keep the app inside the visible area instead of letting Safari shift/zoom the page
 if (window.visualViewport){
   const vv = visualViewport, wrap = document.getElementById('wrap');
+  /* Vita 2026-12-16: inside the launcher the keyboard shrinks the PARENT's viewport (this frame's own
+     never changes) and Safari scrolls the parent, so the ✕ bar and title slid off the top. Read the
+     parent's visual viewport, map it into this frame, and keep the app in the part that is on screen. */
+  let pw = null, pfr = null;
+  try { if (window.parent !== window && window.parent.visualViewport) { pw = window.parent; pfr = window.frameElement; } } catch (e) {}
   const onvv = () => {
     if (innerWidth > 500){ dev.style.height=''; wrap.style.transform=''; dev.classList.remove('kb'); return; }
-    const kb = vv.height < document.documentElement.clientHeight - 120;
+    let h = vv.height, top = vv.offsetTop, kb = vv.height < document.documentElement.clientHeight - 120;
+    if (pw && pfr) {
+      const pv = pw.visualViewport, r = pfr.getBoundingClientRect(), k = r.height / innerHeight || 1;
+      kb = pv.height < pw.document.documentElement.clientHeight - 120;
+      h = Math.min(innerHeight, pv.height / k); top = Math.max(0, (pv.offsetTop - r.top) / k);
+    }
     dev.classList.toggle('kb', kb);
-    dev.style.height = kb ? vv.height + 'px' : '';
-    wrap.style.transform = kb ? `translateY(${vv.offsetTop}px)` : '';
+    if (kb) dev.style.setProperty('height', h + 'px', 'important'); else dev.style.removeProperty('height');   // beats in-launcher height:100%!important
+    wrap.style.transform = kb ? `translateY(${top}px)` : '';
   };
   vv.addEventListener('resize', onvv); vv.addEventListener('scroll', onvv);
+  if (pw) { pw.visualViewport.addEventListener('resize', onvv); pw.visualViewport.addEventListener('scroll', onvv); }
 }
 
 dev.innerHTML = SB + `
@@ -866,7 +877,7 @@ function quickPrompt(goal,l){
   if (goal==='Photo Book') return `Make a photo book in the “${l}” style`;
   if (goal==='Photo Editing') return ({'Boost Color':'Make the colors in my photo pop','Object Removal':'Remove the thing I don’t want in this shot','Enhance Quality':'Enhance the quality of my photo','Replace Background':'Replace the background in my photo','AI Lighting':'Relight this photo with warm sunset light','AI Repair':'Restore this old photo and fix the scratches'})[l];
   if (goal==='AI Shorts') return ({'Cinematic Ad':'Make a cinematic ad','Product Showcase Ad':'Make a product showcase ad','Demo & Solution Ad':'Make a demo & solution ad','UGC Demo':'Make a UGC demo','Unboxing Ad':'Make an unboxing ad','UGC Review':'Make a UGC review','Pro Sports':'Make a pro sports short','Action Short':'Make an action short','Dance Short':'Make a dance short'})[l] || `Make a ${l.toLowerCase()} short`;
-  if (goal==='AI Creation') return ({'Image to Video':'Turn this photo into a short video','Image to Image':'Make a new image from this photo in a watercolor style','Motion Swap':'Make me do the moves from this dance video','Text to Video':'Make a cinematic video of an old wizard in a dark cave','Text to Image':'Create an image of a surfer riding a wave at sunset','AI Animation':'Turn my video into an anime-style animation'})[l];
+  if (goal==='AI Creation') return ({'Image to Video':'Turn this photo into a short video','Image to Image':'Make a watercolor image from this photo','Motion Swap':'Make me do the moves from this dance video','Text to Video':'A cinematic video of a wizard in a dark cave','Text to Image':'A surfer riding a wave at sunset','AI Animation':'Turn my video into an anime-style animation'})[l];
   const VP = {'Daily vlog':'Make a daily vlog from my clips','Travel memo':'Make a travel memo from my clips','Destination Guide':SCN.guide.prompt,'Kids & family':SCN.kids.prompt,'Celebrate a moment':SCN.party.prompt,'Long Video to Clips':SCN.clips.prompt}; if (QMAP[l] && SCN[QMAP[l]] && !VP[l]) return SCN[QMAP[l]].prompt;
   if (VP[l]) return VP[l];
   return ({'Product showcase':SCN.product.prompt,'Room tour video':SCN.room.prompt,'Long video to short clips':SCN.clips.prompt,'Travel highlights':'Make a travel highlights video from my clips','Unboxing reveal':'Make an unboxing reveal video from my clips'})[l] || `Make a ${l.toLowerCase()} from my clips`;
@@ -2155,7 +2166,7 @@ newChat(); S.view='projects'; renderProjects();
 .sheet.pk .pkt i{display:block;font-style:normal;font-size:calc(var(--u)*12);color:#676779;margin-top:calc(var(--u)*2)}
 .sheet.pk .sf #kAdd{margin-left:auto;width:auto;height:calc(var(--u)*34);padding:0 calc(var(--u)*20);
   border-radius:calc(var(--u)*17);background:#49C6EF;font-size:0}
-.sheet.pk .sf #kAdd::after{content:"Next >";font-size:calc(var(--u)*15);font-weight:600;color:#fff}
+.sheet.pk .sf #kAdd::after{content:"Next";font-size:calc(var(--u)*15);font-weight:400;color:#fff;padding-right:calc(var(--u)*12);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 13' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5l5 5-5 5'/%3E%3C/svg%3E") right center/calc(var(--u)*7) calc(var(--u)*11.5) no-repeat}   /* Vita 2026-12-16: Figma 2286:55324 - Regular 15 + chevron, no ">" */
 .sheet.pk .pktray{display:flex;gap:calc(var(--u)*8);overflow-x:auto;scrollbar-width:none;
   padding:calc(var(--u)*12) calc(var(--u)*10) calc(var(--u)*2) calc(var(--u)*2)}
 .sheet.pk .pktray::-webkit-scrollbar{display:none}
@@ -4445,6 +4456,9 @@ function slideFold(card, on) {
     '.tplsheet .dim{position:absolute;inset:0;background:rgba(0,0,0,.45);animation:fadein .25s both}',
     /* Vita 2026-12-16: with no status bar (launcher) keep a dimmed strip on top, not a full white screen */
     '.tplsheet .sh{position:absolute;left:0;right:0;bottom:0;top:calc(max(var(--st), 44px) + var(--u)*6);background:#fff;border-radius:calc(var(--u)*16) calc(var(--u)*16) 0 0;display:flex;flex-direction:column;animation:sheet .34s cubic-bezier(.2,.8,.2,1) both;color:#212127}',
+    /* Vita 2026-12-16: iPhone Safari flashes a sideways scroller (the Hot/New tabs) inside a sliding sheet —
+       no scrolling and one layer while it slides in; scrolling comes back on animationend */
+    '.tplsheet .sh{will-change:transform}.tplsheet.slide .cats,.tplsheet.slide .bd{overflow:hidden}',
     '.tplsheet.out .sh{animation:tplDown .26s cubic-bezier(.4,0,1,1) both}.tplsheet.out .dim{animation:fadein .26s reverse both}',
     '@keyframes tplDown{to{transform:translateY(100%)}}',
     '.tplsheet .gr{width:calc(var(--u)*34);height:calc(var(--u)*4);border-radius:2px;background:#D1D1D9;margin:calc(var(--u)*8) auto calc(var(--u)*4);flex:0 0 auto}',
@@ -4700,6 +4714,10 @@ function slideFold(card, on) {
     gr.addEventListener('pointermove', function (e) { if (y0 !== null) sh.style.transform = 'translateY(' + Math.max(0, e.clientY - y0) + 'px)'; });
     gr.addEventListener('pointerup', function (e) { var d = y0 === null ? 0 : e.clientY - y0; y0 = null; sh.style.transform = ''; if (d > 80) closeSheet(); });
     dev.scrollLeft = dev.scrollTop = 0;     // the frame clips, but a stray scrollIntoView can still shift it
+    if (!swap) {
+      sheet.classList.add('slide');
+      sh.addEventListener('animationend', function () { sheet && sheet.classList.remove('slide'); sh.style.willChange = 'auto'; }, { once:true });
+    }
     dev.appendChild(sheet);
     if (typeof swap === 'number' && swap > 0) { bd.scrollTop = els[swap].offsetTop; setTab(swap); landed = bd.scrollTop; }   // switching layout stays on the same category
     mark();
@@ -5009,7 +5027,7 @@ function slideFold(card, on) {
        thumbs, r10, no play mark or name. Folded follows Figma 2362:61338: a small centred tab sitting on
        the reply bar — r16 top, 1.5px #49C6EF edge, ✨ Templates for “word” 10 Semibold and a ^ mark. */
     '#vChat .ttray{z-index:0;margin:0;padding:0;border:0;border-radius:F20 F20 0 0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}',
-    '#vChat .ttray::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:calc(F231 + 400px);border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,0) F106,#fff F231),linear-gradient(90deg,#FFECF6,#E2F7FF)}',
+    '#vChat .ttray::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:calc(F231 + 400px);border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,0) F106,#fff F231),linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff;box-shadow:0 F-4 F16 rgba(26,77,115,.1)}',   /* Vita 2026-12-16: Figma 2204:276210 — main-blue 10% (was pink → blue) */
     '#vChat .ttray ~ .comp{position:relative;z-index:1}',
     '#vChat .ttray{animation-fill-mode:backwards}',   /* Vita 2026-12-14: no transform left after the slide-in (iOS painted the tray over the reply bar) */
     '#vChat .ttray ~ .comp{-webkit-transform:translateZ(0);transform:translateZ(0)}',   /* keep the reply bar on its own layer above the tray */
@@ -5017,21 +5035,21 @@ function slideFold(card, on) {
     '#vChat .ttray.home{position:absolute;left:0;right:0;z-index:0;padding-bottom:F4}',   /* Vita 2026-12-14: start screen — rests on the composer */
     '#vChat .ttray.home ~ .bigc{z-index:2}',
     '#vChat .ttray.home.fold{padding-bottom:F12}',   /* Vita 2026-12-15: folded, the title sat 3px above the composer — now 10 */
-    '#vChat .ttray .gb{height:F13;align-items:flex-end}',
+    '#vChat .ttray .gb{height:F15;align-items:flex-end}',   /* Vita 2026-12-16: grab 11px from the top (Figma 19, user asked for less) */
     '#vChat .ttray .gb i{background:rgba(33,33,39,.2)}',
     '#vChat .ttray .gb:hover i,#vChat .ttray.drag .gb i{background:rgba(33,33,39,.32)}',
     '#vChat .ttray .hd{margin-top:F6;padding:0 F16;height:F14;gap:F4;font-size:F13;line-height:F14;font-weight:700}',   /* Vita 2026-12-15: title 12 → 13 */
     '#vChat .ttray .hd .sp{display:none}',
-    '#vChat .ttray .hd .tt::before{content:"\\2728";font-size:F12;margin-right:F4}',
+    '#vChat .ttray .hd .tt::before{content:none}',   /* Vita 2026-12-16: no sparkle before Try Templates */
     '#vChat .ttray .va{font-size:F12;font-weight:600;gap:F2}',
     '#vChat .ttray .va svg{width:F9;height:F9}',
-    '#vChat .ttray .ls{gap:F6;padding:F10 F16 F2;scroll-padding-left:F16}',
-    '#vChat .ttray .tplt{flex:0 0 F50;width:F50}',
-    '#vChat .ttray .tplt i{height:F66;border-radius:F10;margin-bottom:0;box-shadow:inset 0 0 0 .6px #C9CED7,0 F2 F6 rgba(153,51,128,.12)}',
+    '#vChat .ttray .ls{gap:F5;padding:F10 F16 F2;scroll-padding-left:F16}',
+    '#vChat .ttray .tplt{flex:0 0 F30;width:F30}',   /* Vita 2026-12-16: every thumb 40 high, scaled down in proportion (Figma 42 x 56 shape) */
+    '#vChat .ttray .tplt i{height:F40;border-radius:F6.4;margin-bottom:0;box-shadow:inset 0 0 0 .5px #C9CED7,0 F1.7 F5 rgba(153,51,128,.12)}',
     '#vChat .ttray .tplt em,#vChat .ttray .tplt span{display:none}',
     '.tplsheet.one .cats,.tplsheet.one .hd .ab,.tplsheet.one .sec > b,.tplsheet.one .sec > small{display:none}',
-    '#vChat .ttray .tplt.wide{flex-basis:calc(F66 * var(--r));width:calc(F66 * var(--r))}',   // a 16:9 template keeps its shape in the tray
-    '#vChat .ttray .tplt.on i::before{border-radius:F13}',
+    '#vChat .ttray .tplt.wide{flex-basis:calc(F40 * var(--r));width:calc(F40 * var(--r))}',   // a 16:9 template keeps its shape in the tray
+    '#vChat .ttray .tplt.on i::before{border-radius:F9.4}',
     '#vChat .ttray.min{z-index:2;align-self:center;width:max-content;max-width:calc(100% - F32);margin:0 auto F-10;padding:F6;border:1.5px solid #49C6EF;border-bottom:0;border-radius:F16 F16 0 0;background:linear-gradient(90deg,#E2F7FF,#FFECF6 55%,#fff);box-shadow:0 F-2 F8 rgba(33,33,39,.2)}',
     '#vChat .ttray.min::before{display:none}',
     /* Vita 2026-12-14 polish: the folded tab grows out of the reply bar — same 1px edge as the bar, the
@@ -5856,44 +5874,44 @@ document.addEventListener('click', function (e) {
      photo stays (hidden while Text to Video / Text to Image is picked, back with a photo tool). */
   function hasPhoto() { return (S.atts || []).some(function (a) { return !a.d; }); }
   /* Vita 2026-12-15: a photo in and no template — the box types a prompt written for this photo and tool */
-  var DEFP = { 'Image to Video':'A soft smile, a slow turn toward the camera and a gentle push-in, with natural light',
-               'Image to Image':'Restyle this portrait as a soft watercolor painting, keeping the face, hair and pose',
-               'Motion Swap':'A short, upbeat dance with easy steps and arm moves, facing the camera' };
+  var DEFP = { 'Image to Video':'A soft smile and a slow turn to the camera',
+               'Image to Image':'Restyle this portrait as a soft watercolor',
+               'Motion Swap':'A short, upbeat dance facing the camera' };
   /* Vita 2026-12-15: picking a template types a prompt written for it (any tool, start screen or reply bar) */
   var TPP = {
-    'Image to Video': { 'Fashion Icon':'Strike a confident pose in a sleek black outfit, slow push-in, studio light',
-      'Glamour Icon':'Turn to the camera with a glamorous smile under a soft spotlight and sparkle',
-      'Starlet':'Walk the red carpet and wave to the cameras as the flashes pop',
-      'Flower Crown':'Smile softly as petals drift down around a flower crown, warm sunlight',
-      'Oil Painting Goddess':'Come alive inside a classic oil painting with a gentle head turn, golden light',
-      'Vogue Show':'Walk the runway toward the camera with a model’s stride, bright show lights',
-      'Hair Swap':'Toss the hair as it changes into a new style, then turn to the camera',
-      'Young You':'Smile as you turn back into a younger you, soft warm light' },
-    'Image to Image': { 'PVC Figurines':'Turn this portrait into a glossy PVC figurine on a display base, keeping the face',
-      '3D Cartoon':'Restyle this portrait as a cheerful 3D cartoon character, keeping the face and hair',
-      'Chic Doll':'Turn this portrait into a stylish fashion doll, keeping the face and pose',
-      '2D Anime':'Redraw this portrait in a clean 2D anime style, keeping the face and hair',
-      'Oil Painting':'Repaint this portrait as a classic oil painting with rich brush strokes',
-      'Watercolor':'Paint this portrait in loose, soft watercolor washes, keeping the face',
-      'Fantasy':'Reimagine this portrait as a fantasy hero lit by glowing magic',
-      'Pixel Art':'Turn this portrait into colorful pixel art, keeping the face recognizable' },
-    'Motion Swap': { 'B-Boy Dance':'Do the b-boy moves with sharp freezes and footwork, facing the camera',
-      'Hip Hop':'Dance the hip hop routine with a strong groove, facing the camera',
-      'Kawaii Dance':'Do the cute kawaii dance with light hops and hand hearts',
-      'Change Outfit':'Spin around and switch into a new outfit on the beat',
-      'Big Reactions':'Act out big, surprised reactions in time with the clip',
-      'Street Dance':'Dance the street routine with bouncy steps and arm waves',
-      'Kungfu Dance':'Do the kung fu dance with crisp punches and strong stances',
-      'Y2K Dance':'Do the Y2K dance with playful poses and a retro groove' }
+    'Image to Video': { 'Fashion Icon':'Strike a confident pose, slow push-in',
+      'Glamour Icon':'A glamorous smile under a soft spotlight',
+      'Starlet':'Wave on the red carpet as flashes pop',
+      'Flower Crown':'Smile softly as petals drift down',
+      'Oil Painting Goddess':'Come alive in a classic oil painting',
+      'Vogue Show':'Walk the runway toward the camera',
+      'Hair Swap':'Toss the hair as it changes style',
+      'Young You':'Smile as you turn into a younger you' },
+    'Image to Image': { 'PVC Figurines':'Turn me into a glossy PVC figurine',
+      '3D Cartoon':'Make me a cheerful 3D cartoon',
+      'Chic Doll':'Turn me into a stylish fashion doll',
+      '2D Anime':'Redraw me in a clean 2D anime style',
+      'Oil Painting':'Repaint me as a classic oil painting',
+      'Watercolor':'Paint me in soft watercolor washes',
+      'Fantasy':'Reimagine me as a glowing fantasy hero',
+      'Pixel Art':'Turn me into colorful pixel art' },
+    'Motion Swap': { 'B-Boy Dance':'Do the b-boy moves with sharp freezes',
+      'Hip Hop':'Dance the hip hop routine with groove',
+      'Kawaii Dance':'Do the cute kawaii dance with hand hearts',
+      'Change Outfit':'Spin and switch outfits on the beat',
+      'Big Reactions':'Act out big, surprised reactions',
+      'Street Dance':'Dance the street routine with bounce',
+      'Kungfu Dance':'Do the kung fu dance with crisp punches',
+      'Y2K Dance':'Do the Y2K dance with a retro groove' }
   };
   window.TPLPROMPT = function (t) {
     if (!t) return '';
     var k = (S.i2v && S.i2v.tool) || S.quick, tl = S.goal === 'AI Creation' ? TOOLS[k] : null;
     if (tl && tl.text) return window.TPLTEXT ? window.TPLTEXT(t) : '';
-    if (tl && TPP[k]) return TPP[k][t.name] || (k === 'Motion Swap' ? 'Do the ' + t.name + ' moves, facing the camera'
-      : tl.kind === 'img' ? 'Restyle this portrait in the ' + t.name + ' look, keeping the face and pose'
-      : 'Bring this photo to life in the ' + t.name + ' style, with natural motion');
-    return 'Make it in the ' + t.name + ' style, following the template';
+    if (tl && TPP[k]) return TPP[k][t.name] || (k === 'Motion Swap' ? 'Do the ' + t.name + ' moves'
+      : tl.kind === 'img' ? 'Restyle me in the ' + t.name + ' look'
+      : 'Bring this photo to life in the ' + t.name + ' style');
+    return 'Make it in the ' + t.name + ' style';
   };
   window.TPLPROMPT.homeText = function () { var tl = S.goal === 'AI Creation' ? TOOLS[S.quick] : null; return !!(tl && tl.text); };
   window.I2VDEF = function (anyPick) {
@@ -6228,10 +6246,7 @@ document.addEventListener('click', function (e) {
               ['Lighting', ['Sunlight', 'Neon light', 'Soft light', 'Nature light', 'Diffused light', 'Warm light', 'City night light', 'Candle light', 'Sunset sunshine']],
               ['Atmosphere/Mood', ['Mysterious', 'Colorful', 'Vivid', 'Heartwarming', 'Serene', 'Delightful', 'Emotional', 'Romantic']]];
   /* Inspiration: the first is the app's own sample; the others are sample copy */
-  var INSP = ['A giant humanoid fluffy bear with a cute style, wearing a blue bag, is walking through a colorful candy-made wonderland with bubbles floating around. The camera follows the subject, dynamically tracking its movement.',
-              'A little fox in a red scarf runs across a snowy forest at dawn, soft light falling through the trees. Slow motion, the camera tracks beside it.',
-              'A paper boat sails down a rainy city street at night, neon signs reflecting in the water. Low angle, the camera glides along with the boat.',
-              'An astronaut floats inside a glass greenhouse on the Moon, the plants glowing softly. The camera slowly rotates around the subject.'];
+  var INSP = ['A fluffy bear in candy land', 'A fox running in the snow', 'A paper boat in neon rain', 'An astronaut on the Moon'];   // Vita 2026-12-16: one row
   var inspI = 0;
   var T2PH = 'Describe anything, any details. E.g. A cute cat with a red hat';
   TOOLS['Text to Video'] = { mode:MODE_T2V, kind:'video', audio:false, text:true, set:'t2v', tags:true, insp:true, agent:'Video Agent', noun:'video',
@@ -6278,7 +6293,7 @@ document.addEventListener('click', function (e) {
     ta.placeholder = ta.dataset.ph0 = T2PH;                             // ph0: vREQ puts this back on every click
     var dv = document.getElementById('device'); if (dv) setTimeout(function () { dv.scrollLeft = 0; }, 60);   // focusing the field can nudge the frame sideways
     var row = document.createElement('div'); row.className = 't2row';
-    row.innerHTML = (tl.tags ? '<button type="button" data-k="tags">' + IC_TAG + '<span>Add Tags</span></button>' : '') +
+    row.innerHTML = (tl.tags ? '<button type="button" data-k="tags">' + IC_TAG + '<span>Tags</span></button>' : '') +
       (tl.insp ? '<button type="button" data-k="insp">' + IC_BULB + '<span>Inspiration</span></button>' : '');   // Vita 2026-12-14: Settings moved to a card after send
     if (!row.innerHTML) row.classList.add('nil');
     row.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
@@ -6287,8 +6302,16 @@ document.addEventListener('click', function (e) {
       if (k === 'tags') return tagSheet(tl);
       setSheet(tl.set);
     }; });
-    bc.appendChild(row);
+    /* Vita 2026-12-16: Tags / Inspiration sit in the mic row, where + was (+ is hidden for text tools) */
+    var br = bc.querySelector('.brow1'), mic = br && br.querySelector('.mic');
+    if (mic) br.insertBefore(row, mic); else bc.appendChild(row);
   }
+  /* Vita 2026-12-16: talking hides Tags / Inspiration (CSS .v-on) and closes the tag panel */
+  document.addEventListener('click', function (e) {
+    if (!(e.target.closest && e.target.closest('#vChat .bigc .mic'))) return;
+    closeTagCard();
+    document.querySelectorAll('#vChat .t2sh, #vChat .t2scrim').forEach(function (n) { n.remove(); });
+  });
   var _rb = renderBig;
   renderBig = function () { var r = _rb.apply(this, arguments); t2Row(); return r; };
   document.addEventListener('ycv:quickcleared', function () { setTimeout(t2Row, 0); });
@@ -6296,83 +6319,84 @@ document.addEventListener('click', function (e) {
   /* Vita 2026-12-15 — Text to Video / Text to Image: picking a template on the start screen types a
      prompt that matches its picture (a random one of its lines). It only fills an empty field or one
      it filled itself, so what the user typed stays. */
+  /* Vita 2026-12-16: short prompts, about 1.5 rows beside the tool chip */
   var TPLP = {
-    'Bubble Dream':['A woman blows a giant clear bubble with two bright fish swimming inside it, by the sea, slow motion', 'A girl blows a soap bubble that turns into a tiny aquarium, the fish swirl as it floats away'],
-    'Cat Belly Rub':['A chubby ginger cat stands on its back legs while someone rubs its belly in a bright living room', 'A fluffy cat stretches up and enjoys a belly rub, its eyes half closed, soft morning light'],
-    'Corn Chef':['A smiling corn cob in a chef hat teaches a cooking class next to a chalkboard, bright and playful', 'A cartoon corn chef stirs a pot of soup and waves at the camera in a cozy kitchen'],
-    'Egg Village':['A tiny village of painted Easter eggs with bunny ears among spring daisies, the camera slowly pushes in', 'Colorful eggs with bunny ears hop between tulips and daisies on a sunny spring morning'],
-    'Fireworks':['A little girl looks up in awe as colorful fireworks burst over a crowded city square at night', 'Fireworks light up the night sky over a festival crowd, a child laughs and points'],
-    'Sky Bloom':['A lone figure with a glowing torch walks across a misty white field as flowers bloom around them', 'White flowers open one by one across a calm, foggy lake while a small light glows in the distance'],
-    'Winter Elf':['A snow elf in a blue gown catches a glowing snowflake under a full moon in a frosted forest', 'An ice princess makes snowflakes dance in her hands on a moonlit winter night'],
-    'PVC Figurines':['A PVC anime figure of a girl with long silver hair and a blue-and-white dress, on a display base', 'A collectible figure of a silver-haired anime girl in a navy and white outfit, hair swirling, blue background'],
-    'Chic Doll':['A fashion doll with pink and blonde hair in a sparkly pink top, posing against a bold colorful backdrop', 'A glamorous fashion doll in a pink sequin dress with big glossy eyes, bright pop colors behind her'],
-    'Bubble Heads':['A big-headed vinyl toy of a girl holding a bunch of flowers, with a white kitten beside her, pink background', 'A big-headed toy girl in a blue dress with flowers and a white kitten, soft pink backdrop'],
-    'Clay':['A clay figure of a smiling girl with long wavy hair, soft handmade texture, colorful clay background', 'A handmade clay doll of a girl with long brown hair and a pink top, playful clay backdrop'],
-    'Mini Marvels':['A tiny chibi superhero girl with pink hair and huge eyes in a city of tall buildings', 'A chibi cartoon girl with pink pigtails and huge blue eyes, shocked face, tall city behind her'],
-    'Toy Bricks':['A toy-brick minifigure in a cowboy hat and grey suit on a brick-built city street', 'A brick minifigure wearing a grey hat and suit, standing in a little brick town'],
-    'Needle Felting':['A needle-felted penguin in a knitted hat and scarf, soft wool texture, snowy pastel background', 'A soft wool penguin wearing a pink bobble hat and blue scarf, cozy winter background'],
-    'Puppet':['A fuzzy puppet with wild yellow hair and a big grin in a green jacket, colorful set', 'A shaggy puppet with orange hair and a wide open mouth, wearing a green coat'],
-    'Gingerbread':['A smiling gingerbread man with a green bow walking past a gingerbread house', 'A cheerful gingerbread cookie with a green bow tie in a snowy gingerbread town'],
-    'Porcelain':['A white porcelain lucky cat with a golden coin on a busy street', 'A glossy porcelain beckoning cat holding a gold coin, colorful shop street behind'],
-    'Jade':['A green jade bust of a woman in a pink hat, smooth glossy stone, soft studio light', 'A carved jade statue of a girl in a pink sun hat, glossy and translucent'],
-    'Bronze Statue':['A bronze statue of a boy holding a cat, warm metallic shine, dark background', 'A bronze figure of a little boy cuddling a cat, polished metal, moody light'],
-    'Stone Statue':['A marble bust of a woman wearing pink headphones in front of classical columns', 'A classical marble bust with pink headphones on a pedestal, pink wall and columns'],
-    'Oil Painting':['An oil painting of a bouquet of wildflowers in a brass vase on a wooden table, warm window light', 'A classic oil still life of colorful flowers in a golden vase, dark background'],
-    'Watercolor':['A watercolor of a cliffside cottage above the sea, soft washes and splashes of color', 'A loose watercolor of a house on a rocky cliff by the ocean, warm sunset tones'],
-    'Ink Painting':['A Chinese ink painting of koi fish swimming among lotus leaves, light washes of red and gold', 'Red and gold koi swimming in an ink-and-wash painting with a pagoda in the corner'],
-    'Pencil Sketch':['A pencil sketch of a coffee cup, apples and a vase of flowers on an open book', 'A soft graphite sketch of a teacup, two apples and a flower vase on a book'],
-    'Van Gogh':['A swirling starry night sky over a sleepy village with a tall cypress tree', 'A starry night with swirling stars, a crescent moon and a dark cypress over a town'],
-    'Monet':['A pond of water lilies under weeping willows, soft dappled light', 'An impressionist lily pond with willows reflected in the water, soft greens and blues'],
-    'Klimt':['A woman with closed eyes wrapped in golden swirling patterns and jewels', 'A golden portrait of a woman with closed eyes, surrounded by swirling gold patterns'],
-    'Mucha':['An Art Nouveau portrait of a young woman with flowers in her hair inside an ornate circle', 'A young woman with peach flowers in her hair framed by an Art Nouveau halo'],
-    'Botticelli':['A woman with long red hair resting on a mossy rock in a forest full of fireflies', 'A Renaissance lady in a white gown lying on moss in a glowing forest'],
-    'Art Nouveau':['A black and white Art Nouveau illustration of a woman among lilies in an ornate frame', 'An ink line drawing of an elegant woman with lilies inside a decorative frame'],
-    'Ukiyo-e':['A woman in an orange kimono on great curling waves with Mount Fuji behind', 'A Japanese woodblock print of a lady in an orange kimono over crashing waves'],
-    'Cubism':['A cubist portrait of a woman in a red hat made of bold geometric shapes', 'A woman with a big red hat painted in sharp colorful cubist planes'],
-    'Pop Art':['A bold pop art portrait of a smiling blonde woman in bright flat colors', 'A pop art portrait of a blonde movie star with red lips and bold color blocks'],
-    'Mosaic':['A mosaic of golden lilies and teal leaves in a stained-glass pattern', 'A stained-glass mosaic of orange flowers on deep green and blue'],
-    'Dot Art':['A tree of life made of colorful dots and circles on a golden background', 'A round tree made of colorful dot circles on a gold background'],
-    'Chinoiserie':['A woman in blue-and-white porcelain patterns with a pearl hairpiece', 'A woman painted in blue-and-white porcelain style with pearls in her hair'],
-    'Realism Art':['A woman in black waiting by an open doorway in a dim old hallway', 'An old hallway with a woman in black and a man in a brown coat by a door'],
-    'Coloring Book':['A coloring book page of a girl with a flower crown hugging a fox', 'A black-and-white coloring page of a girl with flowers in her hair and a fox'],
-    "Kid's Artwork":['A child’s painting of a boy painting on a big sheet of paper, bright crayon colors', 'A crayon-style drawing of a boy in a green shirt painting on a big canvas'],
-    'Vector Art':['A flat vector illustration of a puma with orange flowers', 'A clean vector puma head with orange blossoms and teal leaves'],
-    'Realistic':['A red rose in a crystal vase on a white table, soft daylight', 'A single red rose in a clear glass bowl on a white table'],
-    'Auto':['A smiling teenage girl with long hair in a white T-shirt, sunny park behind her', 'A portrait of a smiling girl with long brown hair in a white tee outdoors'],
-    'Cinematic':['A black vintage muscle car on a wet street at sunset, cinematic light', 'A classic black muscle car parked on a rainy street at dusk, moody cinematic light'],
-    'Movie Persona':['A movie-star portrait of a woman in a silk dress, soft bokeh lights behind her', 'A glamorous woman with soft curls looking at the camera, blurred lights behind'],
-    'Digi-Portrait':['A digital portrait of a blonde girl in a blue jacket with neon city lights behind', 'A blonde girl in a blue jacket with glowing lights and a city at night behind her'],
-    'Neon Light':['A glowing pink neon heart on a deep purple wall', 'A bright pink neon heart sign glowing against a violet wall'],
-    'Retro':['A golden pocket watch on an old open book, warm vintage light', 'An antique gold pocket watch resting on the pages of an old book'],
-    'Urban Drift':['A stylish couple in sunglasses on a sunny city street, retro movie poster look', 'A man in sunglasses and a woman in a yellow dress on a sunny street, 80s poster style'],
-    'Nature':['A giant old tree with sprawling roots on a misty hill', 'An ancient tree with huge roots on a green hill under a soft sky'],
-    'Springtime':['Pink cherry blossoms on a branch against a soft pastel sky', 'A branch of soft pink cherry blossoms against a pale sky'],
-    'Winter Whisper':['Glowing mushrooms poking out of fresh snow in a quiet winter forest', 'Little glowing mushrooms in fresh snow, a quiet winter forest behind'],
-    '3D Cartoon':['A cheerful 3D cartoon girl with wavy purple hair and overalls in a glowing mushroom forest', 'A 3D cartoon girl with big brown eyes and wavy hair in purple overalls, glowing mushrooms behind'],
-    '2D Anime':['A 2D anime girl with golden hair sitting in a summer meadow with a white kitten', 'An anime girl with blonde hair and a white kitten in a field of wildflowers'],
-    'Anime Girl':['An anime girl with long orange hair and a blue flower clip under a pale moon', 'An anime girl with long orange hair and a blue flower in her hair, glancing back'],
-    'Animecore':['A girl with a short bob in a beige T-shirt by a sunny window with plants', 'An anime girl with a brown bob in a beige T-shirt, sunny window and plants behind'],
-    'Big-Eyed Toon':['A big-eyed cartoon girl in a floral dress on a Paris street with the Eiffel Tower', 'A big-eyed cartoon girl with long curls in a flower dress, Eiffel Tower behind'],
-    'Comic':['Two superheroes clash mid-air between skyscrapers, bold comic style', 'Two costumed heroes punching mid-air above a city, bold comic colors'],
-    'Manga Mood':['A girl in a green cap and uniform on a hill at sunset', 'A girl in a green uniform and cap with a sunset over the hills behind her'],
-    'Retro Kawaii':['A boy with a backpack exploring a sunny green forest', 'A boy in a red shirt with a backpack walking through a green forest'],
-    'Spirited Hue':['A young man with suspenders on a hill above a seaside town and a castle', 'A young man with brown hair and suspenders on a hill, a castle and sea behind'],
-    'Fantasy':['A white unicorn with a golden mane standing in a glowing lake, sparkling light all around', 'A white unicorn in a sparkling lake with a golden mane and soft magical light'],
-    'Dark Fantasy':['A gothic doll with purple hair in a lace dress before a dark castle at night', 'A gothic doll with violet hair in a leopard lace dress in front of a dark castle'],
-    'Ethereal':['A pastel unicorn with a pink mane and crystal wings in soft clouds', 'A pastel unicorn with a pink mane among clouds and sparkles'],
-    'Mystical':['A crooked wooden house glowing in a dark enchanted forest', 'An old crooked house with glowing windows in a dark magical forest'],
-    'Princess Tales':['A princess in a blue gown with forest animals in a flower garden', 'A princess in a light blue dress surrounded by bunnies, a fox and flowers'],
-    'Flameheart':['A campfire blazing in a dark forest of tall glowing trees', 'A roaring bonfire in the middle of a dark forest of tall trees'],
-    'Sci-Fi':['A glowing UFO hovering over a neon city street at night', 'A neon flying saucer floating above a glowing purple city street'],
-    'Steampunk':['A brass steam locomotive with gears and pipes in warm light', 'A copper steam train full of gears and valves, warm glowing light'],
-    'Pixel Art':['A pixel art city street lined with tall buildings and green trees, bright daytime', 'A pixel art downtown with skyscrapers and a long street full of trees'],
-    'Console Style':['A game heroine with short hair in a military jacket, realistic console game look', 'A woman with short hair in a green combat jacket, realistic game graphics'],
-    'Poly Art':['A low-poly hiker on a cliff looking at pink mountains', 'A low-poly traveler on a purple cliff facing pink mountains and a calm sea'],
-    'Horror':['Two little ghosts floating over autumn leaves in a dark forest', 'Two small white ghosts floating above fallen leaves in a dark wood'],
-    'Horror Play':['A shadowy child with glowing eyes standing in a dark doorway', 'A dark child figure with glowing yellow eyes in a shadowy doorway'],
-    'Zombie':['A zombie in a torn coat on a ruined city street, eerie green light', 'A green-skinned zombie in a ragged coat on a dark city street'],
-    'Gothic':['A dark castle on a misty hill under a stormy sky', 'A gothic castle on a foggy hill surrounded by dark trees'],
-    'Gothic Whimsy':['A skeleton gentleman with red hair in a tuxedo in a gothic hall', 'A grinning skeleton in a tuxedo with spiky red hair inside a gothic hall']
+    "Bubble Dream":["A girl blows a bubble with fish swimming inside", "A soap bubble turns into a tiny aquarium"],
+    "Cat Belly Rub":["A chubby ginger cat enjoys a belly rub", "A fluffy cat stretches up for a belly rub"],
+    "Corn Chef":["A smiling corn chef teaches a cooking class", "A cartoon corn chef stirs a pot of soup"],
+    "Egg Village":["Painted eggs with bunny ears among daisies", "Colorful bunny eggs hop between tulips"],
+    "Fireworks":["A girl watches fireworks over the city", "Fireworks light up a festival night sky"],
+    "Sky Bloom":["Flowers bloom around a figure with a torch", "White flowers open across a foggy lake"],
+    "Winter Elf":["A snow elf catches a glowing snowflake", "An ice princess makes snowflakes dance"],
+    "PVC Figurines":["A PVC figure of a silver-haired anime girl", "A collectible anime figure in navy and white"],
+    "Chic Doll":["A fashion doll in a sparkly pink top", "A glam doll in a pink sequin dress"],
+    "Bubble Heads":["A big-headed toy girl with a white kitten", "A big-headed toy girl holding flowers"],
+    "Clay":["A clay figure of a smiling, wavy-haired girl", "A handmade clay doll in a pink top"],
+    "Mini Marvels":["A chibi superhero girl with pink hair", "A chibi girl with pink pigtails in the city"],
+    "Toy Bricks":["A brick minifigure in a cowboy hat", "A brick minifigure in a little brick town"],
+    "Needle Felting":["A felted penguin in a knitted hat", "A wool penguin in a pink bobble hat"],
+    "Puppet":["A fuzzy puppet with wild yellow hair", "A shaggy puppet in a green coat"],
+    "Gingerbread":["A gingerbread man with a green bow", "A gingerbread cookie in a snowy town"],
+    "Porcelain":["A porcelain lucky cat with a gold coin", "A glossy beckoning cat on a shop street"],
+    "Jade":["A jade bust of a woman in a pink hat", "A carved jade girl in a pink sun hat"],
+    "Bronze Statue":["A bronze statue of a boy holding a cat", "A polished bronze boy cuddling a cat"],
+    "Stone Statue":["A marble bust wearing pink headphones", "A classical bust with pink headphones"],
+    "Oil Painting":["An oil painting of wildflowers in a vase", "A classic oil still life of flowers"],
+    "Watercolor":["A watercolor cottage on a seaside cliff", "A loose watercolor house by the ocean"],
+    "Ink Painting":["An ink painting of koi among lotus leaves", "Red and gold koi in ink and wash"],
+    "Pencil Sketch":["A pencil sketch of a cup, apples and flowers", "A soft graphite still life on a book"],
+    "Van Gogh":["A swirling starry sky over a sleepy village", "Swirling stars over a town and a cypress"],
+    "Monet":["A water lily pond under weeping willows", "An impressionist lily pond in soft greens"],
+    "Klimt":["A woman wrapped in golden swirling patterns", "A golden portrait with swirling patterns"],
+    "Mucha":["An Art Nouveau woman with flowers in her hair", "A young woman framed by a floral halo"],
+    "Botticelli":["A red-haired woman resting in a firefly forest", "A Renaissance lady lying on glowing moss"],
+    "Art Nouveau":["An ink drawing of a woman among lilies", "An elegant woman in an ornate lily frame"],
+    "Ukiyo-e":["A woman in a kimono on waves before Mt. Fuji", "A woodblock print of a lady over waves"],
+    "Cubism":["A cubist portrait of a woman in a red hat", "A red-hatted woman in sharp cubist planes"],
+    "Pop Art":["A pop art portrait of a smiling blonde", "A pop art movie star with red lips"],
+    "Mosaic":["A mosaic of golden lilies and teal leaves", "A stained-glass mosaic of orange flowers"],
+    "Dot Art":["A tree of life made of colorful dots", "A round dot-art tree on a gold background"],
+    "Chinoiserie":["A woman in blue-and-white porcelain patterns", "A porcelain-style woman with pearls"],
+    "Realism Art":["A woman in black by an old doorway", "A dim hallway with a woman in black"],
+    "Coloring Book":["A coloring page of a girl hugging a fox", "A girl with a flower crown and a fox"],
+    "Kid's Artwork":["A crayon drawing of a boy painting", "A child’s painting of a boy at a canvas"],
+    "Vector Art":["A flat vector puma with orange flowers", "A clean vector puma with blossoms"],
+    "Realistic":["A red rose in a crystal vase", "A single red rose on a white table"],
+    "Auto":["A smiling girl in a white tee in a park", "A portrait of a smiling girl outdoors"],
+    "Cinematic":["A vintage muscle car on a wet street at dusk", "A black muscle car in moody rain light"],
+    "Movie Persona":["A movie-star woman in a silk dress", "A glamorous woman with soft curls"],
+    "Digi-Portrait":["A blonde girl with neon city lights behind", "A girl in a blue jacket at night"],
+    "Neon Light":["A pink neon heart on a purple wall", "A glowing pink neon heart sign"],
+    "Retro":["A gold pocket watch on an old book", "An antique pocket watch on book pages"],
+    "Urban Drift":["A stylish couple on a sunny city street", "An 80s-style poster of a sunny street"],
+    "Nature":["A giant old tree on a misty hill", "An ancient tree with huge roots"],
+    "Springtime":["Pink cherry blossoms against a pastel sky", "A branch of soft pink cherry blossoms"],
+    "Winter Whisper":["Glowing mushrooms in fresh snow", "Little glowing mushrooms in a winter forest"],
+    "3D Cartoon":["A 3D cartoon girl in a mushroom forest", "A 3D cartoon girl in purple overalls"],
+    "2D Anime":["An anime girl with a white kitten in a meadow", "An anime girl in a field of wildflowers"],
+    "Anime Girl":["An anime girl with long orange hair", "An anime girl with a blue flower clip"],
+    "Animecore":["An anime girl by a sunny window", "An anime girl with a brown bob and plants"],
+    "Big-Eyed Toon":["A big-eyed cartoon girl in Paris", "A big-eyed girl by the Eiffel Tower"],
+    "Comic":["Two superheroes clash above the city", "Two heroes punching mid-air, comic style"],
+    "Manga Mood":["A girl in a green cap at sunset", "A girl in a green uniform on a hill"],
+    "Retro Kawaii":["A boy with a backpack in a green forest", "A boy in a red shirt exploring a forest"],
+    "Spirited Hue":["A young man on a hill above a seaside town", "A young man with a castle and sea behind"],
+    "Fantasy":["A white unicorn in a glowing lake", "A unicorn with a golden mane and sparkles"],
+    "Dark Fantasy":["A gothic doll before a dark castle", "A violet-haired gothic doll at night"],
+    "Ethereal":["A pastel unicorn with crystal wings", "A pastel unicorn among clouds"],
+    "Mystical":["A glowing crooked house in a dark forest", "An old house with glowing windows"],
+    "Princess Tales":["A princess with forest animals", "A princess in blue among bunnies"],
+    "Flameheart":["A campfire in a dark forest", "A roaring bonfire among tall trees"],
+    "Sci-Fi":["A glowing UFO over a neon city street", "A neon flying saucer over the city"],
+    "Steampunk":["A brass steam train full of gears", "A copper steam train in warm light"],
+    "Pixel Art":["A pixel art city street with trees", "A pixel art downtown with skyscrapers"],
+    "Console Style":["A game heroine in a military jacket", "A short-haired woman in combat gear"],
+    "Poly Art":["A low-poly hiker facing pink mountains", "A low-poly traveler on a purple cliff"],
+    "Horror":["Two little ghosts in a dark forest", "Two small ghosts above fallen leaves"],
+    "Horror Play":["A shadowy child with glowing eyes", "A dark figure in a shadowy doorway"],
+    "Zombie":["A zombie on a ruined city street", "A green zombie in a ragged coat"],
+    "Gothic":["A dark castle on a misty hill", "A gothic castle under a stormy sky"],
+    "Gothic Whimsy":["A skeleton gentleman in a tuxedo", "A grinning skeleton in a gothic hall"]
   };
   var lastAuto = '';
   window.TPLTEXT = function (t) {   // Vita 2026-12-15: a scene prompt for a text-tool template (reply bar uses it too)
@@ -6569,7 +6593,12 @@ document.addEventListener('click', function (e) {
     '#vChat .bigc:has(.t2row) .att[data-auto],#vChat .bigc:has(.t2row) #bAdd{display:none}',   /* no media for these two */
     '#vChat .bigc:has(.t2row) textarea{min-height:calc(var(--f)*58)!important}',   /* room for a prompt, like the app’s box */
     '#vChat .bigc:has(.t2row) .mic{margin-left:auto}',
-    '#vChat .bigc .t2row{display:flex;gap:calc(var(--f)*6);margin:calc(var(--f)*8) calc(var(--f)*8) 0 calc(var(--f)*10)}',   /* Vita 2026-12-15: lines up with the text and the send button */
+    '#vChat .bigc .t2row{display:flex;gap:calc(var(--f)*6);margin:calc(var(--f)*8) calc(var(--f)*8) 0 calc(var(--f)*10)}',
+    /* Vita 2026-12-16: in the mic row — compact, left, hidden while talking */
+    '#vChat .bigc .brow1 > .t2row{flex:1 1 0;min-width:0;margin:0 calc(var(--f)*6) 0 0;gap:calc(var(--f)*6)}',   /* Vita 2026-12-16: the two fill the row up to the mic */
+    '#vChat .bigc .brow1 > .t2row button{flex:1 1 0;min-width:0;height:calc(var(--f)*26);padding:0 calc(var(--f)*8)}',
+    '#vChat .bigc .brow1.v-on > .t2row{display:none}',
+    '#vChat .bigc .brow1:has(> .t2row){flex:1 1 auto;align-content:space-between}',   /* the row rests on the bottom edge, no empty strip under it */   /* Vita 2026-12-15: lines up with the text and the send button */
     '#vChat .bigc .t2row.nil{display:none}',
     /* Vita 2026-12-15: Text to Image has no Add Tags / Inspiration row — the box hugs its content, no empty strip under it */
     '#vChat .bigc:has(.t2row.nil){min-height:0!important;height:auto!important}',
