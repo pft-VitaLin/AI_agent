@@ -474,7 +474,7 @@ QUICK['Auto Edit'] = QUICK['Video Editing'];
    goals, and the section label under each caption. */
 const AGI = '../assets/images/agent/';
 const TOOLGOALS = ['Video Editing','AI Creation','Beauty','Photo Editing'];
-const QSL = {'Auto Edit':'Choose a style to start','AI MV':'Choose a style to start','AI Shorts':'Quick Start from Styles (optional)',
+const QSL = {'Auto Edit':'Choose a skill to start','AI MV':'Choose a skill to start','AI Shorts':'Quick Start from Skills (optional)',
   'Video Editing':'Quick Start from Tools (optional)','AI Creation':'Quick Start from Tools (optional)','Beauty':'Quick Start from Tools (optional)','Photo Editing':'Quick Start from Tools (optional)'};
 QUICK['Auto Edit'] = [['Daily vlog','ae-daily-vlog'],['Travel memo','ae-travel-memo'],['Destination Guide','ae-destination-guide'],['Kids & family','ae-kids-family'],['Celebrate a moment','ae-celebrate-a-moment']];
 QUICK['Auto Edit'].forEach(([,id]) => { window.IMG[id] = '../assets/videos/autoedit/' + id.slice(3) + '.jpg'; });   // Vita 2026-12-14: style tiles play muted clips from assets/videos/autoedit/
@@ -497,7 +497,7 @@ if (VE_EXTRA_ON) VTOOLS.push(...['Mosaic Blur','Remove BG','Stabilize','Frame In
 QUICK['Beauty'] = [['Retouch','1765607476376-9574ea76b2ee'],['Makeup','1695990190064-e8ca2ca16af6'],['Hair Color','1554519515-242161756769'],['Teeth Whitener','1706951413911-a4477e18ccd5'],['Looks','1713207524097-596f3c17afc3']];   // Vita 2026-12-14: Figma 08f s3 (2141:49396)   // YCV feature names
 QUICK['AI Creation'] = [['Image to Video','1755529905229-e0536cf889d7'],['Image to Image','25738c9c6650ccf970cf5b51c37e4639'],['Motion Swap','0863b4341051cfd6db19729489b25f4c'],['Text to Video','2d18f6d9329cdfbc7a67528c3920df6a'],['Text to Image','64e44afad80b896891e52b5ea1847931'],];   // create from scratch
 const QFOR = {'Auto Edit':'For Auto Edit','Video Editing':'For video editing','AI Creation':'For AI creation','AI Shorts':'For AI Shorts','Beauty':'For beauty','Photo Editing':'For photo editing'};
-const QCAP = {'Auto Edit':'Pick a style to get started','Video Editing':'Pick a tool, or create your own below','AI Creation':'Pick a tool, or create your own below','AI Shorts':'Pick a style, or create your own below','Beauty':'Pick a tool, or create your own below','Photo Editing':'Pick a tool, or create your own below'};
+const QCAP = {'Auto Edit':'Pick a skill to get started','Video Editing':'Pick a tool, or create your own below','AI Creation':'Pick a tool, or create your own below','AI Shorts':'Pick a skill, or create your own below','Beauty':'Pick a tool, or create your own below','Photo Editing':'Pick a tool, or create your own below'};
 const GPH = {'Auto Edit':'Tell me what video you’d like…','Video Editing':'Tell me what you’d like to edit…','AI Creation':'Tell me what you’d like to create…','AI Shorts':'Tell me what short you’d like…','Beauty':'Tell me what you’d like to touch up…','Photo Editing':'Tell me how you’d like to edit your photo or video…'};
 QUICK['Photo Editing'] = [['Boost Color','cf4002be9c9efe250a8cd93fcc6ce4f3'],['Object Removal','1600298882438-de4298571be4'],['Enhance Quality','1612677558337-83d8d4054860'],['Replace Background','pe-bg'],['AI Lighting','1619896849560-f92c4330f1a6'],['AI Repair','1784038374258-83683f4405f7']];   // YCV feature names
 const GSEC = [
@@ -3343,7 +3343,11 @@ body,#device{touch-action:manipulation}
     var ta = document.getElementById('bta');
     if (ta && !ta.dataset.one) {
       ta.dataset.one = '1';
-      var one = function () { b.classList.toggle('one', ta.value.length < 42 && ta.value.indexOf('\n') < 0); };
+      var one = function () {
+        /* Vita 2026-12-16: the tool chip takes the start of the first line, so measure the wrap instead of counting letters */
+        var cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 20, pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+        b.classList.toggle('one', ta.value.length < 42 && ta.value.indexOf('\n') < 0 && ta.scrollHeight - pad < lh * 1.5);
+      };
       ta.addEventListener('input', one); one();
     }
   }
@@ -3879,7 +3883,7 @@ function slideFold(card, on) {
     QUICK['AI MV'] = [['Singing', 'aimv-singing'], ['Storytelling', 'aimv-storytelling'],
                       ['Sing & Storying', 'aimv-sing-story']];
     QFOR['AI MV'] = 'For AI MV';
-    QCAP['AI MV'] = 'Pick a style to get started';
+    QCAP['AI MV'] = 'Pick a skill to get started';
     GPH['AI MV']  = 'Tell me what music video you\u2019d like\u2026';
     var MVP = { 'Singing':'Make a singing music video from my song',
                 'Storytelling':'Make a storytelling music video from my song',
@@ -5615,7 +5619,7 @@ document.addEventListener('click', function (e) {
    "add a clip first" rule. */
 (function requiredStyle() {
   var REQ = { 'Auto Edit': 1, 'AI MV': 1 };
-  var HINT = 'Pick a style above first';
+  var HINT = 'Pick a skill above first';
   function need() { return typeof S === 'object' && S && REQ[S.goal] && !S.quick; }
   function paint() {
     var ta = document.getElementById('bta'), b = document.getElementById('bSend');
@@ -5940,6 +5944,7 @@ document.addEventListener('click', function (e) {
     var sh = [].slice.call(document.querySelectorAll('.sheet.pk')).pop(); if (!sh) return;
     var b = sh.querySelector('.pkseg button[data-f="p"]'); if (b) b.click();
     var vb = sh.querySelector('.pkseg button[data-f="v"]'); if (vb) vb.style.display = 'none';   // Vita 2026-12-15: photo tools — no Videos tab
+    var lb = sh.querySelector('.pkseg button[data-f="l"]'); if (lb) lb.style.display = 'none';   // Vita 2026-12-16: Photos only, no Live Photos either
     /* Vita 2026-12-15: these tools take one photo — no Selected Items footer; tapping a photo picks it and closes */
     var sf = sh.querySelector('.sf'); if (sf) sf.style.display = 'none';
     sh.addEventListener('click', function (e) {
@@ -6591,7 +6596,8 @@ document.addEventListener('click', function (e) {
     '#vChat .t2c{position:relative}',
     '#vChat .t2c > .t.t2notitle{position:absolute;right:calc(var(--f)*14);margin:calc(var(--f)*10) 0 0;padding:0;height:auto;z-index:1}',
     '#vChat .bigc:has(.t2row) .att[data-auto],#vChat .bigc:has(.t2row) #bAdd{display:none}',   /* no media for these two */
-    '#vChat .bigc:has(.t2row) textarea{min-height:calc(var(--f)*58)!important}',   /* room for a prompt, like the app’s box */
+    '#vChat .bigc:has(.t2row) textarea{min-height:0!important}',   /* Vita 2026-12-16: no empty room under the prompt */
+    '#vChat .bigc:has(.t2row){min-height:0!important}',
     '#vChat .bigc:has(.t2row) .mic{margin-left:auto}',
     '#vChat .bigc .t2row{display:flex;gap:calc(var(--f)*6);margin:calc(var(--f)*8) calc(var(--f)*8) 0 calc(var(--f)*10)}',
     /* Vita 2026-12-16: in the mic row — compact, left, hidden while talking */
