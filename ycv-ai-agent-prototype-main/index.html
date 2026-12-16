@@ -698,6 +698,20 @@ if (window.visualViewport){
     dev.classList.toggle('kb', kb);
     if (kb) dev.style.setProperty('height', h + 'px', 'important'); else dev.style.removeProperty('height');   // beats in-launcher height:100%!important
     wrap.style.transform = kb ? `translateY(${top}px)` : '';
+    qsRoom(kb);
+  };
+  /* Vita 2026-12-16: keyboard up — the quick-start block ends where the tray (or the composer) starts, so it can scroll */
+  const qsRoom = (kb) => {
+    clearInterval(qsRoom.t);
+    const vc = document.getElementById('vChat'), qs = document.getElementById('qs');
+    if (!vc || !qs) return;
+    if (!kb) { vc.style.removeProperty('--qsb'); qs.scrollTop = 0; return; }
+    const fit = () => {
+      const tr = vc.querySelector('.ttray.home'), bc = document.getElementById('bigc'), dk = document.getElementById('dock');
+      const ob = [tr, bc, dk].find(e => e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0');
+      if (ob) vc.style.setProperty('--qsb', Math.max(0, vc.clientHeight - ob.offsetTop + 4) + 'px');
+    };
+    fit(); qsRoom.t = setInterval(() => { if (!dev.classList.contains('kb')) clearInterval(qsRoom.t); else fit(); }, 250);
   };
   vv.addEventListener('resize', onvv); vv.addEventListener('scroll', onvv);
   if (pw) { pw.visualViewport.addEventListener('resize', onvv); pw.visualViewport.addEventListener('scroll', onvv); }
@@ -2719,6 +2733,10 @@ body,#device{touch-action:manipulation}
    composer, so it is anchored to the top instead of the bottom. */
 /* s1 gap 6 · s1→s2 16 · label→row 6 · s2→s3 16 */
 #vChat .qs{top:calc(var(--st) + var(--f)*40 + var(--f)*16);bottom:auto}
+/* Vita 2026-12-16: with the phone keyboard up, the title and tools scroll in the room left between the top bar and the tray / composer */
+#device.kb #vChat .qs{bottom:var(--qsb,0px);overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#device.kb #vChat .qs::-webkit-scrollbar{display:none}
+#device.kb #vChat .qs::before{display:none}   /* its 400px white tail made blank room to scroll into */
 #vChat .qhd{margin:0 calc(var(--f)*16) calc(var(--f)*6);
   font-size:calc(var(--f)*18);line-height:normal;font-weight:700;letter-spacing:.2px;color:#212127}
 #vChat .qcap,#vChat .qs.two .qcap{margin:0 calc(var(--f)*16) calc(var(--f)*16);
