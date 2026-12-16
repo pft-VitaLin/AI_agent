@@ -395,20 +395,26 @@ input,textarea{font:inherit;color:inherit;border:0;outline:0;background:transpar
 </style>
 <style id="choiceTray">
 /* Vita 2026-12-14: single / multi select follow Figma 2398:65701 again — the framed card stays
-   (16 in from the sides, 1.5px #49C6EF, r16, white with a 4% blue wash, soft blue shadow, p 8/14/12,
-   6 between blocks); options are white cards: p 8/12, r12, .6px #EBEBEB 70%, 6 apart; a picked card
-   adds the 10% blue on white and keeps its edge. The ratio grid keeps its own tiles. */
-#device #vChat #panel .choose{gap:calc(var(--f)*6);box-shadow:0 calc(var(--f)*4) calc(var(--f)*14) rgba(27,173,226,.12)}
+   (16 in from the sides, 1.5px #49C6EF, r16, white with a 10% blue wash (Vita 2026-12-16, was 4%), soft blue shadow, p 8/14/12,
+   6 between blocks); options are white cards: p 8 (sides 12 -> 8) and at least 44 high (Vita 2026-12-16), r12, .6px #EBEBEB 70%, 6 apart; a picked card
+   adds 30% blue on white (m-blue-alpha-30) and keeps its edge. The ratio grid keeps its own tiles. */
+#device #vChat #panel .choose{gap:calc(var(--f)*6);background:linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff;box-shadow:0 calc(var(--f)*4) calc(var(--f)*14) rgba(27,173,226,.12)}
 #device #vChat #panel .choose .grab i{width:calc(var(--f)*32);height:calc(var(--f)*4);background:rgba(33,33,39,.2)}
-#device #vChat #panel .choose > .opt,#device #vChat #panel .choose > .opt.rec{margin:0;padding:calc(var(--f)*8) calc(var(--f)*12);
+#device #vChat #panel .choose > .opt,#device #vChat #panel .choose > .opt.rec{margin:0;box-sizing:border-box;min-height:calc(var(--f)*44);padding:calc(var(--f)*8);
   border:.6px solid rgba(235,235,235,.7);border-radius:calc(var(--f)*12);background:#fff}
 #device #vChat #panel .choose > .opt + .opt{margin-top:0}
 #device #vChat #panel .choose > .opt.on,#device #vChat #panel .choose > .opt.ms.pick{
-  background:linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff}
+  background:linear-gradient(rgba(73,198,239,.3),rgba(73,198,239,.3)),#fff}
 /* multi select (Figma 2401:57661): a picked card drops its edge; the box is 16, r4 —
    1px #7ACCE8 when empty, filled #28B1DE with a white check when picked */
 #device #vChat #panel .choose > .opt.ms.pick{border-color:transparent}
 #device #vChat #panel .choose > .opt.ms > .k{border-radius:calc(var(--f)*4)}
+/* the field in use — focused, or holding typed words — takes the 1.5px #28B1DE edge (Figma 113, 116);
+   the extra width is an inner shadow so nothing moves */
+#device #vChat #panel .choose .own{cursor:text}
+#device #vChat #panel .choose .own:focus-within,#device #vChat #panel .choose .own:has(input:not(:placeholder-shown)){border-color:#28B1DE;
+  box-shadow:inset 0 0 0 calc(var(--f)*.9) #28B1DE,0 calc(var(--f)*2) calc(var(--f)*7.5) rgba(73,198,239,.1)}
+#device #vChat #panel .choose .own input{caret-color:#28B1DE}
 </style>
 </head>
 <body>
@@ -477,8 +483,8 @@ QUICK['Auto Edit'] = QUICK['Video Editing'];
    goals, and the section label under each caption. */
 const AGI = '../assets/images/agent/';
 const TOOLGOALS = ['Video Editing','AI Creation','Beauty','Photo Editing'];
-const QSL = {'Auto Edit':'Choose a skill to start','AI MV':'Choose a skill to start','AI Shorts':'Get inspired (optional)',
-  'Video Editing':'Quick Start from Tools (optional)','AI Creation':'Quick Start from Tools (optional)','Beauty':'Quick Start from Tools (optional)','Photo Editing':'Quick Start from Tools (optional)'};
+const QSL = {'Auto Edit':'Choose a skill to start','AI MV':'Choose a skill to start','AI Shorts':'Get inspired (Optional)',
+  'Video Editing':'Quick Start from Tools (Optional)','AI Creation':'Quick Start from Tools (Optional)','Beauty':'Quick Start from Tools (Optional)','Photo Editing':'Quick Start from Tools (Optional)'};
 QUICK['Auto Edit'] = [['Daily vlog','ae-daily-vlog'],['Travel memo','ae-travel-memo'],['Destination Guide','ae-destination-guide'],['Kids & family','ae-kids-family'],['Celebrate a moment','ae-celebrate-a-moment']];
 QUICK['Auto Edit'].forEach(([,id]) => { window.IMG[id] = '../assets/videos/autoedit/' + id.slice(3) + '.jpg'; });   // Vita 2026-12-14: style tiles play muted clips from assets/videos/autoedit/
 const VTICON = {'Video Enhance':'pe-icenhance','Object Removal':'pe-icremove','Lighting':'pe-iclight','Video Denoise':'pe-icdenoise','Video Expansion':'pe-icexpand'};
@@ -2467,7 +2473,7 @@ newChat(); S.view='projects'; renderProjects();
 .rpt-x{position:absolute;left:0;top:50%;transform:translateY(-50%);display:flex}
 .rpt-x svg{width:calc(var(--p)*22);height:calc(var(--p)*22)}
 .rpt-l{font-size:calc(var(--p)*13);font-weight:600;margin-top:calc(var(--p)*10)}
-.rpt-l i{font-style:normal;font-weight:400;font-size:calc(var(--p)*12);color:#8a8a96}
+.rpt-l i{font-style:normal;font-weight:400;font-size:calc(var(--p)*11);color:#9C9C9C}
 .rpt-v{font-size:calc(var(--p)*12);margin-top:calc(var(--p)*6)}
 .rpt-in{display:block;width:100%;box-sizing:border-box;height:calc(var(--p)*33);margin-top:calc(var(--p)*8);padding:0 calc(var(--p)*10);
   border:1px solid #d9d9df;border-radius:calc(var(--p)*4);font:inherit;font-size:calc(var(--p)*12);color:#212127;background:#fff;outline:none}
@@ -2785,14 +2791,14 @@ body,#device{touch-action:manipulation}
   font-size:calc(var(--f)*12);line-height:normal;font-weight:400;letter-spacing:.2px;color:#676779}
 #vChat .qsub{margin:0 calc(var(--f)*16) calc(var(--f)*6);
   font-size:calc(var(--f)*11);font-weight:500;line-height:normal;letter-spacing:.2px;color:#212127}   /* Vita 2026-12-16: Medium */
-#vChat .qsub .op{color:#676779;font-weight:400}
+#vChat .qsub .op{color:#9C9C9C;font-weight:400}
 /* Ratio grid — Figma 2204:275804 (Vita 2026-12-15): 3 x 2 tiles 80 x 32, shape icon (20 box) left of the label, gap 4;
    white with a 0.6px #C9CED7 line, radius 8; picked = 2px #49C6EF + 10% blue wash, label main-text. Nothing shows picked until a tile is tapped (Vita 2026-12-15). */
 #vChat .choose.ratio .cnote{display:none}   /* Vita 2026-12-14: the ratio card keeps its ‹ n of N › */
 #vChat .choose.ratio .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--f)*8);padding:0 0 calc(var(--f)*4);margin:0}
 #vChat .choose.ratio .rgrid .opt{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:calc(var(--f)*4);box-sizing:border-box;
   height:calc(var(--f)*32);min-height:0;margin:0;padding:0;background:#fff;border:.6px solid #C9CED7;border-radius:calc(var(--f)*8);box-shadow:none}
-#device #vChat .choose.ratio .rgrid .opt.on{border:2px solid #49C6EF;background:linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff}
+#device #vChat .choose.ratio .rgrid .opt.on{border:2px solid #49C6EF;background:linear-gradient(rgba(73,198,239,.2),rgba(73,198,239,.2)),#fff}
 #vChat .choose.ratio .rgrid .opt>.k,#vChat .choose.ratio .rgrid .opt>svg,#vChat .choose.ratio .rgrid .opt .b,
 #vChat .choose.ratio .rgrid .opt .rtag,#vChat .choose.ratio .rgrid .opt .no{display:none}
 #vChat .choose.ratio .rgrid .opt>div{display:block;flex:none;min-height:0;text-align:left;padding:0;margin:0;font-size:calc(var(--f)*11);line-height:normal;white-space:nowrap}
@@ -4393,20 +4399,23 @@ function slideFold(card, on) {
       if (!acts[i]) return;
       r.setAttribute('role', 'radio'); r.setAttribute('aria-checked', 'false');
       r.addEventListener('click', function () {
-        var p = parse();
-        if (p.i >= 0) inp.value = p.extra;      // a typed number gives way to the tapped row
+        inp.value = ''; inp.blur();             // one answer only: the tapped row replaces the typed one
         mark(i); by = 'tap'; sync();
       });
     });
     /* Vita 2026-12-14: a card can start with one row chosen (Ratio: "Keep 9:16", Figma 2204:275804) */
     var d0 = card.dataset.default;
     if (d0 != null && acts[+d0]) { mark(+d0); by = 'tap'; sync(); }
-    inp.addEventListener('input', function () {
+    /* Vita 2026-12-16: single select is one answer — tapping the field makes the field the answer,
+       so the picked row lets go at once (a typed row number still picks its row) */
+    function own() {
       var p = parse();
       if (p.i >= 0) { mark(p.i); by = 'type'; }
-      else if (by === 'type') { mark(-1); by = ''; }   // the number was deleted
+      else if (picked >= 0) { mark(-1); by = ''; }
       sync();
-    });
+    }
+    inp.addEventListener('focus', own);
+    inp.addEventListener('input', own);
     inp.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!next.disabled) next.click(); }
     });
@@ -5155,8 +5164,8 @@ function slideFold(card, on) {
     '@media (prefers-reduced-motion:reduce){#vChat .ttray.min{animation:none}}',
     /* Vita 2026-12-14: open and folded both say "Try Templates"; the fitted title stays hidden */
     '#vChat .ttray .tt .tm{display:none}',
-    /* Vita 2026-12-15: "(optional)" says a template is a nice-to-try, not a must — same grey as "Quick Start from Tools (optional)" */
-    '#vChat .ttray .tt .ttopt{display:inline;font-size:F10;font-weight:400;color:#676779}','#vChat .ttray .tt,#vChat .ttray .tt .to{white-space:nowrap}',
+    /* Vita 2026-12-15 (2026-12-16: capital O, lighter ycv/gray_txt #9C9C9C): "(Optional)" says a template is a nice-to-try, not a must — same grey as "Quick Start from Tools (Optional)" */
+    '#vChat .ttray .tt .ttopt{display:inline;font-size:F11;font-weight:400;color:#9C9C9C}','#vChat .ttray .tt,#vChat .ttray .tt .to{white-space:nowrap}',
     '#vChat .ttray.min .tt .ttopt{display:none}',
     '#vChat .ttray.min .bd{width:0}',
     '#vChat .ttray.min .hd .tt{flex:0 1 auto}',
@@ -5257,7 +5266,7 @@ function slideFold(card, on) {
     hideBar(); shown = src.key;
     bar = document.createElement('div'); bar.className = 'ttray' + (mini ? ' min' : '');
     bar.innerHTML = '<div class="gb" role="button" tabindex="0"><i></i></div>' +
-      '<div class="hd">' + SPARK + '<span class="tt"><span class="to">Try Templates<span class="ttopt"> (optional)</span></span><span class="tm">' + src.title + '</span></span><span class="mini">' +
+      '<div class="hd">' + SPARK + '<span class="tt"><span class="to">Try Templates<span class="ttopt"> (Optional)</span></span><span class="tm">' + src.title + '</span></span><span class="mini">' +
       src.items.slice(0, 3).map(function (t) { return '<span style="background-image:url(&quot;' + t.jpg + '&quot;)"></span>'; }).join('') +
       '</span><button type="button" class="va">See all' + CHEV + '</button></div><div class="bd"><div class="ls"></div></div>';
     var ls = bar.querySelector('.ls'), items = src.items.slice();
