@@ -500,7 +500,7 @@ QUICK['Auto Edit'] = QUICK['Video Editing'];
    goals, and the section label under each caption. */
 const AGI = '../assets/images/agent/';
 const TOOLGOALS = ['Video Editing','AI Creation','Beauty','Photo Editing'];
-const QSL = {'Auto Edit':'Try a style to start (Optional)','AI MV':'Choose a skill to start','AI Shorts':'Get inspired (Optional)',
+const QSL = {'Auto Edit':'Try a style to start (Optional)','AI MV':'Choose a skill to start','AI Shorts':'Try a skill to start (Optional)',
   'Video Editing':'Quick Start from Tools (Optional)','AI Creation':'Quick Start from Tools (Optional)','Beauty':'Quick Start from Tools (Optional)','Photo Editing':'Quick Start from Tools (Optional)'};
 QUICK['Auto Edit'] = [['Daily vlog','ae-daily-vlog'],['Travel memo','ae-travel-memo'],['Destination Guide','ae-destination-guide'],['Kids & family','ae-kids-family'],['Celebrate a moment','ae-celebrate-a-moment']];
 QUICK['Auto Edit'].forEach(([,id]) => { window.IMG[id] = '../assets/videos/autoedit/' + id.slice(3) + '.jpg'; });   // Vita 2026-12-14: style tiles play muted clips from assets/videos/autoedit/
@@ -921,7 +921,7 @@ function qItems(){ return S.goal==='Video Editing' ? VTOOLS : QUICK[S.goal]; }
 const QTITLE = {
   'Auto Edit':'Which moments should we turn into a video?',
   'Video Editing':'How can we make your video even better?',
-  'AI Shorts':'What’s your next scroll-stopping short?',
+  'AI Shorts':'What’s the big idea for your short?',
   'AI Creation':'Which idea should we turn into images and videos?',
   'Beauty':'Ready for your glow-up moment?',
   'Photo Editing':'How should we make your photo shine?',
@@ -4852,6 +4852,17 @@ function slideFold(card, on) {
     s.classList.add('out'); setTimeout(function () { s.remove(); }, 260);
   }
 
+  /* puts a template into the box: the preview's Use It, and a tap on a tray thumb */
+  function applyTpl(t) {
+    if (homeNow && window.TPLHOME_ON && window.TPLHOME_ON()) {       // start screen: the ring marks it, the first send uses it
+      picked = t; mark(); sugPaint();
+      if (!fillTpl(document.getElementById('bta'), picked) && window.TPLHOME_FILL) window.TPLHOME_FILL(picked);
+      return true;
+    }
+    if (!canUse()) { toast('Templates can be picked while the agent asks for a direction'); return false; }
+    use(t); return true;
+  }
+
   /* full-screen preview: Before (your clip) / After (the template); Next goes down the list */
   var prev = null;
   function openPreview(l, i) {
@@ -4960,9 +4971,8 @@ function slideFold(card, on) {
     }, { passive:false });
     prev.querySelector('.bk').onclick = function () { prev.remove(); prev = null; };
     prev.querySelector('.use').onclick = function () {
-      if (homeNow && window.TPLHOME_ON && window.TPLHOME_ON()) { picked = l[k]; mark(); prev.remove(); prev = null; closeSheet(); sugPaint(); if (!fillTpl(document.getElementById('bta'), picked) && window.TPLHOME_FILL) window.TPLHOME_FILL(picked); return; }   // start screen: the ring marks it, the first send uses it
-      if (!canUse()) { toast('Templates can be picked while the agent asks for a direction'); return; }
-      use(l[k]); prev.remove(); prev = null; closeSheet();
+      if (!applyTpl(l[k])) return;
+      prev.remove(); prev = null; closeSheet();
     };
     dev.scrollLeft = dev.scrollTop = 0;
     dev.appendChild(prev);
@@ -5086,8 +5096,8 @@ function slideFold(card, on) {
   /* vSUGBAR (Vita 2026-12-10) — Figma § ⑨ E3a (2137:43176), component agent_tpl_suggest_bar 2137:43001.
      While the agent waits for a direction and the user types a word that fits a template (dance,
      summer, flower, spooky …), a bar sits on top of the reply bar: "✨ Templates for “dance”",
-     View all › (the Templates sheet), ✕, and a row of small thumbs (5.5 in view). A thumb opens the
-     preview; Use It drops the template in as a chip and keeps what the user typed (E3b 2137:44762). */
+     View all › (the Templates sheet), ✕, and a row of small thumbs (5.5 in view). A tap on
+     a thumb drops the template in as a chip and keeps what the user typed (E3b 2137:44762). */
   var KW0 = [
     { cat:'Dance Moves', w:['dance','dancing','dancer','hip hop','hiphop','b-boy','bboy','groove','sway','moves'] },
     { cat:'Summer Fun',  w:['summer','beach','pool','poolside','vacation','holiday','watermelon','sunny','splash'] },
@@ -5244,7 +5254,8 @@ function slideFold(card, on) {
   })();
   function addThumb(ls, t, list, i, first) {
     var b = thumb(t); if (!(MODE && MODE.still)) b.querySelector('i').insertAdjacentHTML('beforeend', '<em>' + PLAY + '</em>');
-    b.onclick = function () { openPreview(list, i); };
+    /* Vita 2026-12-16: a tray thumb applies its template at once; the full-screen preview is in See all */
+    b.onclick = function () { if (!picked || picked.name !== t.name) applyTpl(t); };
     if (first) ls.insertBefore(b, ls.firstChild); else ls.appendChild(b);
   }
   function wireGrab() {
@@ -5750,11 +5761,12 @@ document.addEventListener('click', function (e) {
   fix();
 })();
 
-/* vREQ — Auto Edit and AI MV need a style; the other goals' cards are optional (Vita 2026-12-10).
+/* vREQ — AI MV needs a style; the other goals' cards are optional (Vita 2026-12-10;
+   Auto Edit made optional 2026-12-16).
    Until a style is picked the composer says so and Send stays off, on top of the usual
    "add a clip first" rule. */
 (function requiredStyle() {
-  var REQ = { 'Auto Edit': 1, 'AI MV': 1 };
+  var REQ = { 'AI MV': 1 };
   var HINT = 'Pick a skill above first';
   function need() { return typeof S === 'object' && S && REQ[S.goal] && !S.quick; }
   function paint() {
