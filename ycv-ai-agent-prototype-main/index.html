@@ -1012,7 +1012,14 @@ function renderBig(){
  };
   const fit = () => { const r=$('#bigc .brow1'); r.classList.remove('multi'); ta.style.height='36px'; const m = S.atts.length || (ta.value && ta.scrollHeight>40); r.classList.toggle('multi', !!m); ta.style.height='36px'; ta.style.height=Math.max(S.atts.length?52:0, Math.min(ta.scrollHeight, 140))+'px'; };
   ta.addEventListener('input', () => { upd(); fit(); }); upd(); requestAnimationFrame(fit);
-  ta.addEventListener('focus', () => { if (!ta.value && S.atts.length) typeInto(ta, (window.I2VDEF && window.I2VDEF()) || SCN[pickScn('')].prompt); });
+  ta.addEventListener('focus', () => { if (!ta.value && S.atts.length) typeInto(ta, (window.I2VDEF && window.I2VDEF()) || veDefault() || SCN[pickScn('')].prompt); });
+  /* Vita 2026-12-16: with no tool picked, the suggested prompt fits the topic (AI Creation: bring the photo to life), not a daily vlog */
+  function veDefault(){
+    if (S.goal === 'AI Creation') return (window.AICDEF && window.AICDEF()) || '';
+    if (S.goal === 'Photo Editing') return 'Make my photo brighter and more polished';
+    if (S.goal === 'Video Editing' && !S.quick) return 'Trim the slow parts, boost the color and add music';   // Vita 2026-12-16: an edit, not a daily vlog
+    return '';
+  }
   $('#bAdd').addEventListener('click', () => openPicker());
   $('#pbN')?.addEventListener('click', () => pbSheet('n'));
   $('#pbM')?.addEventListener('click', () => pbSheet('m'));
@@ -1076,7 +1083,8 @@ async function addMidChat(items){ if (!items.length) return;
 async function sendFirst(){
   const text = $('#bta').value.trim();
   if (!text && !S.atts.length) return;
-  if (S.goal && !isVE(S.goal)){ toast('This demo runs Video Editing end to end'); return; }
+  /* Vita 2026-12-16: no tool picked and an empty box — ask what to adjust */
+  if (S.goal && !isVE(S.goal)){ toast(text ? 'This demo runs Video Editing end to end' : 'Tell me what you’d like to adjust'); if (!text) $('#bta').focus(); return; }
   const noMedia = !S.atts.length;   // text first, media later is allowed
   /* Vita 2026-12-15: a new send never inherits the last chat's "add your clips" state — the reply bar's
      Add media tile (it follows #cAdd.invite) stayed up when the launcher handed over media next time */
@@ -6018,6 +6026,7 @@ document.addEventListener('click', function (e) {
     return 'Make it in the ' + t.name + ' style';
   };
   window.TPLPROMPT.homeText = function () { var tl = S.goal === 'AI Creation' ? TOOLS[S.quick] : null; return !!(tl && tl.text); };
+  window.AICDEF = function () { return S.goal === 'AI Creation' && !TOOLS[S.quick] && hasPhoto() ? defFor('Image to Video') : ''; };
   window.I2VDEF = function (anyPick) {
     if (!on() || TOOLS[S.quick].text || !hasPhoto() || (!anyPick && window.TPLMODE && window.TPLMODE.pick && window.TPLMODE.pick())) return '';
     return defFor(S.quick);
@@ -6080,7 +6089,11 @@ document.addEventListener('click', function (e) {
 
   /* 2 — send: read the photo, offer the templates */
   var _send = sendFirst;
-  sendFirst = function () { if (on()) return TOOLS[S.quick].text ? t2Send() : i2vSend(); return _send.apply(this, arguments); };
+  sendFirst = function () {
+    /* Vita 2026-12-16: AI Creation with no tool picked but a typed idea — a photo goes to Image to Video, text alone to Text to Video */
+    var bt = document.getElementById('bta');
+    if (S && S.goal === 'AI Creation' && !TOOLS[S.quick] && bt && bt.value.trim()) S.quick = hasPhoto() ? 'Image to Video' : 'Text to Video';
+    if (on()) return TOOLS[S.quick].text ? t2Send() : i2vSend(); return _send.apply(this, arguments); };
   /* Vita 2026-12-15: the bubble repeats what the box showed — the chip (template if picked, else tool), then the text
      the box held — not the hidden quick-action sentence ("Make me do the moves from this dance video") */
   function homeMe(hp, text, tool, shown) {
