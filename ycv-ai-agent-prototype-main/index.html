@@ -395,7 +395,7 @@ input,textarea{font:inherit;color:inherit;border:0;outline:0;background:transpar
 </style>
 <style id="choiceTray">
 /* Vita 2026-12-14: single / multi select follow Figma 2398:65701 again — the framed card stays
-   (16 in from the sides, 1.5px #49C6EF, r16, white with a 10% blue wash (Vita 2026-12-16, was 4%), soft blue shadow, p 8/14/12,
+   (16 in from the sides, 1.5px #49C6EF, r16, white with a 10% blue wash (Vita 2026-12-16, was 4%), soft blue shadow, p 8/8/12,
    6 between blocks); options are white cards: p 8 (sides 12 -> 8) and at least 44 high (Vita 2026-12-16), r12, .6px #EBEBEB 70%, 6 apart; a picked card
    adds 30% blue on white (m-blue-alpha-30) and keeps its edge. The ratio grid keeps its own tiles. */
 #device #vChat #panel .choose{gap:calc(var(--f)*6);background:linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff;box-shadow:0 calc(var(--f)*4) calc(var(--f)*14) rgba(27,173,226,.12)}
@@ -415,6 +415,19 @@ input,textarea{font:inherit;color:inherit;border:0;outline:0;background:transpar
 #device #vChat #panel .choose .own:focus-within,#device #vChat #panel .choose .own:has(input:not(:placeholder-shown)){border-color:#28B1DE;
   box-shadow:inset 0 0 0 calc(var(--f)*.9) #28B1DE,0 calc(var(--f)*2) calc(var(--f)*7.5) rgba(73,198,239,.1)}
 #device #vChat #panel .choose .own input{caret-color:#28B1DE}
+/* Vita 2026-12-16, Figma 2564:70801: rows and field sit 8 from the card's edge, title and button 12,
+   and the title row has 4 above and below (25 tall). Two-line rows are 44, like the one-line ones. */
+#device #vChat #panel .choose{padding-left:calc(var(--f)*8);padding-right:calc(var(--f)*8)}
+#device #vChat #panel .choose > .t{padding:0 calc(var(--f)*4)}
+#device #vChat #panel .choose:not(.folded) > .t{padding:calc(var(--f)*4)}
+#device #vChat #panel .choose:not(.folded) > .t > span:first-child{margin-top:0}
+#device #vChat #panel .choose:not(.folded) > .t .pg{margin-top:calc(var(--f)*1.43)}
+#device #vChat #panel .choose:not(.folded) > .t .pgb{margin-top:calc(var(--f)*-.5)}
+#device #vChat #panel .choose:not(.folded) > .t .xbtn{margin-top:calc(var(--f)*-4.1);margin-bottom:calc(var(--f)*-4)}
+#device #vChat #panel .choose > .cnote{margin-top:calc(var(--f)*-13.5);padding-left:calc(var(--f)*4);padding-right:calc(var(--f)*4)}
+#device #vChat #panel .choose > .cwrap{padding-left:calc(var(--f)*4);padding-right:calc(var(--f)*4)}
+#device #vChat #panel .choose > .opt:not(.rec):not(.mrow) > div{min-height:0}
+#device #vChat #panel .choose > .opt:not(.rec):not(.mrow) > div > .b{margin-top:0}
 </style>
 </head>
 <body>
@@ -1708,7 +1721,10 @@ async function guided(){ lockInput(true); const c = agent(); S.round = (S.round|
   await stream(c, S.round===1 ? 'Choose one or more parts to refine, or type a change you have in mind.' : 'The main parts are set. Here are finer details you can still refine, or type a change you have in mind.');
   lockInput(false); setInput('Or reply directly…','', 'plan2');
   const T = topicsFor(S.round);
-  card(S.round===1 ? 'What would you like to refine?' : 'Choose any details to refine', T.map(x => [x.name, x.sub]), {multi:true, done: sel => { me(sel.map(i=>T[i].name).join(', ')); S.rq = sel.map(i=>T[i]); S.rqN = sel.length; S.rqI = 0; S.changed = []; S.affected = null; nextTopic(); }});
+  card(S.round===1 ? 'What would you like to refine?' : 'Choose any details to refine', T.map(x => [x.name, x.sub]), {multi:true, done: sel => { me(sel.map(i=>T[i].name).join(', ')); S.rq = sel.map(i=>T[i]); S.rqN = sel.length; S.rqI = 0; S.changed = []; S.affected = null;
+    const nt = S.rqNote; S.rqNote = null;   // words typed next to the ticked parts are a change of their own
+    if (nt){ const hadVO = hasVO(), k = applyNote(nt); S.changed.push(k); if (k===2 && hasVO() && !hadVO) addSubs(); }
+    nextTopic(); }});
 }
 async function nextTopic(){
   if (!S.rq.length){ lockInput(true); const c = agent(); await working(c, 'Working', `<b>Worked through 3 steps</b>`, 1000);
@@ -4338,6 +4354,21 @@ function slideFold(card, on) {
     cin.dispatchEvent(new Event('input', { bubbles:true }));
     send.click();
   }
+  /* the user's own words ride on their choice's bubble */
+  function rideAlong(extra) {
+    var mo = new MutationObserver(function (list) {
+      list.forEach(function (m) { m.addedNodes.forEach(function (n) {
+        if (!mo || n.nodeType !== 1) return;
+        var u = n.matches('.me,.chose') ? n : n.querySelector && n.querySelector('.me,.chose');
+        if (!u) return;
+        var box = u.classList.contains('chose') ? (u.querySelector('div') || u) : u;
+        var q = document.createElement('em'); q.className = 'xtra'; q.textContent = extra;
+        box.appendChild(q); mo.disconnect(); mo = null;
+      }); });
+    });
+    mo.observe(msgs, { childList:true, subtree:true });
+    setTimeout(function () { if (mo) { mo.disconnect(); mo = null; } }, 3000);
+  }
   function enhance(card) {
     if (card.dataset.pick) return; card.dataset.pick = '1';
     if (card.querySelector('.mrow')) return;      // the voice list previews and picks in one tap
@@ -4350,15 +4381,15 @@ function slideFold(card, on) {
       function msync() {
         go.disabled = !inp.value.trim() && !rows.some(function (r) { return r.classList.contains('pick'); });
       }
-      rows.forEach(function (r) { r.addEventListener('click', function () { inp.value = ''; msync(); }); });
-      inp.addEventListener('input', function () {
-        if (inp.value.trim()) rows.forEach(function (r) { r.classList.remove('pick'); });
-        msync();
-      });
-      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
+      /* Vita 2026-12-16: multi select adds up — ticks and typed words stay together and go out together */
+      rows.forEach(function (r) { r.addEventListener('click', msync); });
+      inp.addEventListener('input', msync);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go.click(); } });
       go.onclick = function (e) {
-        var t = inp.value.trim();
-        if (t) sendTyped(t); else if (submit) submit.call(go, e);
+        var t = inp.value.trim(), some = rows.some(function (r) { return r.classList.contains('pick'); });
+        if (!some) { if (t) sendTyped(t); return; }
+        if (t) { S.rqNote = t; rideAlong(t); }
+        if (submit) submit.call(go, e);
       };
       return;
     }
@@ -4422,20 +4453,7 @@ function slideFold(card, on) {
     next.addEventListener('click', function (e) {
       var p = parse(), extra = p.i >= 0 ? p.extra : (picked >= 0 ? p.extra : '');
       if (picked < 0) { if (p.extra) sendTyped(p.extra); return; }
-      if (extra) {                              // the user's own words ride on their choice's bubble
-        var mo = new MutationObserver(function (list) {
-          list.forEach(function (m) { m.addedNodes.forEach(function (n) {
-            if (!mo || n.nodeType !== 1) return;
-            var u = n.matches('.me,.chose') ? n : n.querySelector && n.querySelector('.me,.chose');
-            if (!u) return;
-            var box = u.classList.contains('chose') ? (u.querySelector('div') || u) : u;
-            var q = document.createElement('em'); q.className = 'xtra'; q.textContent = extra;
-            box.appendChild(q); mo.disconnect(); mo = null;
-          }); });
-        });
-        mo.observe(msgs, { childList:true, subtree:true });
-        setTimeout(function () { if (mo) { mo.disconnect(); mo = null; } }, 3000);
-      }
+      if (extra) rideAlong(extra);
       if (acts[picked]) acts[picked].call(rows[picked], e);
     });
   }
