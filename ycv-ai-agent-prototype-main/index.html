@@ -474,7 +474,7 @@ QUICK['Auto Edit'] = QUICK['Video Editing'];
    goals, and the section label under each caption. */
 const AGI = '../assets/images/agent/';
 const TOOLGOALS = ['Video Editing','AI Creation','Beauty','Photo Editing'];
-const QSL = {'Auto Edit':'Choose a skill to start','AI MV':'Choose a skill to start','AI Shorts':'Quick Start from Skills (optional)',
+const QSL = {'Auto Edit':'Choose a skill to start','AI MV':'Choose a skill to start','AI Shorts':'Get inspired (optional)',
   'Video Editing':'Quick Start from Tools (optional)','AI Creation':'Quick Start from Tools (optional)','Beauty':'Quick Start from Tools (optional)','Photo Editing':'Quick Start from Tools (optional)'};
 QUICK['Auto Edit'] = [['Daily vlog','ae-daily-vlog'],['Travel memo','ae-travel-memo'],['Destination Guide','ae-destination-guide'],['Kids & family','ae-kids-family'],['Celebrate a moment','ae-celebrate-a-moment']];
 QUICK['Auto Edit'].forEach(([,id]) => { window.IMG[id] = '../assets/videos/autoedit/' + id.slice(3) + '.jpg'; });   // Vita 2026-12-14: style tiles play muted clips from assets/videos/autoedit/
@@ -848,14 +848,25 @@ function cancelGoal(){
 }
 const isVE = g => g==='Video Editing' || g==='Auto Edit';   // both run the Video Editing demo scripts
 function qItems(){ return S.goal==='Video Editing' ? VTOOLS : QUICK[S.goal]; }
+/* Vita 2026-12-16: one question per goal, each worded a little differently */
+const QTITLE = {
+  'Auto Edit':'Which moments should we turn into a video?',
+  'Video Editing':'How can we make your video even better?',
+  'AI Shorts':'Ready to make something scroll-stopping?',
+  'AI Creation':'What will you dream up today?',
+  'Beauty':'Ready for your glow-up moment?',
+  'Photo Editing':'How should we make your photo shine?',
+  'AI MV':'What kind of music video are we making?',
+  'Photo Book':'Which memories go in your photo book?'
+};
 function renderQuick(){
   const q = $('#qs');
   if (!S.goal){ q.classList.add('hide'); setBackX(false); return; }
   const rowH = (list, off) => `<div class="qrow">${list.map(([l,img],i)=>`<button class="qi ${S.quick===l?'on':''}" data-i="${i+off}"><img src="${I(img)}" alt=""><span class="g"></span><span class="l">${esc(l)}</span><span class="ck">${ICON.ck}</span></button>`).join('')}</div>`;
-  const items = qItems(); const tools = TOOLGOALS.includes(S.goal); q.classList.toggle('two', tools);
+  const items = qItems(); const tools = TOOLGOALS.includes(S.goal); q.classList.toggle('two', tools); q.dataset.goal = S.goal;
   // Vita 2026-12-10: section label under the caption — required styles vs optional quick starts
   const qsl = QSL[S.goal] ? `<div class="qsub">${esc(QSL[S.goal]).replace(/(\([^)]*\))\s*$/, '<span class="op">$1</span>')}</div>` : '';
-  q.innerHTML = `<div class="qhd">${S.goal}</div><div class="qcap">${QCAP[S.goal]||''}</div>` + qsl + (tools
+  q.innerHTML = `<div class="qhd">${QTITLE[S.goal] || `What would you like to make with ${S.goal}?`}</div>` + qsl + (tools
     ? `<div class="tgrid">${items.map(([l],i)=>`<button class="qi tl ${S.quick===l?'on':''}" data-i="${i}">${VTICON[l] ? `<img src="${I(VTICON[l])}" alt="">` : ICON.clipsTool}<span>${esc(l)}</span></button>`).join('')}</div>`
     : rowH(QUICK[S.goal],0));
   requestAnimationFrame(()=>q.classList.remove('hide'));
@@ -2709,7 +2720,7 @@ body,#device{touch-action:manipulation}
 #vChat .qcap,#vChat .qs.two .qcap{margin:0 calc(var(--f)*16) calc(var(--f)*16);
   font-size:calc(var(--f)*12);line-height:normal;font-weight:400;letter-spacing:.2px;color:#676779}
 #vChat .qsub{margin:0 calc(var(--f)*16) calc(var(--f)*6);
-  font-size:calc(var(--f)*11);font-weight:510;line-height:normal;letter-spacing:.2px;color:#212127}
+  font-size:calc(var(--f)*11);font-weight:500;line-height:normal;letter-spacing:.2px;color:#212127}   /* Vita 2026-12-16: Medium */
 #vChat .qsub .op{color:#676779;font-weight:400}
 /* Ratio grid — Figma 2204:275804 (Vita 2026-12-15): 3 x 2 tiles 80 x 32, shape icon (20 box) left of the label, gap 4;
    white with a 0.6px #C9CED7 line, radius 8; picked = 2px #49C6EF + 10% blue wash, label main-text. Nothing shows picked until a tile is tapped (Vita 2026-12-15). */
@@ -2730,6 +2741,9 @@ body,#device{touch-action:manipulation}
 /* Auto Edit cards: 78 x 104 — scoped to the rail, or it would also pin the tool rows,
    which are grid cells and must stretch to fit their label. */
 #vChat .qrow .qi{width:calc(var(--f)*78);height:calc(var(--f)*104)}
+#vChat .qs .qhd{margin-bottom:calc(var(--f)*16)}
+#vChat .qrow{gap:calc(var(--f)*10)}   /* Vita 2026-12-16: wider gap between quick-start cards (was 8px, about 6.6) */   /* Vita 2026-12-16: the caption under the title is gone, its gap stays */
+#vChat #qs[data-goal="AI Shorts"] .qrow .qi{width:calc(var(--f)*104);height:calc(var(--f)*78)}   /* Vita 2026-12-16: AI Shorts cards 4:3 */
 #vChat .qrow .qi .l{font-size:calc(var(--f)*9);line-height:calc(var(--f)*11)}
 /* agent_tools_item: 139 x 38, r8, .6px #C9CED7, 22px icon, 10px label, 6px gaps */
 #vChat .tgrid{gap:calc(var(--f)*6);padding:0 calc(var(--f)*16)}
@@ -5040,8 +5054,11 @@ function slideFold(card, on) {
     '#vChat .ttray{animation-fill-mode:backwards}',   /* Vita 2026-12-14: no transform left after the slide-in (iOS painted the tray over the reply bar) */
     '#vChat .ttray ~ .comp{-webkit-transform:translateZ(0);transform:translateZ(0)}',   /* keep the reply bar on its own layer above the tray */
     '#vChat .ttray .ls{padding-bottom:F6!important}',   /* room for the picked ring and shadow */
-    '#vChat .ttray.home{position:absolute;left:0;right:0;z-index:0;padding-bottom:F4}',   /* Vita 2026-12-14: start screen — rests on the composer */
+    '#vChat .ttray.home{position:absolute;left:0;right:0;z-index:0;padding-bottom:F11}',   /* Vita 2026-12-16: 16 from the thumbnails to the composer (6 under the row + 11 here − 1 overlap) */   /* Vita 2026-12-14: start screen — rests on the composer */
     '#vChat .ttray.home ~ .bigc{z-index:2}',
+    '#vChat .ttray.home ~ .bigc.c-tall{padding-top:F6}',   /* Vita 2026-12-16: moved up 4 more */
+    '#vChat .ttray.home ~ .bigc.c-tall:has(.att .at){padding-top:F8}',   /* Vita 2026-12-16: with a photo on top, 2 more room above it */
+    '#vChat .bigc:has(.att .at){row-gap:F4}',   /* Vita 2026-12-16: photo closer to the prompt — 14 → 8 from the photo to the chip */   /* Vita 2026-12-16: tried 15 and 12, both left the top too empty — back to 10, the room goes under the prompt instead */
     '#vChat .ttray.home.fold{padding-bottom:F12}',   /* Vita 2026-12-15: folded, the title sat 3px above the composer — now 10 */
     '#vChat .ttray .gb{height:F15;align-items:flex-end}',   /* Vita 2026-12-16: grab 11px from the top (Figma 19, user asked for less) */
     '#vChat .ttray .gb i{background:rgba(33,33,39,.2)}',
@@ -5049,15 +5066,17 @@ function slideFold(card, on) {
     '#vChat .ttray .hd{margin-top:F6;padding:0 F16;height:F14;gap:F4;font-size:F13;line-height:F14;font-weight:700}',   /* Vita 2026-12-15: title 12 → 13 */
     '#vChat .ttray .hd .sp{display:none}',
     '#vChat .ttray .hd .tt::before{content:none}',   /* Vita 2026-12-16: no sparkle before Try Templates */
+    '#vChat .ttray .hd .to{font-weight:500}',   /* Vita 2026-12-16: Try Templates in Medium */
     '#vChat .ttray .va{font-size:F12;font-weight:600;gap:F2}',
     '#vChat .ttray .va svg{width:F9;height:F9}',
-    '#vChat .ttray .ls{gap:F5;padding:F10 F16 F2;scroll-padding-left:F16}',
-    '#vChat .ttray .tplt{flex:0 0 F30;width:F30}',   /* Vita 2026-12-16: every thumb 40 high, scaled down in proportion (Figma 42 x 56 shape) */
-    '#vChat .ttray .tplt i{height:F40;border-radius:F6.4;margin-bottom:0;box-shadow:inset 0 0 0 .5px #C9CED7,0 F1.7 F5 rgba(153,51,128,.12)}',
+    '#vChat .ttray .ls{gap:F7;padding:F10 F16 F2;scroll-padding-left:F16}',   /* Vita 2026-12-16: gap 5 → 7 */
+    '#vChat .ttray .tplt{flex:0 0 F44;width:F44}',   /* Vita 2026-12-16: portrait thumbs keep their shape and are 44 wide; landscape and square ones are 44 high (was 40), scaled down in proportion (Figma 42 x 56 shape) */
+    '#vChat .ttray .tplt i{height:calc(F44 * 4 / 3);border-radius:F7;margin-bottom:0;box-shadow:inset 0 0 0 .5px #C9CED7,0 F1.7 F5 rgba(153,51,128,.12)}',
     '#vChat .ttray .tplt em,#vChat .ttray .tplt span{display:none}',
     '.tplsheet.one .cats,.tplsheet.one .hd .ab,.tplsheet.one .sec > b,.tplsheet.one .sec > small{display:none}',
-    '#vChat .ttray .tplt.wide{flex-basis:calc(F40 * var(--r));width:calc(F40 * var(--r))}',   // a 16:9 template keeps its shape in the tray
-    '#vChat .ttray .tplt.on i::before{border-radius:F9.4}',
+    '#vChat .ttray .tplt.wide{flex-basis:max(F44, calc(F44 * var(--r)));width:max(F44, calc(F44 * var(--r)))}',   /* Vita 2026-12-16: portrait 44 wide, landscape 44 high */
+    '#vChat .ttray .tplt.wide i{height:max(F44, calc(F44 / var(--r)))}',   // a 16:9 template keeps its shape in the tray
+    '#vChat .ttray .tplt.on i::before{border-radius:F10}',
     '#vChat .ttray.min{z-index:2;align-self:center;width:max-content;max-width:calc(100% - F32);margin:0 auto F-10;padding:F6;border:1.5px solid #49C6EF;border-bottom:0;border-radius:F16 F16 0 0;background:linear-gradient(90deg,#E2F7FF,#FFECF6 55%,#fff);box-shadow:0 F-2 F8 rgba(33,33,39,.2)}',
     '#vChat .ttray.min::before{display:none}',
     /* Vita 2026-12-14 polish: the folded tab grows out of the reply bar — same 1px edge as the bar, the
@@ -6605,10 +6624,10 @@ document.addEventListener('click', function (e) {
     '#vChat .bigc:has(.t2row) .mic{margin-left:auto}',
     '#vChat .bigc .t2row{display:flex;gap:calc(var(--f)*6);margin:calc(var(--f)*8) calc(var(--f)*8) 0 calc(var(--f)*10)}',
     /* Vita 2026-12-16: in the mic row — compact, left, hidden while talking */
-    '#vChat .bigc .brow1 > .t2row{flex:1 1 0;min-width:0;margin:0 calc(var(--f)*6) 0 0;gap:calc(var(--f)*6)}',   /* Vita 2026-12-16: the two fill the row up to the mic */
-    '#vChat .bigc .brow1 > .t2row button{flex:1 1 0;min-width:0;height:calc(var(--f)*26);padding:0 calc(var(--f)*8)}',
+    '#vChat .bigc .brow1 > .t2row{flex:0 1 auto;min-width:0;margin:0 auto 0 0;gap:calc(var(--f)*6)}',   /* Vita 2026-12-16: back to hugging their labels */
+    '#vChat .bigc .brow1 > .t2row button{flex:0 0 auto;height:calc(var(--f)*26);padding:0 calc(var(--f)*10)}',
     '#vChat .bigc .brow1.v-on > .t2row{display:none}',
-    '#vChat .bigc .brow1:has(> .t2row){flex:1 1 auto;align-content:space-between}',   /* the row rests on the bottom edge, no empty strip under it */   /* Vita 2026-12-15: lines up with the text and the send button */
+    '#vChat .bigc .brow1:has(> .t2row){flex:1 1 auto;align-content:space-between;row-gap:calc(var(--f)*12)!important}',   /* Vita 2026-12-16: more room between the prompt and the Tags row (the c-tall row gap of 4 won without !important) */   /* the row rests on the bottom edge, no empty strip under it */   /* Vita 2026-12-15: lines up with the text and the send button */
     '#vChat .bigc .t2row.nil{display:none}',
     /* Vita 2026-12-15: Text to Image has no Add Tags / Inspiration row — the box hugs its content, no empty strip under it */
     '#vChat .bigc:has(.t2row.nil){min-height:0!important;height:auto!important}',
@@ -6647,7 +6666,7 @@ document.addEventListener('click', function (e) {
     '#device #vChat #panel .t2c .op.on .au{color:#28B1DE}',
     '#vChat .bigc .t2row button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:calc(var(--f)*5);height:calc(var(--f)*30);border:0;border-radius:calc(var(--f)*8);background:#F4F5F7;color:#212127;font-size:calc(var(--f)*11);font-weight:500;white-space:nowrap;cursor:pointer}',
     '#vChat .bigc .t2row button:active{transform:scale(.97)}',
-    '#vChat .bigc .t2row svg{flex:none;width:calc(var(--f)*15);height:calc(var(--f)*15)}',
+    '#vChat .bigc .t2row svg{flex:none;width:calc(var(--f)*13);height:calc(var(--f)*13)}',   /* Vita 2026-12-16: icons 15 → 13 */
     '#vChat .t2scrim{position:absolute;inset:0;z-index:90;background:rgba(0,0,0,.35);transition:opacity .2s}',
     '#vChat .t2sh{position:absolute;left:0;right:0;bottom:0;z-index:91;max-height:88%;overflow:auto;box-sizing:border-box;background:#fff;border-radius:calc(var(--f)*16) calc(var(--f)*16) 0 0;padding:0 calc(var(--f)*16) max(var(--bb, 0px), calc(var(--f)*28));animation:sheet .3s cubic-bezier(.2,.8,.2,1) both}',
     '#vChat .t2sh.out{transform:translateY(100%);transition:transform .22s}',
