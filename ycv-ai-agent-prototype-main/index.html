@@ -2675,6 +2675,10 @@ body,#device{touch-action:manipulation}
 /* the bar already carries the home indicator, so the composer drops its own safe-area pad.
    16 of air between the block and the bar, as Figma has it. */
 #vChat.nav-on .comp { padding-bottom:calc(var(--f) * 16); }
+/* Vita 2026-12-16: with the phone keyboard up the start screen hides its tab bar, and the composer sits on the keyboard */
+#device.kb #vChat.nav-on > nav.tabbar.fg { display:none; }
+#device.kb #vChat.nav-on .dock { bottom:0; }
+#device.kb #vChat.nav-on .hero { bottom:calc(var(--bb) + var(--bch,60px) + 12px); }
 /* vDRAG — the choice card gets a grabber: drag down to fold it to its title bar, drag up
    (or tap the bar) to open it again. Figma 1940:29525. */
 #vChat .choose{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
