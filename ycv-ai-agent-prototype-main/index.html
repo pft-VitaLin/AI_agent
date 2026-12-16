@@ -6850,9 +6850,8 @@ document.addEventListener('click', function (e) {
     /* Vita 2026-12-15: parent = underlined category tabs on a hairline; child = small grey pills under it */
     '#vChat .t2tc .t2tabs{display:flex;gap:calc(var(--f)*14);overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;margin:0 calc(var(--f)*-13);padding:0 calc(var(--f)*13);border-bottom:1px solid #E6E8EE;scrollbar-width:none}',
     '#vChat .t2tc .t2tabs::-webkit-scrollbar,#vChat .t2tc .bd::-webkit-scrollbar{display:none}',
-    '#vChat .t2tc .t2tabs button{flex:none;position:relative;height:calc(var(--f)*28);padding:0;border:0;background:none;color:#9C9CAB;font-size:calc(var(--f)*10.4);font-weight:600;cursor:pointer;transition:color .15s}',
-    '#vChat .t2tc .t2tabs button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:1px;background:#49C6EF;transform:scaleX(0);transition:transform .2s}',
-    '#vChat .t2tc .t2tabs button.on{color:#212127}',
+    '#vChat .t2tc .t2tabs button{flex:none;position:relative;height:calc(var(--f)*28);padding:0;border:0;background:none;color:#212127;font-size:calc(var(--f)*10.4);font-weight:600;cursor:pointer}',   /* Vita 2026-12-16: every tab is main-text; the line alone shows the picked one */
+    '#vChat .t2tc .t2tabs button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--f)*2.5);border-radius:calc(var(--f)*1.25) calc(var(--f)*1.25) 0 0;background:#49C6EF;transform:scaleX(0);transition:transform .2s}',
     '#vChat .t2tc .t2tabs button.on::after{transform:scaleX(1)}',
     '#vChat .t2tc .t2chips{display:flex;flex-wrap:wrap;gap:calc(var(--f)*5)}',
     /* Vita 2026-12-15: tabs and tags both at 80% (tabs 13 → 10.4 bold, tags 11 → 8.8 regular); the pills shrink with them */
