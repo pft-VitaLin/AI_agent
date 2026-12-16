@@ -423,7 +423,10 @@ const PH = 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.o
 const I = id => (window.IMG && IMG[id]) || ('img/' + id + '.webp');
 document.addEventListener('error', e => { const t=e.target; if (t.tagName==='IMG' && !t.dataset.f){ t.dataset.f=1; t.src=PH; } }, true);
 const $ = (s, r = document) => r.querySelector(s);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* Vita 2026-12-16: a chat left mid-reply (Back, New chat) must not keep going — its pending waits never resolve,
+   so a late card or message can't pop up on the start screen. newChat() moves CHAT_GEN on. */
+let CHAT_GEN = 0;
+const sleep = ms => { const g = CHAT_GEN; return new Promise(r => setTimeout(() => { if (g === CHAT_GEN) r(); }, ms)); };
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ICON = {
   clipsTool:`<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6L20 18M8.6 16.4L20 6"/></svg>`,
@@ -863,6 +866,7 @@ function openHome(){ S.view='home'; renderHome(); vH.style.visibility=''; vH.cla
 
 /* ---------- new chat ---------- */
 function newChat(){
+  CHAT_GEN++;
   S.timers.forEach(clearTimeout); const keep = S.everHadList;
   reset(); S.everHadList = keep; S.view='chat';
   msgs.innerHTML=''; msgs.style.display='none'; $('#dock').style.display='none'; $('#panel').innerHTML='';
