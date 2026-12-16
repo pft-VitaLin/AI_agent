@@ -424,10 +424,11 @@ input,textarea{font:inherit;color:inherit;border:0;outline:0;background:transpar
 #device #vChat #panel .choose:not(.folded) > .t .pg{margin-top:calc(var(--f)*1.43)}
 #device #vChat #panel .choose:not(.folded) > .t .pgb{margin-top:calc(var(--f)*-.5)}
 #device #vChat #panel .choose:not(.folded) > .t .xbtn{margin-top:calc(var(--f)*-4.1);margin-bottom:calc(var(--f)*-4)}
-#device #vChat #panel .choose > .cnote{margin-top:calc(var(--f)*-13.5);padding-left:calc(var(--f)*4);padding-right:calc(var(--f)*4)}
+#device #vChat #panel .choose > .cnote{margin-top:calc(var(--f)*-13.5);padding-top:calc(var(--f)*6);padding-left:calc(var(--f)*4);padding-right:calc(var(--f)*4)}
 #device #vChat #panel .choose > .cwrap{padding-left:calc(var(--f)*4);padding-right:calc(var(--f)*4)}
 #device #vChat #panel .choose > .opt:not(.rec):not(.mrow) > div{min-height:0}
 #device #vChat #panel .choose > .opt:not(.rec):not(.mrow) > div > .b{margin-top:0}
+#device #vChat #panel .choose > .ownhint{padding:0 calc(var(--f)*4);font-size:calc(var(--f)*10);line-height:calc(var(--f)*12);letter-spacing:.2px;color:#676779;text-wrap:balance}
 </style>
 </head>
 <body>
@@ -1583,8 +1584,8 @@ const REFINE = {
 function lenOpts(){ const s = S.secs || 15, a = Math.max(5, Math.round(s*0.66/5)*5), b = Math.round(s*1.5/5)*5;
   return [[`Keep about ${s}s`,'Recommended: room for the best moments.',null],[`Tighten to about ${a}s`,'A punchier cut, less time per moment.',`About ${a}s at ${S.ratio||'9:16'}, quicker cuts.`],[`Let it breathe at about ${b}s`,'More time on the best moments.',`About ${b}s at ${S.ratio||'9:16'}, slower cuts that linger on the best moments.`]]; }
 const XSVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7C8A96" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
-function card(title, rows, opts={}){   // rows: [label, sub, onclick]
-  $('#panel').innerHTML = `<div class="choose" role="group" aria-label="${esc(title)}"><div class="t"><span>${esc(title)}</span><span class="tri">${opts.pager?`<span class="pg">${opts.pager}</span>`:''}<button id="oX" class="xbtn" aria-label="Dismiss">${XSVG}</button></span></div>` + (opts.note?`<div class="cnote">${esc(opts.note)}</div>`:'') +
+function card(title, rows, opts={}){   // rows: [label, sub, onclick]; opts.own = {ph, hint}: the field's own placeholder and the line under it
+  $('#panel').innerHTML = `<div class="choose" role="group" aria-label="${esc(title)}"${opts.own?` data-own-ph="${esc(opts.own.ph)}" data-own-hint="${esc(opts.own.hint||'')}"`:''}><div class="t"><span>${esc(title)}</span><span class="tri">${opts.pager?`<span class="pg">${opts.pager}</span>`:''}<button id="oX" class="xbtn" aria-label="Dismiss">${XSVG}</button></span></div>` + (opts.note?`<div class="cnote">${esc(opts.note)}</div>`:'') +
     rows.map((r,i)=>{ const rec = /^Recommended[.:]?\s*/.test(r[1]||''); const sub = (r[1]||'').replace(/^Recommended[.:]?\s*/,''); const sb = sub ? sub.charAt(0).toUpperCase()+sub.slice(1) : '';
     return `<button class="opt${opts.multi?' ms':''}${rec?' rec':''}" data-i="${i}"><span class="k">${i+1}</span><div>${rec?'<span class="rtag">Recommended</span>':''}<span class="a">${esc(r[0])}</span>${sb?`<span class="b">${esc(sb)}</span>`:''}</div>${opts.multi?'':ICON.chevb}</button>`; }).join('') +
     (opts.multi ? `<div class="cwrap"><button class="cbtn" id="oGo" disabled>Continue</button></div>` : '') + `</div>`;
@@ -1837,8 +1838,9 @@ async function langFlow(){ lockInput(true); const c = agent();
   await stream(c, 'Which language would you like for the narration and subtitles? Choose from the options below, or type another supported language.');
   S.mode='lang'; lockInput(false); setInput('Or reply directly…','', 'lang');
   const opts = ['English','Spanish','Traditional Chinese','Simplified Chinese'].filter(l => l!==voLang()).slice(0,3);
-  card('Choose the video language', [...opts.map(l => [l, `Narration and subtitles in ${l}.`, () => { me(l); pickLang(l); }]),
-    ['Another supported language','Type Japanese, Korean, German, French, Italian or Portuguese.', () => askType('Type a language…', 'Japanese', 'lang')]]);
+  /* Vita 2026-12-16: "Another supported language" and the field were the same answer, so the field takes it */
+  card('Choose the video language', opts.map(l => [l, `Narration and subtitles in ${l}.`, () => { me(l); pickLang(l); }]),
+    {own:{ph:'Type another language…', hint:'Japanese, Korean, German, French, Italian or Portuguese'}});
 }
 function pickLang(l){ const old = voLang(); S.voLang = l; S.planRows[4] = S.planRows[4].replace(old+' subtitles', l+' subtitles'); voiceFlow(S.voiceAfter, true); }
 function onLang(t){ $('#panel').innerHTML=''; const m = Object.keys(VOICES).find(l => new RegExp(l.split(' ')[0],'i').test(t)) || (t.trim().replace(/^\w/,c=>c.toUpperCase())); pickLang(m); }
@@ -4336,13 +4338,18 @@ function slideFold(card, on) {
   function ownField(card, before) {
     var own = document.createElement('div'); own.className = 'own';
     var inp = document.createElement('input');
-    inp.type = 'text'; inp.placeholder = 'Or type your own…'; inp.autocomplete = 'off';
-    inp.setAttribute('aria-label', 'Or type your own');
+    inp.type = 'text'; inp.placeholder = card.dataset.ownPh || 'Or type your own…'; inp.autocomplete = 'off';
+    inp.setAttribute('aria-label', inp.placeholder.replace('…', ''));
     var mic = document.createElement('button');
     mic.type = 'button'; mic.className = 'mic'; mic.setAttribute('aria-label', 'Voice input');
     mic.innerHTML = ICON.mic;
     own.appendChild(inp); own.appendChild(mic);
     card.insertBefore(own, before || null);
+    if (card.dataset.ownHint) {
+      var hint = document.createElement('div'); hint.className = 'ownhint'; hint.id = 'ownHint'; hint.textContent = card.dataset.ownHint;
+      inp.setAttribute('aria-describedby', 'ownHint');
+      card.insertBefore(hint, before || null);
+    }
     return inp;
   }
   /* a typed answer goes through the chat composer, so each card's own text handler
