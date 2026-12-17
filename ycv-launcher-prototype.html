@@ -257,22 +257,26 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
   height:25px; padding:0 10px; border-radius:30px; white-space:nowrap;
   font-size:11px; font-weight:500; line-height:13px; letter-spacing:.2px; color:var(--text);
   background:var(--card); border:0; cursor:pointer;
-  box-shadow:0 0 4px var(--m-text-a10), 0 1px 3px rgba(33,33,39,.08);
+  /* every pill state lists the same three shadows (ring, glow, drop), so one can fade into another */
+  box-shadow:inset 0 0 0 1px rgba(40,177,222,0), 0 0 4px var(--m-text-a10), 0 1px 3px rgba(33,33,39,.08);
   transition:background .15s, color .15s, box-shadow .15s;
 }
-.chip:active { transform:scale(.97); }
+/* Vita 2026-12-17: no press scale here — the pill popped back to full size as it changed state */
 /* C_2 selected topic. Vita 2026-12-17: the two selected looks are swapped — the topic is now the
    white pill with the 1px #28b1de stroke and label. Same 0/10 padding and 500 weight as the default pill, so the label
    does not shift. Inset ring so it keeps its 25px box. */
 .chip.topic-on { background:var(--card); color:var(--accent-2);
-                 box-shadow:inset 0 0 0 1px var(--accent-2); }
+                 box-shadow:inset 0 0 0 1px var(--accent-2), 0 0 4px rgba(33,33,39,0), 0 1px 3px rgba(33,33,39,0); }
 /* C_2 sub-chip: white fill + 1px stroke. INSET so the stroke sits inside the 25x pill,
    the way Figma measures it — an outer ring would make every pill 2px wider. */
-.chip.sub      { box-shadow:inset 0 0 0 1px rgba(0,0,0,.12), 0 1px 3px rgba(33,33,39,.08); }
+.chip.sub      { box-shadow:inset 0 0 0 1px rgba(0,0,0,.12), 0 0 4px rgba(33,33,39,0), 0 1px 3px rgba(33,33,39,.08); }
 /* C_2 selected sub-chip. Vita 2026-12-17: #212127 fill, white text, no border, trailing check */
 .chip.sub-on   { background:var(--text); color:#fff;
-                 box-shadow:0 1px 3px rgba(33,33,39,.12); }
-.chip.sub-on::after  { content:'\2713'; font-size:11px; line-height:13px; }   /* Figma: check sits AFTER the label */
+                 box-shadow:inset 0 0 0 1px rgba(33,33,39,0), 0 0 4px rgba(33,33,39,0), 0 1px 3px rgba(33,33,39,.12); }
+/* Figma: check sits AFTER the label. It is always there at zero width, so picking a tool eases the pill open */
+.chip.sub::after     { content:'\2713'; font-size:11px; line-height:13px; width:0; margin-left:-4px; opacity:0;
+                       transition:width .16s ease-out, margin-left .16s ease-out, opacity .16s linear; }
+.chip.sub-on::after  { width:10px; margin-left:0; opacity:1; }
 .chip .x { font-size:11px; opacity:.9; }
 
 /* ───────────────────────── tiles ───────────────────────── */
@@ -634,8 +638,8 @@ body, .phone-frame { touch-action:manipulation; }
               <!-- C_2: the picked sub-chip becomes a blue /slash token; the user types after it -->
               <span class="slash" id="slash" hidden><span class="slash-t" id="slash-t"></span><button type="button" class="slash-x" id="slash-x" aria-label="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
               <textarea class="prompt" id="prompt" rows="2"
-                placeholder="Describe the video you want to make"
-                aria-label="Describe the video you want to make"></textarea>
+                placeholder="Describe what you want to create"
+                aria-label="Describe what you want to create"></textarea>
             </div>
             <div class="input-bar">
               <span class="input-bar-l">
@@ -1437,8 +1441,10 @@ function openLauncherPicker(onAdd, tab, single, have) {
      already carries. Whatever sits before it keeps showing on the left and the mask fades
      it out as it slides under the pinned pill. */
   var GUTTER_R = 16;
-  function scrollChipLeft(el) {
-    var want = scroller.scrollLeft + (el.getBoundingClientRect().right - scroller.getBoundingClientRect().right) + GUTTER_R;
+  /* the phone frame is scaled to the screen: rects are screen px, scroll and translate are layout px */
+  function frameScale() { return chips.offsetWidth ? chips.getBoundingClientRect().width / chips.offsetWidth : 1; }
+  function scrollChipLeft(el, grow) {   // grow: width the pill has still to gain (its check easing in)
+    var want = scroller.scrollLeft + (el.getBoundingClientRect().right - scroller.getBoundingClientRect().right) / frameScale() + GUTTER_R + (grow || 0);
     var max  = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
     want = Math.min(Math.max(0, want), max);
     if (Math.abs(scroller.scrollLeft - want) < 1) return false;
@@ -1503,21 +1509,33 @@ function openLauncherPicker(onAdd, tab, single, have) {
     resetPromptHeight();
     var from = anchorEl ? anchorEl.getBoundingClientRect().left : null;
     var a = anchorEl ? getComputedStyle(anchorEl) : null;
-    var was = a ? { bg:a.backgroundColor, fg:a.color } : null;
+    var fs = frameScale();
+    var was = a ? { bg:a.backgroundColor, fg:a.color, sh:a.boxShadow, w:anchorEl.getBoundingClientRect().width / fs } : null;
     if (!closing) openScroll = scroller.scrollLeft;          // where the list stood when it was left
     row.innerHTML = ''; pin.innerHTML = ''; scroller.scrollLeft = 0;
     build();
     if (closing) { scroller.scrollLeft = openScroll; syncChipFades(); }   // every pill back in its place
     var target = findTarget();
     if (!target || !target.animate) return;
-    var d = (from == null) ? 0 : from - target.getBoundingClientRect().left;
+    var d = (from == null) ? 0 : (from - target.getBoundingClientRect().left) / fs;
     var b = getComputedStyle(target);
     var k0 = { transform:'translateX(' + d + 'px)' }, k1 = { transform:'translateX(0)' };
-    if (was) { k0.backgroundColor = was.bg; k0.color = was.fg; k1.backgroundColor = b.backgroundColor; k1.color = b.color; }
+    if (was) { k0.backgroundColor = was.bg; k0.color = was.fg; k1.backgroundColor = b.backgroundColor; k1.color = b.color;
+      /* Vita 2026-12-17: the pill eases between its two widths (with / without ✕) instead of snapping;
+         the margin makes up the difference, so its neighbours stay put meanwhile */
+      var w1 = target.getBoundingClientRect().width / fs;
+      k0.width = was.w + 'px'; k1.width = w1 + 'px'; k0.marginRight = (w1 - was.w) + 'px'; k1.marginRight = '0px';
+      k0.boxShadow = was.sh; k1.boxShadow = b.boxShadow; }
     var MOVE = moveMs(d), SUB_DELAY = Math.round(MOVE / 2);
     target.style.position = 'relative'; target.style.zIndex = '3';       // rides over its neighbours
+    target.style.overflow = 'hidden';
+    var gone = null;
+    if (closing) {                                                         // the ✕ fades out on the way home
+      gone = document.createElement('span'); gone.className = 'x'; gone.textContent = '✕'; target.appendChild(gone);
+      gone.animate([{ opacity:.9 }, { opacity:0 }], { duration:MOVE, easing:'linear', fill:'forwards' });
+    }
     target.animate([k0, k1], { duration:MOVE, easing:EASE }).onfinish = function () {
-      target.style.position = ''; target.style.zIndex = '';
+      target.style.position = ''; target.style.zIndex = ''; target.style.overflow = ''; if (gone) gone.remove();
     };
     if (!closing) {
       var x = target.querySelector('.x');
@@ -1562,7 +1580,7 @@ function openLauncherPicker(onAdd, tab, single, have) {
         // sub-chips only toggle a class — no rebuild
         pickedSub = (pickedSub === label) ? null : label;
         Array.prototype.forEach.call(row.querySelectorAll('.chip.sub'), function (c) { c.classList.remove('sub-on'); });
-        if (pickedSub) { b.classList.add('sub-on'); scrollChipLeft(b); }   // glide into the first slot
+        if (pickedSub) { b.classList.add('sub-on'); scrollChipLeft(b, 14); setTimeout(function () { if (b.classList.contains('sub-on')) scrollChipLeft(b); }, 200); }   // glide into view; again once the check is in
         // the chip becomes a /slash token; the textarea stays empty for the user to type into
         chipFill = true;
         setSlash(pickedSub ? label : null, text);
