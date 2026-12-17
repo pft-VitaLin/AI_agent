@@ -262,14 +262,15 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
 }
 .chip:active { transform:scale(.97); }
 /* C_2 selected topic. Vita 2026-12-17: the two selected looks are swapped — the topic is now the
-   white pill with the 1px #28b1de stroke and semibold label. Inset ring so it keeps its 25px box. */
-.chip.topic-on { padding:0 8px; background:var(--card); color:var(--accent-2); font-weight:600;
+   white pill with the 1px #28b1de stroke and label. Same 0/10 padding and 500 weight as the default pill, so the label
+   does not shift. Inset ring so it keeps its 25px box. */
+.chip.topic-on { background:var(--card); color:var(--accent-2);
                  box-shadow:inset 0 0 0 1px var(--accent-2); }
 /* C_2 sub-chip: white fill + 1px stroke. INSET so the stroke sits inside the 25x pill,
    the way Figma measures it — an outer ring would make every pill 2px wider. */
 .chip.sub      { box-shadow:inset 0 0 0 1px rgba(0,0,0,.12), 0 1px 3px rgba(33,33,39,.08); }
 /* C_2 selected sub-chip. Vita 2026-12-17: #212127 fill, white text, no border, trailing check */
-.chip.sub-on   { background:var(--text); color:#fff; padding:0 8px;
+.chip.sub-on   { background:var(--text); color:#fff;
                  box-shadow:0 1px 3px rgba(33,33,39,.12); }
 .chip.sub-on::after  { content:'\2713'; font-size:11px; line-height:13px; }   /* Figma: check sits AFTER the label */
 .chip .x { font-size:11px; opacity:.9; }
@@ -1345,12 +1346,12 @@ function openLauncherPicker(onAdd, tab, single, have) {
   var slash    = document.getElementById('slash');
   var PH_DEFAULT = prompt.getAttribute('placeholder');
   /* Vita 2026-12-17: every topic has its own hint, one line each; nothing picked keeps the default */
-  var PH_TOPIC = { 'Auto Edit':'Add clips and describe your video',
+  var PH_TOPIC = { 'Auto Edit':'Describe your video idea',
                    'Video Editing':'Describe how to edit your video',
-                   'AI Shorts':'Describe the short you want to make',
-                   'AI Creation':'Describe your idea or add a photo',
+                   'AI Shorts':'Describe the scene you have in mind',
+                   'AI Creation':'Describe your idea and bring it to life',
                    'Beauty':'Describe what you\u2019d like to touch up',
-                   'Photo Editing':'Add a photo and describe your edit' };
+                   'Photo Editing':'Add a photo and tell me what to change' };
   function topicHint() { return (picked && PH_TOPIC[picked.l]) || PH_DEFAULT; }
   /* Vita 2026-12-17: these topics take one photo, tool picked or not — same as the agent's ＋ */
   var PHOTO_TOPICS = ['AI Creation', 'Photo Editing'];
