@@ -1145,7 +1145,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 /* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
    the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
    ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
-var AGENT_BUILD = '20261217a';
+var AGENT_BUILD = '20261217b';
 var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
               + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
                  /* opened from disk the browser keeps its own copy of the iframe, and a
@@ -1350,7 +1350,7 @@ function openLauncherPicker(onAdd, tab, single, have) {
   var slash    = document.getElementById('slash');
   var PH_DEFAULT = prompt.getAttribute('placeholder');
   /* Vita 2026-12-17: every topic has its own hint, one line each; nothing picked keeps the default */
-  var PH_TOPIC = { 'Auto Edit':'Describe your video idea',
+  var PH_TOPIC = { 'Auto Edit':'Upload clips and describe your idea',
                    'Video Editing':'Describe how to edit your video',
                    'AI Shorts':'Describe the scene you have in mind',
                    'AI Creation':'Describe your idea and bring it to life',
@@ -1443,15 +1443,36 @@ function openLauncherPicker(onAdd, tab, single, have) {
   var GUTTER_R = 16;
   /* the phone frame is scaled to the screen: rects are screen px, scroll and translate are layout px */
   function frameScale() { return chips.offsetWidth ? chips.getBoundingClientRect().width / chips.offsetWidth : 1; }
-  function scrollChipLeft(el, grow) {   // grow: width the pill has still to gain (its check easing in)
-    var want = scroller.scrollLeft + (el.getBoundingClientRect().right - scroller.getBoundingClientRect().right) / frameScale() + GUTTER_R + (grow || 0);
-    var max  = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+  /* Vita 2026-12-17: 200 ms, one move. The browser's own smooth scroll has no duration to set.
+     The checks ease in and out meanwhile, so aim for where the pill ends up, also when tapping fast. */
+  var SCROLL_MS = 200, scrollRaf = 0;
+  function stopChipScroll() { cancelAnimationFrame(scrollRaf); scrollRaf = 0; }
+  function checkLeft(c) {                                    // width this pill has still to gain (+) or lose (-): check 10 + gap 4
+    var a = getComputedStyle(c, '::after');
+    return (c.classList.contains('sub-on') ? 14 : 0) - (parseFloat(a.width) + parseFloat(a.marginLeft) + 4 || 0);
+  }
+  function scrollChipLeft(el) {
+    stopChipScroll();
+    var grow = 0, more = 0, past = false;                    // grow: up to el's right edge; more: the whole row
+    Array.prototype.forEach.call(row.querySelectorAll('.chip.sub'), function (c) {
+      var d = checkLeft(c); more += d; if (!past) grow += d; if (c === el) past = true;
+    });
+    var from = scroller.scrollLeft;
+    var want = from + (el.getBoundingClientRect().right - scroller.getBoundingClientRect().right) / frameScale() + GUTTER_R + grow;
+    var max  = Math.max(0, scroller.scrollWidth - scroller.clientWidth + more);
     want = Math.min(Math.max(0, want), max);
-    if (Math.abs(scroller.scrollLeft - want) < 1) return false;
-    if (scroller.scrollTo) scroller.scrollTo({ left: want, behavior: 'smooth' });
-    else scroller.scrollLeft = want;
+    if (Math.abs(from - want) < 1) return false;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { scroller.scrollLeft = want; return true; }
+    var t0 = null;
+    scrollRaf = requestAnimationFrame(function step(t) {
+      if (t0 === null) t0 = t;
+      var k = Math.min(1, (t - t0) / SCROLL_MS);
+      scroller.scrollLeft = from + (want - from) * (1 - Math.pow(1 - k, 3));
+      scrollRaf = k < 1 ? requestAnimationFrame(step) : 0;
+    });
     return true;
   }
+  ['pointerdown', 'touchstart', 'wheel'].forEach(function (ev) { scroller.addEventListener(ev, stopChipScroll, { passive:true }); });   // a finger on the row takes over
 
   /* Rebuild on a topic change, then FLIP: the pill that was tapped slides from where it was
      to where it now lives, instead of jumping. One single move — no pre-scroll, or the pill
@@ -1512,6 +1533,7 @@ function openLauncherPicker(onAdd, tab, single, have) {
     var fs = frameScale();
     var was = a ? { bg:a.backgroundColor, fg:a.color, sh:a.boxShadow, w:anchorEl.getBoundingClientRect().width / fs } : null;
     if (!closing) openScroll = scroller.scrollLeft;          // where the list stood when it was left
+    stopChipScroll();
     row.innerHTML = ''; pin.innerHTML = ''; scroller.scrollLeft = 0;
     build();
     if (closing) { scroller.scrollLeft = openScroll; syncChipFades(); }   // every pill back in its place
@@ -1580,7 +1602,8 @@ function openLauncherPicker(onAdd, tab, single, have) {
         // sub-chips only toggle a class — no rebuild
         pickedSub = (pickedSub === label) ? null : label;
         Array.prototype.forEach.call(row.querySelectorAll('.chip.sub'), function (c) { c.classList.remove('sub-on'); });
-        if (pickedSub) { b.classList.add('sub-on'); scrollChipLeft(b, 14); setTimeout(function () { if (b.classList.contains('sub-on')) scrollChipLeft(b); }, 200); }   // glide into view; again once the check is in
+        stopChipScroll();
+        if (pickedSub) { b.classList.add('sub-on'); scrollChipLeft(b); }
         // the chip becomes a /slash token; the textarea stays empty for the user to type into
         chipFill = true;
         setSlash(pickedSub ? label : null, text);
