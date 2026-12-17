@@ -524,7 +524,10 @@ QUICK['Beauty'] = [['Retouch','1765607476376-9574ea76b2ee'],['Makeup','169599019
 QUICK['AI Creation'] = [['Image to Video','1755529905229-e0536cf889d7'],['Image to Image','25738c9c6650ccf970cf5b51c37e4639'],['Motion Swap','0863b4341051cfd6db19729489b25f4c'],['Text to Video','2d18f6d9329cdfbc7a67528c3920df6a'],['Text to Image','64e44afad80b896891e52b5ea1847931'],];   // create from scratch
 const QFOR = {'Auto Edit':'For Auto Edit','Video Editing':'For video editing','AI Creation':'For AI creation','AI Shorts':'For AI Shorts','Beauty':'For beauty','Photo Editing':'For photo editing'};
 const QCAP = {'Auto Edit':'Pick a skill to get started','Video Editing':'Pick a tool, or create your own below','AI Creation':'Pick a tool, or create your own below','AI Shorts':'Pick a skill, or create your own below','Beauty':'Pick a tool, or create your own below','Photo Editing':'Pick a tool, or create your own below'};
-const GPH = {'Auto Edit':'Tell me what video you’d like…','Video Editing':'Tell me what you’d like to edit…','AI Creation':'Tell me what you’d like to create…','AI Shorts':'Tell me what short you’d like…','Beauty':'Tell me what you’d like to touch up…','Photo Editing':'Tell me how you’d like to edit your photo or video…'};
+/* Vita 2026-12-17: the composer's hint per topic — the same lines as PH_TOPIC / the default in the launcher; change both together */
+const GPH = {'Auto Edit':'Describe your video idea','Video Editing':'Describe how to edit your video','AI Shorts':'Describe the scene you have in mind','AI Creation':'Describe your idea and bring it to life','Beauty':'Describe your look, from skin to hair','Photo Editing':'Add a photo and tell me what to change'};
+const GPH0 = 'Describe what you want to create';   // no topic picked
+const goalHint = () => (S.goal && GPH[S.goal]) || GPH0;
 QUICK['Photo Editing'] = [['Boost Color','cf4002be9c9efe250a8cd93fcc6ce4f3'],['Object Removal','1600298882438-de4298571be4'],['Enhance Quality','1612677558337-83d8d4054860'],['Replace Background','pe-bg'],['AI Lighting','1619896849560-f92c4330f1a6'],['AI Repair','1784038374258-83683f4405f7']];   // YCV feature names
 const GSEC = [
   ['Today', 'day', [['1545386673-7723f55e5490','0:21'],['510805e70a4d5530628653a8e1a73df0',null],['55254b856c0764bf04bd7b02eaab7b33',null],['1656466611069-6dbccda3406a','0:14'],['fd7fd7b28a2c898fb6b0ff7545ade759','0:18'],['1601134991665-a020399422e3','0:12']]],
@@ -1029,7 +1032,7 @@ function renderBig(){
 
     ${S.atts.length?`<div class="att">${S.atts.map((a,i)=>`<div class="at"><img src="${I(a.id)}" alt=""><button class="x" data-i="${i}" aria-label="Remove">${ICON.xw}</button>${a.d?`<span class="d">${a.d}</span>`:''}</div>`).join('')}</div>`:''}
     <div class="brow1"><button class="addc" id="bAdd" aria-label="Add media">${ICON.plusS.replace(/#676779/,'#212127').replace('2.2','2.4')}</button>
-      <textarea id="bta" rows="1" placeholder="Tell me your idea…"></textarea>
+      <textarea id="bta" rows="1" placeholder="${goalHint()}"></textarea>
       <button class="mic" aria-label="Voice input" style="width:34px;height:34px">${ICON.mic}</button><button class="sm" id="bSend" aria-label="Send">${ICON.up}</button></div>`;
   const ta = $('#bta'); ta.value = prev;
   if (isVE(S.goal) && QRATIO[S.quick]) setRatio(QRATIO[S.quick]);
@@ -4052,8 +4055,8 @@ function slideFold(card, on) {
   if (!v || !cin) return;
   var REPLY = cin.getAttribute('placeholder');
   function sync() {
-    if (v.classList.contains('nav-on')) { cin.placeholder = 'Tell me your idea...'; }
-    else if (cin.placeholder === 'Tell me your idea...') { cin.placeholder = REPLY; }
+    if (v.classList.contains('nav-on')) { cin.placeholder = GPH0; }
+    else if (cin.placeholder === GPH0) { cin.placeholder = REPLY; }
   }
   sync();
   new MutationObserver(sync).observe(v, { attributes:true, attributeFilter:['class'] });
@@ -6463,7 +6466,12 @@ document.addEventListener('click', function (e) {
     var old = bc.querySelector('.t2row'); if (old) old.remove();
     var tl = t2Tool();
     if (!tl) closeTagCard();
-    if (!tl) { if (ta.placeholder === T2PH) ta.placeholder = ta.dataset.ph0 = 'Tell me your idea…'; return; }
+    if (!tl) {                                                          // tool cleared: back to the topic's hint. dataset.ph is what the token painter restores
+      if (ta.dataset.ph === T2PH) ta.dataset.ph = goalHint();
+      if (ta.dataset.ph0 === T2PH) ta.dataset.ph0 = goalHint();
+      if (ta.placeholder === T2PH) ta.placeholder = goalHint();
+      return;
+    }
     ta.placeholder = ta.dataset.ph0 = T2PH;                             // ph0: vREQ puts this back on every click
     var dv = document.getElementById('device'); if (dv) setTimeout(function () { dv.scrollLeft = 0; }, 60);   // focusing the field can nudge the frame sideways
     var row = document.createElement('div'); row.className = 't2row';
