@@ -394,21 +394,34 @@ input,textarea{font:inherit;color:inherit;border:0;outline:0;background:transpar
 #device .opt:not(.ms) > .k:not(.radio),#device .opt.pri:not(.ms) > .k:not(.radio){background:rgba(33,33,39,.3);color:#fff;border:0}
 </style>
 <style id="choiceTray">
-/* Vita 2026-12-14: single / multi select follow Figma 2398:65701 again — the framed card stays
-   (16 in from the sides, 1.5px #49C6EF, r16, white with a 10% blue wash (Vita 2026-12-16, was 4%), soft blue shadow, p 8/8/12,
-   6 between blocks); options are white cards: p 8/10 and at least 44 high, r8 (Vita 2026-12-16), .6px #EBEBEB 70%, 6 apart; a picked card
-   adds 30% blue on white (m-blue-alpha-30) and keeps its edge. The ratio grid keeps its own tiles. */
-#device #vChat #panel .choose{gap:calc(var(--f)*6);background:linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff;box-shadow:0 calc(var(--f)*4) calc(var(--f)*14) rgba(27,173,226,.12)}
-#device #vChat #panel .choose .grab i{width:calc(var(--f)*32);height:calc(var(--f)*4);background:rgba(33,33,39,.2)}
-#device #vChat #panel .choose > .opt,#device #vChat #panel .choose > .opt.rec{margin:0;box-sizing:border-box;min-height:calc(var(--f)*44);padding:calc(var(--f)*8) calc(var(--f)*10);
+/* Vita 2026-12-17: single / multi select follow Figma 2564:70696. The framed card: 16 in from the sides, white with
+   a 4% blue wash, 1.5px #EBEBEC 70% edge, r16, soft blue shadow, 6 between blocks. Options are flat rows that touch
+   (41.6 each, p 8, gap 8) with a .6px #49C6EF 20% rule between them; 14 radio or checkbox, 11/500 label, 9 subline.
+   A picked row takes 10% blue (m-blue-alpha-10; Vita 2026-12-17, was 30%, then 20%), r8, no rule. The ratio grid and the i2v switch row keep their own look. */
+#device #vChat #panel .choose{gap:calc(var(--f)*6);border-color:rgba(235,235,236,.7);background:linear-gradient(rgba(73,198,239,.04),rgba(73,198,239,.04)),#fff;box-shadow:0 calc(var(--f)*4) calc(var(--f)*14) rgba(27,173,226,.12)}
+#device #vChat #panel .choose .grab i{width:calc(var(--f)*32);height:calc(var(--f)*3);background:rgba(33,33,39,.2)}
+#device #vChat #panel .choose > .t{font-size:calc(var(--f)*12);font-weight:500}
+#device #vChat #panel .choose > .opt.arow{margin:0;box-sizing:border-box;min-height:calc(var(--f)*44);padding:calc(var(--f)*8) calc(var(--f)*10);
   border:.6px solid rgba(235,235,235,.7);border-radius:calc(var(--f)*8);background:#fff}
-#device #vChat #panel .choose > .opt + .opt{margin-top:0}
-#device #vChat #panel .choose > .opt.on,#device #vChat #panel .choose > .opt.ms.pick{
-  background:linear-gradient(rgba(73,198,239,.3),rgba(73,198,239,.3)),#fff}
-/* multi select (Figma 2401:57661): a picked card drops its edge; the box is 16, r4 —
-   1px #7ACCE8 when empty, filled #28B1DE with a white check when picked */
-#device #vChat #panel .choose > .opt.ms.pick{border-color:transparent}
-#device #vChat #panel .choose > .opt.ms > .k{border-radius:calc(var(--f)*4)}
+#device #vChat #panel .choose > .opt:not(.arow){margin:0;box-sizing:border-box;min-height:calc(var(--f)*41.6);padding:calc(var(--f)*8);gap:calc(var(--f)*8);
+  border:0;border-radius:0;background:linear-gradient(rgba(73,198,239,.2),rgba(73,198,239,.2)) bottom/100% max(.5px,calc(var(--f)*.6)) no-repeat}
+#device #vChat #panel .choose > .opt:not(.arow) + .opt:not(.arow){margin-top:calc(var(--f)*-6)}
+#device #vChat #panel .choose > .opt:not(.arow):not(:has(+ .opt)){background:none}
+#device #vChat #panel .choose > .opt:not(.arow).on,#device #vChat #panel .choose > .opt:not(.arow).ms.pick{
+  border:solid transparent;border-width:1px 0;border-radius:calc(var(--f)*8);padding-top:calc(var(--f)*8 - 1px);padding-bottom:calc(var(--f)*8 - 1px);background:rgba(73,198,239,.1) padding-box}   /* 2px between picked neighbours, so they read as separate rows */
+#device #vChat #panel .choose > .opt:not(.arow) .a{font-size:calc(var(--f)*11);line-height:calc(var(--f)*13);font-weight:500}
+#device #vChat #panel .choose > .opt:not(.arow) .b{font-size:calc(var(--f)*9);line-height:calc(var(--f)*11)}
+#device #vChat #panel .choose > .mrow:not(.on) .bar{background:none}   /* the progress line only shows while a preview plays, so it does not double the rule */
+#device #vChat #panel .choose > .opt > .k:not(.kic){width:calc(var(--f)*14);height:calc(var(--f)*14);min-width:calc(var(--f)*14)}
+#device #vChat #panel .choose.single > .opt.on > .k.radio::after{width:calc(var(--f)*8);height:calc(var(--f)*8)}
+#device #vChat #panel .choose > .opt.ms > .k{border-radius:calc(var(--f)*3.5)}
+#device #vChat #panel .choose .own{box-sizing:border-box;height:calc(var(--f)*37.2);border-color:#79CCE7;gap:calc(var(--f)*8);padding:calc(var(--f)*6) calc(var(--f)*8) calc(var(--f)*6) calc(var(--f)*10)}
+#device #vChat #panel .choose .own input{font-size:calc(var(--f)*11);line-height:calc(var(--f)*13)}
+#device #vChat #panel .choose .own .osend{display:none;flex:none;width:calc(var(--f)*24);height:calc(var(--f)*24);align-items:center;justify-content:center;border:0;padding:0;border-radius:50%;background:#28B1DE}
+#device #vChat #panel .choose .own .osend svg{width:calc(var(--f)*13);height:calc(var(--f)*13)}
+#device #vChat #panel .choose.single .own:has(input:not(:placeholder-shown)) .osend{display:flex}
+#device #vChat #panel .choose.single .own:has(input:not(:placeholder-shown)) .mic{display:none}
+#device #vChat #panel .choose > .cwrap .cbtn{padding:calc(var(--f)*6) calc(var(--f)*12);line-height:calc(var(--f)*14)}
 /* the field in use — focused, or holding typed words — takes the 1.5px #28B1DE edge (Figma 113, 116);
    the extra width is an inner shadow so nothing moves */
 #device #vChat #panel .choose .own{cursor:text}
@@ -428,8 +441,7 @@ input,textarea{font:inherit;color:inherit;border:0;outline:0;background:transpar
 #device #vChat #panel .choose > .cwrap{padding-left:calc(var(--f)*4);padding-right:calc(var(--f)*4)}
 #device #vChat #panel .choose > .opt:not(.rec):not(.mrow) > div{min-height:0}
 #device #vChat #panel .choose > .opt:not(.rec):not(.mrow) > div > .b{margin-top:0}
-/* Vita 2026-12-16: music list — the cover sits 8 from the left, the same as above and below */
-#device #vChat #panel .choose > .mrow:has(> .vav.mic){padding-left:calc(var(--f)*8)}
+#device #vChat #panel .choose:not(.folded){padding-bottom:calc(var(--f)*10)}   /* Figma 2564:70696 */
 #device #vChat #panel .choose > .mrow > .vav.mic{margin-left:0}
 #device #vChat #panel .choose > .ownhint{padding:0 calc(var(--f)*4);font-size:calc(var(--f)*10);line-height:calc(var(--f)*12);letter-spacing:.2px;color:#676779;text-wrap:balance}
 </style>
@@ -513,14 +525,15 @@ const VTICON = {'Video Enhance':'pe-icenhance','Object Removal':'pe-icremove','L
   window.IMG['tool-'+f] = AGI + 'tool-' + f + '.png'; VTICON[l] = 'tool-'+f; });
 VTICON['Object Removal@pe'] = 'tool-object-removal';
 window.IMG['tool-ai-animation'] = AGI + 'tool-ai-animation.svg';
-['retouch','makeup','looks'].forEach(f => { window.IMG['tool-'+f] = AGI + 'tool-' + f + '.svg'; });   // Figma Icon_retouch / Icon_makeup / Icon_looks
-VTICON['Retouch'] = 'tool-retouch'; VTICON['Makeup'] = 'tool-makeup'; VTICON['Looks'] = 'tool-looks';   // Vita 2026-12-14: Figma Icon_ai_animation (Launcher_see_all 2135:193481)
-const VTOOLS = [['Video Enhance','1612677558337-83d8d4054860'],['Object Removal','1600298882438-de4298571be4'],['Lighting','1619896849560-f92c4330f1a6'],['Video Denoise','0182413178c72c4f98a4fe501ba1075b'],['Video Expansion','b33857bbd2e2004ee9d442e0f21adf3e'],['Long Video to Clips','1628501899963-43bb8e2423e1']];   // Video Editing › tools
+['retouch','makeup','looks','face-reshape','body-reshape','ai-video-editor','ai-color'].forEach(f => { window.IMG['tool-'+f] = AGI + 'tool-' + f + '.svg'; });   // Figma Icon_retouch / Icon_makeup / Icon_looks
+VTICON['Face Retouch'] = 'tool-retouch'; VTICON['Face Reshape'] = 'tool-face-reshape'; VTICON['Body Reshape'] = 'tool-body-reshape'; VTICON['AI Video Editor'] = 'tool-ai-video-editor'; VTICON['AI Color'] = 'tool-ai-color';   // Vita 2026-12-17: the two reshape icons are the launcher tiles' own
+ VTICON['Makeup'] = 'tool-makeup'; VTICON['Looks'] = 'tool-looks';   // Vita 2026-12-14: Figma Icon_ai_animation (Launcher_see_all 2135:193481)
+const VTOOLS = [['Video Enhance','1612677558337-83d8d4054860'],['Object Removal','1600298882438-de4298571be4'],['Lighting','1619896849560-f92c4330f1a6'],['Video Denoise','0182413178c72c4f98a4fe501ba1075b'],['Video Expansion','b33857bbd2e2004ee9d442e0f21adf3e'],['Long Video to Clips','1628501899963-43bb8e2423e1'],['AI Video Editor','1612677558337-83d8d4054860'],['AI Color','1619896849560-f92c4330f1a6']];   // Video Editing › tools
 // Vita 2026-12-10: the launcher's Video Editing features join the tools, names unchanged.
 // Hidden for now (Vita: "Long Video to Clips 以下的先 hide") — set VE_EXTRA_ON = true to show them again.
 const VE_EXTRA_ON = false;
 if (VE_EXTRA_ON) VTOOLS.push(...['Mosaic Blur','Remove BG','Stabilize','Frame Interpolation','Speed','Reverse','Crop & Rotate','Filters','Effects','Stickers','Text','Adjust'].map(l => [l, 'tool-' + l.toLowerCase().replace(' & ','-').replace(/ /g,'-')]));
-QUICK['Beauty'] = [['Retouch','1765607476376-9574ea76b2ee'],['Makeup','1695990190064-e8ca2ca16af6'],['Hair Color','1554519515-242161756769'],['Teeth Whitener','1706951413911-a4477e18ccd5'],['Looks','1713207524097-596f3c17afc3']];   // Vita 2026-12-14: Figma 08f s3 (2141:49396)   // YCV feature names
+QUICK['Beauty'] = [['Face Retouch','1765607476376-9574ea76b2ee'],['Face Reshape','1765607476376-9574ea76b2ee'],['Body Reshape','1713207524097-596f3c17afc3'],['Makeup','1695990190064-e8ca2ca16af6'],['Hair Color','1554519515-242161756769'],['Teeth Whitener','1706951413911-a4477e18ccd5'],['Looks','1713207524097-596f3c17afc3']];   // Vita 2026-12-14: Figma 08f s3 (2141:49396)   // YCV feature names
 QUICK['AI Creation'] = [['Image to Video','1755529905229-e0536cf889d7'],['Image to Image','25738c9c6650ccf970cf5b51c37e4639'],['Motion Swap','0863b4341051cfd6db19729489b25f4c'],['Text to Video','2d18f6d9329cdfbc7a67528c3920df6a'],['Text to Image','64e44afad80b896891e52b5ea1847931'],];   // create from scratch
 const QFOR = {'Auto Edit':'For Auto Edit','Video Editing':'For video editing','AI Creation':'For AI creation','AI Shorts':'For AI Shorts','Beauty':'For beauty','Photo Editing':'For photo editing'};
 const QCAP = {'Auto Edit':'Pick a skill to get started','Video Editing':'Pick a tool, or create your own below','AI Creation':'Pick a tool, or create your own below','AI Shorts':'Pick a skill, or create your own below','Beauty':'Pick a tool, or create your own below','Photo Editing':'Pick a tool, or create your own below'};
@@ -567,9 +580,9 @@ function seenFor(sc){   // the first "I see …" line follows the media the user
   return sc.seen;
 }
 const GALLERY = GSEC.flatMap(([sec, t, items]) => items.map(([id, d], k) => ({id, d, t, sec: k === 0 ? sec : null})));
-const QMAP = {'Daily vlog':'day','Travel memo':'trip','Destination Guide':'guide','Kids & family':'kids','Celebrate a moment':'party','Video Enhance':'enhance','Object Removal':'remove','Lighting':'relight','Video Denoise':'denoise','Video Expansion':'expand','Long Video to Clips':'clips'};
-const QRATIO = {'Daily vlog':'0~15s | 9:16','Travel memo':'Auto | 9:16','Destination Guide':'Auto | 9:16','Kids & family':'0~15s | 9:16','Celebrate a moment':'0~15s | 9:16','Video Enhance':'Auto | 9:16','Object Removal':'Auto | 9:16','Lighting':'Auto | 9:16','Video Denoise':'Auto | 9:16','Video Expansion':'Auto | 16:9','Long Video to Clips':'0~15s | 9:16'};
-const KEYS = [['guide',/destination|guide/i],['enhance',/enhance|sharpen|quality/i],['remove',/remove|erase/i],['relight',/relight|lighting/i],['denoise',/denoise|grain|noise/i],['expand',/expand|wider/i],['fix',/fix|shaky|stabili|too dark|blurry|noisy/i],['party',/birthday|party|celebrat|anniversary|wedding/i],['kids',/kid|child|baby|family|son|daughter/i],['day',/day in my life|daily|routine|morning/i],['clips',/long video|short clips|into clips|highlight clips/i],['food',/food|dish|recipe|cook|meal|ramen|noodle/i],['product',/product|unbox|serum|skincare|showcase/i],['room',/room|tour|apartment|home|house|interior/i],['shop',/shop|store|caf[eé]|vlog|visit/i],['trip',/trip|travel|vacation|holiday|weekend/i]];
+const QMAP = {'Daily vlog':'day','Travel memo':'trip','Destination Guide':'guide','Kids & family':'kids','Celebrate a moment':'party','Video Enhance':'enhance','Object Removal':'remove','Lighting':'relight','Video Denoise':'denoise','Video Expansion':'expand','Long Video to Clips':'clips','AI Video Editor':'aiedit','AI Color':'color'};
+const QRATIO = {'Daily vlog':'0~15s | 9:16','Travel memo':'Auto | 9:16','Destination Guide':'Auto | 9:16','Kids & family':'0~15s | 9:16','Celebrate a moment':'0~15s | 9:16','Video Enhance':'Auto | 9:16','Object Removal':'Auto | 9:16','Lighting':'Auto | 9:16','Video Denoise':'Auto | 9:16','Video Expansion':'Auto | 16:9','Long Video to Clips':'0~15s | 9:16','AI Video Editor':'Auto | 9:16','AI Color':'Auto | 9:16'};
+const KEYS = [['guide',/destination|guide/i],['enhance',/enhance|sharpen|quality/i],['remove',/remove|erase/i],['relight',/relight|lighting/i],['denoise',/denoise|grain|noise/i],['expand',/expand|wider/i],['aiedit',/edit my video with ai/i],['color',/color (look|grade|grading)|recolor/i],['fix',/fix|shaky|stabili|too dark|blurry|noisy/i],['party',/birthday|party|celebrat|anniversary|wedding/i],['kids',/kid|child|baby|family|son|daughter/i],['day',/day in my life|daily|routine|morning/i],['clips',/long video|short clips|into clips|highlight clips/i],['food',/food|dish|recipe|cook|meal|ramen|noodle/i],['product',/product|unbox|serum|skincare|showcase/i],['room',/room|tour|apartment|home|house|interior/i],['shop',/shop|store|caf[eé]|vlog|visit/i],['trip',/trip|travel|vacation|holiday|weekend/i]];
 const SCN = {
   day: {
     prompt:'Make a daily vlog from my clips', think:'2s', watched:n => `${n} clips · 1:05`,
@@ -960,7 +973,7 @@ function pickScn(text){
   return Object.keys(n).sort((a,b)=>n[b]-n[a])[0] || 'trip';
 }
 function quickPrompt(goal,l){
-  if (goal==='Beauty') return ({'Retouch':'Retouch my face so it looks fresh and natural','Makeup':'Add a natural makeup look','Looks':'Give me a new look in this photo','Smoother':'Smooth my skin all over','Face Smoother':'Smooth the skin on my face','Eye Bag Removal':'Remove my eye bags','Teeth Whitener':'Whiten my teeth in this photo','Blush':'Add a soft, natural blush in this photo','Hair Color':'Change my hair color in this video'})[l];
+  if (goal==='Beauty') return ({'Face Retouch':'Retouch my face so it looks fresh and natural','Face Reshape':'Reshape my face in a soft, natural way','Body Reshape':'Reshape my body in a subtle, natural way','Makeup':'Add a natural makeup look','Looks':'Give me a new look in this photo','Smoother':'Smooth my skin all over','Face Smoother':'Smooth the skin on my face','Eye Bag Removal':'Remove my eye bags','Teeth Whitener':'Whiten my teeth in this photo','Blush':'Add a soft, natural blush in this photo','Hair Color':'Change my hair color in this video'})[l];
   if (goal==='Photo Book') return `Make a photo book in the “${l}” style`;
   if (goal==='Photo Editing') return ({'Boost Color':'Make the colors in my photo pop','Object Removal':'Remove the thing I don’t want in this shot','Enhance Quality':'Enhance the quality of my photo','Replace Background':'Replace the background in my photo','AI Lighting':'Relight this photo with warm sunset light','AI Repair':'Restore this old photo and fix the scratches'})[l];
   if (goal==='AI Shorts') return ({'Cinematic Ad':'Make a cinematic ad','Product Showcase Ad':'Make a product showcase ad','Demo & Solution Ad':'Make a demo & solution ad','UGC Demo':'Make a UGC demo','Unboxing Ad':'Make an unboxing ad','UGC Review':'Make a UGC review','Pro Sports':'Make a pro sports short','Action Short':'Make an action short','Dance Short':'Make a dance short'})[l] || `Make a ${l.toLowerCase()} short`;
@@ -1197,7 +1210,7 @@ $('#cSend').addEventListener('click', () => {
 
 async function onReply(t){ S.secs = parseSecs(t) || DEFSECS[S.scn]; S.ratio = parseRatio(t) || S.ratio || '9:16';   // the user just answered length / where to post
   lockInput(true); await planInto(agent(), SCN[S.scn].intro); }
-const DEFSECS = {enhance:108, remove:108, relight:108, denoise:108, expand:108, guide:30, day:15, fix:30, kids:15, party:15, trip:30, food:15, product:15, room:15, shop:15, clips:15};
+const DEFSECS = {enhance:108, remove:108, relight:108, denoise:108, expand:108, aiedit:108, color:108, guide:30, day:15, fix:30, kids:15, party:15, trip:30, food:15, product:15, room:15, shop:15, clips:15};
 const parseSecs = t => { const m = (t||'').match(/(\d+)\s*(s|sec|secs|seconds|秒)\b/i); return m ? +m[1] : null; };
 const parseRatio = t => /16:9|landscape|youtube|橫/i.test(t||'') ? '16:9' : /1:1|square|方/i.test(t||'') ? '1:1' : /4:5/.test(t||'') ? '4:5' : null;
 const SECS = () => S.secs || null;
@@ -1520,6 +1533,43 @@ Object.assign(DETAIL, {
   guide:DETAIL.trip,
 });
 /* tools: no plan. Enhance/Denoise start right away; Removal/Relighting/Expansion ask one question first */
+/* Vita 2026-12-17: AI Video Editor and AI Color join Video Editing; both ask one question first, like Lighting */
+Object.assign(SCN, {
+  aiedit: toolScn({ prompt:'Edit my video with AI', seen:'Got it. I see one person in the middle and a simple background, so it’s easy to edit.',
+    ask:'What should I change: the background, the outfit or the style?', reply:'The background',
+    intro:'One person and a simple background, so I’ll swap the background and keep the person as is. Here’s my plan:',
+    intro2:'You want to change your video, so I’ll swap the background and keep the person as is. Here’s my plan:',
+    plan:[['What to change','Swap the background for a sunny beach.'],['Keep','The person, the moves and the camera stay the same.'],['Sound','Keep the sound as it is.']],
+    adjust:'Make it a city street', adjusted:[[0,'What to change','Swap the background for a city street.']],
+    go:'On it: changing the background. Making it now.',
+    todos:[['Find what to change','Finding it…','Found it','Whole video'],['Make the change','Editing…','Edited the video','Every frame'],['Blend it in','Blending it in…','Blended it in','Whole video']],
+    took:'1m 40s', result:'Here’s your edited video! The background is new and the rest stays the same.', follow:'Make it look more natural',
+    v2steps:[['Blended it more','Whole video']], v2:'Done! It looks more natural now.' }),
+  color: toolScn({ prompt:'Give my video a new color look', seen:'Got it. The colors look a little flat, so there’s plenty of room for a new look.',
+    ask:'What look do you want: warm film, cool cinematic or bright and vivid?', reply:'Warm film',
+    intro:'Your clip looks a little flat, so I’ll give it a warm film look. Here’s my plan:',
+    intro2:'You want a new color look, so I’ll give your video a warm film look. Here’s my plan:',
+    plan:[['Color','Warm film tones with soft contrast.'],['Skin','Keep skin tones natural.'],['Sound','Keep the sound as it is.']],
+    adjust:'Make it less strong', adjusted:[[0,'Color','A light touch of warm film tones.']],
+    go:'On it: warm film color. Making it now.',
+    todos:[['Read the colors','Reading the colors…','Read the colors','Whole video'],['Add the new look','Adding the new look…','Added the new look','Every frame'],['Keep skin natural','Checking skin tones…','Kept skin natural','Face']],
+    took:'1m 15s', result:'Here’s your video! It has a warm film look now.', follow:'Make it a little softer',
+    v2steps:[['Softened the colors','Whole video']], v2:'Done! Made the colors a little softer.' }),
+});
+Object.assign(DETAIL, {
+  aiedit:_toolD(['One person in the middle','Simple background'], [['0:00','Wide view'],['0:40','Close-up']], ['Sound is fine'], ['Editing works best without cutting','so I keep the full length'],
+    [['Found what to change'],['Changed it in every frame'],['Blended the edges']], [['Blended it in more']]),
+  color:_toolD(['Colors look flat','Even light'], [['0:08','Flattest colors'],['0:52','Brightest part']], ['Sound is fine'], ['Color works best without cutting','so I keep the full length'],
+    [['Read the colors'],['Added the new look to every frame'],['Kept skin tones natural']], [['Softer colors on the whole video']]),
+});
+SCN.aiedit.tool = {q:'What would you like to change?', opts:[
+  ['The background','changing the background','Here’s your edited video! It has a new background now.'],
+  ['The outfit','changing the outfit','Here’s your edited video! The outfit is new now.'],
+  ['The style','changing the style','Here’s your edited video! It has a new style now.']]};
+SCN.color.tool = {q:'What color look do you want?', opts:[
+  ['Warm film','giving it a warm film look','Here’s your video! It has a warm film look now.'],
+  ['Cool cinematic','giving it a cool cinematic look','Here’s your video! It has a cool cinematic look now.'],
+  ['Bright and vivid','making the colors bright and vivid','Here’s your video! The colors are bright and vivid now.']]};
 SCN.enhance.tool = {go:'I’ll upscale it to 1080p, sharpen it and make the colors richer. Starting now.'};
 SCN.denoise.tool = {go:'I’ll remove the grain, lower the background noise and lift the dark parts. Starting now.'};
 SCN.remove.tool = {q:'What should I remove?', opts:[
@@ -1531,7 +1581,7 @@ SCN.relight.tool = {q:'What kind of light do you want?', opts:[
   ['Soft studio','relighting it with soft studio light','Here’s your relit video! The light is soft and even now.'],
   ['Night neon','relighting it with night neon light','Here’s your relit video! It has a neon night look now.']]};
 /* Vita 2026-12-14: six ratios and the "Ratio" title, as in Figma 2204:275804 */
-SCN.expand.tool = {q:'What size should it be?', title:'Ratio', def:0, opts:[
+SCN.expand.tool = {q:'What size should it be?', title:'Ratio', opts:[
   ['Keep 9:16','keeping it 9:16 and filling in the edges','Here’s your video! It stays 9:16 with the edges filled in.'],
   ['16:9 for YouTube and TV','expanding it to 16:9','Here’s your expanded video! It’s 16:9 now.'],
   ['4:3 for a classic photo shape','expanding it to 4:3','Here’s your expanded video! It’s 4:3 now.'],   /* Vita 2026-12-15: Figma 2204:275804 order 9:16 16:9 4:3 / 4:5 1:1 3:4 */
@@ -1547,7 +1597,7 @@ async function toolStart(c, sc){
   if (!T.q){ S.toolGo = T.go; S.toolResult = null; make(); return; }
   await stream(c, T.q);
   S.mode='pick'; lockInput(false); setInput('Or type your answer…','', 'pick');
-  $('#panel').innerHTML = `<div class="choose" role="group" aria-label="${T.q}"${T.def!=null?` data-default="${T.def}"`:''}><div class="t">${T.title||'Choose one'}<button id="oX" class="xbtn" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7C8A96" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` +
+  $('#panel').innerHTML = `<div class="choose" role="group" aria-label="${T.q}"><div class="t">${T.title||'Choose one'}<button id="oX" class="xbtn" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7C8A96" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>` +
     T.opts.map((o,i)=>`<button class="opt${i===0?' pri':''}" data-i="${i}"><span class="k">${i+1}</span><div><span class="a">${o[0]}</span></div>${ICON.chevb}</button>`).join('') + `</div>`;
   $('#oX').onclick = () => { $('#panel').innerHTML=''; };
   $('#panel').querySelectorAll('.opt').forEach(b => b.onclick = () => { $('#panel').innerHTML=''; pickTool(+b.dataset.i, true); });
@@ -1601,10 +1651,10 @@ function card(title, rows, opts={}){   // rows: [label, sub, onclick]; opts.own 
   $('#panel').innerHTML = `<div class="choose" role="group" aria-label="${esc(title)}"${opts.own?` data-own-ph="${esc(opts.own.ph)}" data-own-hint="${esc(opts.own.hint||'')}"`:''}><div class="t"><span>${esc(title)}</span><span class="tri">${opts.pager?`<span class="pg">${opts.pager}</span>`:''}<button id="oX" class="xbtn" aria-label="Dismiss">${XSVG}</button></span></div>` + (opts.note?`<div class="cnote">${esc(opts.note)}</div>`:'') +
     rows.map((r,i)=>{ const rec = /^Recommended[.:]?\s*/.test(r[1]||''); const sub = (r[1]||'').replace(/^Recommended[.:]?\s*/,''); const sb = sub ? sub.charAt(0).toUpperCase()+sub.slice(1) : '';
     return `<button class="opt${opts.multi?' ms':''}${rec?' rec':''}" data-i="${i}"><span class="k">${i+1}</span><div>${rec?'<span class="rtag">Recommended</span>':''}<span class="a">${esc(r[0])}</span>${sb?`<span class="b">${esc(sb)}</span>`:''}</div>${opts.multi?'':ICON.chevb}</button>`; }).join('') +
-    (opts.multi ? `<div class="cwrap"><button class="cbtn" id="oGo" disabled>Continue</button></div>` : '') + `</div>`;
+    (opts.multi ? `<div class="cwrap"><button class="cbtn" id="oGo">Skip</button></div>` : '') + `</div>`;
   $('#oX').onclick = () => { $('#panel').innerHTML=''; };
   const bs = [...$('#panel').querySelectorAll('.opt')];
-  if (opts.multi){ bs.forEach(b => b.onclick = () => { b.classList.toggle('pick'); $('#oGo').disabled = !bs.some(x=>x.classList.contains('pick')); });
+  if (opts.multi){ bs.forEach(b => b.onclick = () => { b.classList.toggle('pick'); $('#oGo').textContent = bs.some(x=>x.classList.contains('pick')) ? 'Next' : 'Skip'; });
     $('#oGo').onclick = () => { const sel = bs.filter(x=>x.classList.contains('pick')).map(x=>+x.dataset.i); $('#panel').innerHTML=''; opts.done(sel); }; }
   else bs.forEach(b => b.onclick = () => { const i=+b.dataset.i; $('#panel').innerHTML=''; rows[i][2](); });
   setTimeout(scrollEnd, 50);
@@ -1735,7 +1785,7 @@ async function guided(){ lockInput(true); const c = agent(); S.round = (S.round|
   await stream(c, S.round===1 ? 'Choose one or more parts to refine, or type a change you have in mind.' : 'The main parts are set. Here are finer details you can still refine, or type a change you have in mind.');
   lockInput(false); setInput('Or reply directly…','', 'plan2');
   const T = topicsFor(S.round);
-  card(S.round===1 ? 'What would you like to refine?' : 'Choose any details to refine', T.map(x => [x.name, x.sub]), {multi:true, done: sel => { me(sel.map(i=>T[i].name).join(', ')); S.rq = sel.map(i=>T[i]); S.rqN = sel.length; S.rqI = 0; S.changed = []; S.affected = null;
+  card(S.round===1 ? 'What would you like to refine?' : 'Choose any details to refine', T.map(x => [x.name, x.sub]), {multi:true, done: sel => { me(sel.length ? sel.map(i=>T[i].name).join(', ') : 'Skip'); S.rq = sel.map(i=>T[i]); S.rqN = sel.length; S.rqI = 0; S.changed = []; S.affected = null;
     const nt = S.rqNote; S.rqNote = null;   // words typed next to the ticked parts are a change of their own
     if (nt){ const hadVO = hasVO(), k = applyNote(nt); S.changed.push(k); if (k===2 && hasVO() && !hadVO) addSubs(); }
     nextTopic(); }});
@@ -2504,7 +2554,7 @@ newChat(); S.view='projects'; renderProjects();
 .rpt-x{position:absolute;left:0;top:50%;transform:translateY(-50%);display:flex}
 .rpt-x svg{width:calc(var(--p)*22);height:calc(var(--p)*22)}
 .rpt-l{font-size:calc(var(--p)*13);font-weight:600;margin-top:calc(var(--p)*10)}
-.rpt-l i{font-style:normal;font-weight:400;font-size:calc(var(--p)*11);color:#9C9C9C}
+.rpt-l i{font-style:normal;font-weight:400;font-size:calc(var(--p)*11);color:#212127}   /* Vita 2026-12-17: every "(Optional)" is main-text */
 .rpt-v{font-size:calc(var(--p)*12);margin-top:calc(var(--p)*6)}
 .rpt-in{display:block;width:100%;box-sizing:border-box;height:calc(var(--p)*33);margin-top:calc(var(--p)*8);padding:0 calc(var(--p)*10);
   border:1px solid #d9d9df;border-radius:calc(var(--p)*4);font:inherit;font-size:calc(var(--p)*12);color:#212127;background:#fff;outline:none}
@@ -2822,14 +2872,14 @@ body,#device{touch-action:manipulation}
   font-size:calc(var(--f)*12);line-height:normal;font-weight:400;letter-spacing:.2px;color:#676779}
 #vChat .qsub{margin:0 calc(var(--f)*16) calc(var(--f)*6);
   font-size:calc(var(--f)*11);font-weight:500;line-height:normal;letter-spacing:.2px;color:#212127}   /* Vita 2026-12-16: Medium */
-#vChat .qsub .op{color:#9C9C9C;font-weight:400}
+#vChat .qsub .op{color:#212127;font-weight:400}   /* Vita 2026-12-17: main-text */
 /* Ratio grid — Figma 2204:275804 (Vita 2026-12-15): 3 x 2 tiles 80 x 32, shape icon (20 box) left of the label, gap 4;
    white with a 0.6px #C9CED7 line, radius 8; picked = 2px #49C6EF + 10% blue wash, label main-text. Nothing shows picked until a tile is tapped (Vita 2026-12-15). */
 #vChat .choose.ratio .cnote{display:none}   /* Vita 2026-12-14: the ratio card keeps its ‹ n of N › */
 #vChat .choose.ratio .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--f)*8);padding:0 0 calc(var(--f)*4);margin:0}
 #vChat .choose.ratio .rgrid .opt{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:calc(var(--f)*4);box-sizing:border-box;
   height:calc(var(--f)*32);min-height:0;margin:0;padding:0;background:#fff;border:.6px solid #C9CED7;border-radius:calc(var(--f)*8);box-shadow:none}
-#device #vChat .choose.ratio .rgrid .opt.on{border:2px solid #49C6EF;background:linear-gradient(rgba(73,198,239,.2),rgba(73,198,239,.2)),#fff}
+#device #vChat .choose.ratio .rgrid .opt.on{border:2px solid #49C6EF;background:linear-gradient(rgba(73,198,239,.1),rgba(73,198,239,.1)),#fff}
 #vChat .choose.ratio .rgrid .opt>.k,#vChat .choose.ratio .rgrid .opt>svg,#vChat .choose.ratio .rgrid .opt .b,
 #vChat .choose.ratio .rgrid .opt .rtag,#vChat .choose.ratio .rgrid .opt .no{display:none}
 #vChat .choose.ratio .rgrid .opt>div{display:block;flex:none;min-height:0;text-align:left;padding:0;margin:0;font-size:calc(var(--f)*11);line-height:normal;white-space:nowrap}
@@ -3197,6 +3247,10 @@ body,#device{touch-action:manipulation}
 #vChat .bigc,#vChat .pill{animation:inBreath 6s ease-in-out infinite}
 #vChat .dock.card-on .pill:not(:focus-within){animation:none}
 @media (prefers-reduced-motion:reduce){#vChat .bigc,#vChat .pill{animation:none}}
+
+/* Vita 2026-12-17: text that is still in progress (Thinking, Analyzing..., Making your video…) sweeps in
+   ycv/dark-blue #28B1DE instead of grey; the light band is the same blue at 35%. Finished lines stay grey. */
+.shim{background-image:linear-gradient(90deg,#28B1DE 0%,rgba(40,177,222,.35) 50%,#28B1DE 100%)}
 </style>
 <script>
 /* Added when this prototype was linked to ../ycv-launcher-prototype.html.
@@ -4406,7 +4460,8 @@ function slideFold(card, on) {
       inp = ownField(card, go.parentNode);
       var submit = go.onclick;
       function msync() {
-        go.disabled = !inp.value.trim() && !rows.some(function (r) { return r.classList.contains('pick'); });
+        /* Vita 2026-12-17: nothing ticked or typed = Skip (go on with no change); one or more = Next */
+        go.textContent = inp.value.trim() || rows.some(function (r) { return r.classList.contains('pick'); }) ? 'Next' : 'Skip';
       }
       /* Vita 2026-12-16: multi select adds up — ticks and typed words stay together and go out together */
       rows.forEach(function (r) { r.addEventListener('click', msync); });
@@ -4414,7 +4469,7 @@ function slideFold(card, on) {
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go.click(); } });
       go.onclick = function (e) {
         var t = inp.value.trim(), some = rows.some(function (r) { return r.classList.contains('pick'); });
-        if (!some) { if (t) sendTyped(t); return; }
+        if (!some && t) { sendTyped(t); return; }
         if (t) { S.rqNote = t; rideAlong(t); }
         if (submit) submit.call(go, e);
       };
@@ -4423,66 +4478,43 @@ function slideFold(card, on) {
     var acts = rows.map(function (r) { var a = r.onclick; if (a) r.onclick = null; return a; });
     if (!acts.some(Boolean)) return;                                  // nothing to hold back
     inp = ownField(card, null);
-    var wrap = document.createElement('div'); wrap.className = 'cwrap';
-    var next = document.createElement('button');
-    next.type = 'button'; next.className = 'cbtn'; next.textContent = 'Next'; next.disabled = true;
-    wrap.appendChild(next); card.appendChild(wrap);
-    /* vRADIO (Vita, 2026-12-10; Figma 1977:29239) — single select shows radios and numbered
-       labels ("1. Confirm plan"). The field below takes the number too: "2" picks row 2, and
-       anything after it ("2 make it shorter") rides along as the user's own prompt. Text with
-       no number is the user's own answer, or the extra prompt for a row they tapped. */
+    /* Vita 2026-12-17 (Figma 2564:70696) — single select decides on the tap: no Next, no numbers, and a
+       close button top right to leave without picking. The field is the other way to answer: once it
+       holds words its mic turns into a send button (Enter works too). */
+    var mic = card.querySelector('.own .mic'), send = document.createElement('button');
+    send.type = 'button'; send.className = 'osend'; send.setAttribute('aria-label', 'Send'); send.innerHTML = ICON.up;
+    mic.after(send);
     card.classList.add('single');
-    rows.forEach(function (r, i) {
+    rows.forEach(function (r) {
       var k = r.querySelector('.k');
       if (k && !k.classList.contains('kic')) { k.classList.add('radio'); k.textContent = ''; }
-      var a = r.querySelector('.a');
-      if (a && !a.querySelector('.no')) a.insertAdjacentHTML('afterbegin', '<span class="no">' + (i + 1) + '. </span>');
     });
-    var picked = -1, by = '';
+    var done = false;
     function mark(i) {
-      picked = i;
       rows.forEach(function (x, j) {
         x.classList.toggle('on', j === i);
         if (x.hasAttribute('aria-checked')) x.setAttribute('aria-checked', j === i ? 'true' : 'false');
       });
     }
-    function parse() {
-      var m = /^\s*(\d+)\s*(?:[.、:：)\-]\s*|\s+|$)([\s\S]*)$/.exec(inp.value);
-      if (m) { var n = +m[1] - 1; if (n >= 0 && n < rows.length && acts[n]) return { i: n, extra: m[2].trim() }; }
-      return { i: -1, extra: inp.value.trim() };
-    }
-    function sync() { next.disabled = picked < 0 && !inp.value.trim(); }
+    card._mark = function (row) { mark(rows.indexOf(row)); };   // the pager shows an earlier answer without sending it again
     rows.forEach(function (r, i) {
       r.classList.remove('pri');               // single select starts with nothing chosen
       if (!acts[i]) return;
       r.setAttribute('role', 'radio'); r.setAttribute('aria-checked', 'false');
-      r.addEventListener('click', function () {
-        inp.value = ''; inp.blur();             // one answer only: the tapped row replaces the typed one
-        mark(i); by = 'tap'; sync();
+      r.addEventListener('click', function (e) {
+        if (done || (typeof S !== 'undefined' && S.busy)) return; done = true;
+        inp.value = ''; inp.blur(); mark(i);
+        setTimeout(function () { if (card.isConnected) acts[i].call(r, e); }, 220);   // long enough to see the radio fill
       });
     });
-    /* Vita 2026-12-14: a card can start with one row chosen (Ratio: "Keep 9:16", Figma 2204:275804) */
-    var d0 = card.dataset.default;
-    if (d0 != null && acts[+d0]) { mark(+d0); by = 'tap'; sync(); }
-    /* Vita 2026-12-16: single select is one answer — tapping the field makes the field the answer,
-       so the picked row lets go at once (a typed row number still picks its row) */
-    function own() {
-      var p = parse();
-      if (p.i >= 0) { mark(p.i); by = 'type'; }
-      else if (picked >= 0) { mark(-1); by = ''; }
-      sync();
-    }
+    function own() { if (!done) mark(-1); }    // typing is its own answer, so an earlier pick lets go
+    function submit1() { var t = inp.value.trim(); if (t && !done) sendTyped(t); }
     inp.addEventListener('focus', own);
     inp.addEventListener('input', own);
     inp.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!next.disabled) next.click(); }
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit1(); }
     });
-    next.addEventListener('click', function (e) {
-      var p = parse(), extra = p.i >= 0 ? p.extra : (picked >= 0 ? p.extra : '');
-      if (picked < 0) { if (p.extra) sendTyped(p.extra); return; }
-      if (extra) rideAlong(extra);
-      if (acts[picked]) acts[picked].call(rows[picked], e);
-    });
+    send.addEventListener('click', submit1);
   }
   function scan() { panel.querySelectorAll('.choose').forEach(enhance); }
   scan();
@@ -4490,11 +4522,10 @@ function slideFold(card, on) {
   new MutationObserver(scan).observe(document.body, { subtree:true, childList:true });
 })();
 /* vRADIO styles — Figma 1977:29239: 16 radio, 1px #C9CED7; picked = 1.5px #28B1DE ring and a
-   9 dot; the picked row keeps the 10% blue wash; the single card has no close button. */
+   9 dot. (2026-12-17: sizes now in #choiceTray; the single card has its close button back.) */
 (function radioCss() {
   var st = document.createElement('style');
   st.textContent =
-    '#vChat .choose.single .xbtn{display:none}' +
     '#vChat .choose.single .opt .k.radio{box-sizing:border-box;width:calc(var(--f)*16);height:calc(var(--f)*16);' +
       'min-width:calc(var(--f)*16);border-radius:50%;background:#fff;border:1px solid #C9CED7;font-size:0;' +
       'display:flex;align-items:center;justify-content:center}' +
@@ -5192,8 +5223,8 @@ function slideFold(card, on) {
     '@media (prefers-reduced-motion:reduce){#vChat .ttray.min{animation:none}}',
     /* Vita 2026-12-14: open and folded both say "Try Templates"; the fitted title stays hidden */
     '#vChat .ttray .tt .tm{display:none}',
-    /* Vita 2026-12-15 (2026-12-16: capital O, lighter ycv/gray_txt #9C9C9C): "(Optional)" says a template is a nice-to-try, not a must — same grey as "Quick Start from Tools (Optional)" */
-    '#vChat .ttray .tt .ttopt{display:inline;font-size:F11;font-weight:400;color:#9C9C9C}','#vChat .ttray .tt,#vChat .ttray .tt .to{white-space:nowrap}',
+    /* Vita 2026-12-15 (2026-12-16: capital O; 2026-12-17: main-text #212127): "(Optional)" says a template is a nice-to-try, not a must — same color as "Quick Start from Tools (Optional)" */
+    '#vChat .ttray .tt .ttopt{display:inline;font-size:F11;font-weight:400;color:#212127}','#vChat .ttray .tt,#vChat .ttray .tt .to{white-space:nowrap}',
     '#vChat .ttray.min .tt .ttopt{display:none}',
     '#vChat .ttray.min .bd{width:0}',
     '#vChat .ttray.min .hd .tt{flex:0 1 auto}',
@@ -6989,7 +7020,7 @@ document.addEventListener('click', function (e) {
       var find = function (v) { return rows.filter(function (o) { return lbl(o) === v; })[0] || rows.filter(function (o) { return norm(lbl(o)) === norm(v); })[0]; };
       var row = ans.row ? find(ans.row) : null;
       if (!row && !ans.row && text) row = find(text);                     // a submitted row label
-      if (row) { if (!row.classList.contains('on')) row.click(); if (norm(lbl(row)) === norm(text)) text = ''; }
+      if (row) { if (card._mark) card._mark(row); else if (!row.classList.contains('on')) row.click(); if (norm(lbl(row)) === norm(text)) text = ''; }
       var inp = card.querySelector('.own input');
       if (inp && text) { inp.value = text; inp.dispatchEvent(new Event('input', { bubbles:true })); }
       setTimeout(function () { restoring = false; }, 0);

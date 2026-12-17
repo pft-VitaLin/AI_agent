@@ -263,10 +263,10 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
 }
 /* Vita 2026-12-17: no press scale here — the pill popped back to full size as it changed state */
 /* C_2 selected topic. Vita 2026-12-17: the two selected looks are swapped — the topic is now the
-   white pill with the 1px #28b1de stroke and label. Same 0/10 padding and 500 weight as the default pill, so the label
-   does not shift, and the same outer shadow, so its edge does not shrink. Inset ring so it keeps its 25px box. */
+   white pill with the #28b1de stroke and label. Later that day (option C): a stronger highlight, 2px stroke plus a 3px
+   soft blue halo. Same 0/10 padding and 500 weight as the default pill, so the label does not shift. Inset ring so it keeps its 25px box. */
 .chip.topic-on { background:var(--card); color:var(--accent-2);
-                 box-shadow:inset 0 0 0 1px var(--accent-2), 0 0 4px var(--m-text-a10), 0 1px 3px rgba(33,33,39,.08); }
+                 box-shadow:inset 0 0 0 2px var(--accent-2), 0 0 0 3px rgba(40,177,222,.25), 0 1px 3px rgba(33,33,39,.08); }
 /* C_2 sub-chip: white fill + 1px stroke. INSET so the stroke sits inside the 25x pill,
    the way Figma measures it — an outer ring would make every pill 2px wider. */
 .chip.sub      { box-shadow:inset 0 0 0 1px rgba(0,0,0,.12), 0 0 4px rgba(33,33,39,0), 0 1px 3px rgba(33,33,39,.08); }
@@ -829,6 +829,8 @@ var TOPICS = [
       ['Video Denoise',        'Clean up the noise in my video'],
       ['Video Expansion',      'Expand my video to 16:9'],
       ['Long Video to Clips',  'Cut my long video into short clips'],
+      ['AI Video Editor',      'Edit my video with AI'],          /* Vita 2026-12-17 */
+      ['AI Color',             'Give my video a new color look'],
       /* the launcher's own Video Editing features, names unchanged (Vita 2026-12-10).
          Hidden for now (Vita 2026-12-10: 先 hide) — move them out of this comment to show them again.
       ["Mosaic Blur", "Blur out the faces and plates in my video"],
@@ -864,13 +866,15 @@ var TOPICS = [
       ['Text to Video',   'Make a cinematic video of an old wizard in a dark cave'],
       ['Text to Image',   'Create an image of a surfer riding a wave at sunset']   /* Vita 2026-12-15: Restyle Video removed */
     ] },
+  /* Vita 2026-12-17: the same seven as the agent's Beauty page (its QUICK['Beauty'] / quickPrompt); change both together */
   { l:'Beauty', subs:[
-      ['Smoother',        'Smooth my skin all over'],
-      ['Face Smoother',   'Smooth the skin on my face'],
-      ['Eye Bag Removal', 'Remove my eye bags'],
+      ['Face Retouch',    'Retouch my face so it looks fresh and natural'],
+      ['Face Reshape',    'Reshape my face in a soft, natural way'],
+      ['Body Reshape',    'Reshape my body in a subtle, natural way'],
+      ['Makeup',          'Add a natural makeup look'],
       ['Hair Color',      'Change my hair color in this video'],
       ['Teeth Whitener',  'Whiten my teeth in this photo'],
-      ['Blush',           'Add a soft, natural blush in this photo']
+      ['Looks',           'Give me a new look in this photo']
     ] },
   { l:'Photo Editing', subs:[
       ['Boost Color',        'Make the colors in my photo pop'],
@@ -1145,7 +1149,7 @@ var AUTO_CLIP = LAUNCH + 'feature_intro_autoclip_travel_memo_480x640_1500kb.mp4'
 /* The iframe is versioned by the launcher's own URL: open the launcher with ?v=anything and
    the agent reloads with it. With no ?v, the build stamp below is used — bump it on release.
    ?fresh=1 adds a timestamp, for when the browser is holding on to an old copy. */
-var AGENT_BUILD = '20261217b';
+var AGENT_BUILD = '20261217k';
 var AGENT_SRC = 'ycv-ai-agent-prototype-main/index.html?embed=1&v='
               + ((location.search.match(/[?&]v=([^&]+)/) || [])[1]
                  /* opened from disk the browser keeps its own copy of the iframe, and a
