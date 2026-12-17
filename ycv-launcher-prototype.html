@@ -264,9 +264,9 @@ button, input, textarea { font-family:inherit; letter-spacing:inherit; }
 /* Vita 2026-12-17: no press scale here — the pill popped back to full size as it changed state */
 /* C_2 selected topic. Vita 2026-12-17: the two selected looks are swapped — the topic is now the
    white pill with the 1px #28b1de stroke and label. Same 0/10 padding and 500 weight as the default pill, so the label
-   does not shift. Inset ring so it keeps its 25px box. */
+   does not shift, and the same outer shadow, so its edge does not shrink. Inset ring so it keeps its 25px box. */
 .chip.topic-on { background:var(--card); color:var(--accent-2);
-                 box-shadow:inset 0 0 0 1px var(--accent-2), 0 0 4px rgba(33,33,39,0), 0 1px 3px rgba(33,33,39,0); }
+                 box-shadow:inset 0 0 0 1px var(--accent-2), 0 0 4px var(--m-text-a10), 0 1px 3px rgba(33,33,39,.08); }
 /* C_2 sub-chip: white fill + 1px stroke. INSET so the stroke sits inside the 25x pill,
    the way Figma measures it — an outer ring would make every pill 2px wider. */
 .chip.sub      { box-shadow:inset 0 0 0 1px rgba(0,0,0,.12), 0 0 4px rgba(33,33,39,0), 0 1px 3px rgba(33,33,39,.08); }
