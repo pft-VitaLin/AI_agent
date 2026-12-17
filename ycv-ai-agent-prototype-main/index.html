@@ -1128,7 +1128,7 @@ async function sendFirst(){
   await sleep(150);
   const shown = S.atts.slice(0,4);
   if (shown.length) add(`<div class="thumbs">${shown.map((a,i)=> i===3 && S.atts.length>4 ? `<div class="more"><img src="${I(a.id)}" alt=""><b>+${S.atts.length-3}</b></div>` : `<img src="${I(a.id)}" alt="">`).join('')}</div>`);
-  add(`<div class="me">${esc(text || sc.prompt)}</div>`);
+  if (text) add(`<div class="me">${esc(text)}</div>`);   // Vita 2026-12-16: media alone can be sent — no made-up sentence in the user's bubble
   $('#dock').style.display='block'; setInput('Reply…', sc.reply, 'reply'); lockInput(true);
   await sleep(500);
   add(`<div class="hand">Handed to <span style="display:inline-flex;transform:scale(.67)">${AV}</span><span style="color:#676779;margin-left:-4px">Video Agent</span></div>`);
@@ -1154,6 +1154,13 @@ async function runAgent(c, sc){
   const nV = S.atts.filter(a=>a.d).length, nP = S.atts.length - nV;
   await working(c, 'Analyzing...', `<b>Analyzed</b> ${nV ? sc.watched(nV).replace(/^1 clips/,'1 clip') : ''}${nV&&nP?' + ':''}${nP ? `${nP} photo${nP>1?'s':''}` : ''}`, 1500);
   await stream(c, sc.seen); await sleep(200);
+  if (S.askFirst){   // Vita 2026-12-16: a photo topic, media and no words — ask instead of guessing an edit
+    S.askFirst = false; await stream(c, 'Tell me what you’d like to adjust.'); askType('Reply…', '', 'asknext'); return; }
+  await goOn(c, sc);
+}
+async function onAskNext(t){ S.title = t; S.scn = pickScn(t); lockInput(true); const c = agent();
+  await working(c, 'Thinking', `<b>Thought</b> 1s`, 1000); await goOn(c, SCN[S.scn]); }
+async function goOn(c, sc){
   await webSearch(c);
   if (sc.tool){ await toolStart(c, sc); return; }   // tools skip the plan
   if (S.scn === 'clips'){ await rankStart(c); return; }   // Long video to clips: ranking table → reply → plan
@@ -1182,7 +1189,7 @@ $('#cSend').addEventListener('click', () => {
   const t = $('#cin').value.trim(); if (!t || S.busy) return;
   $('#cin').value=''; $('#cin').blur(); grow(); updSend();
   add(`<div class="me">${esc(t)}</div>`);
-  ({needmedia: async () => { lockInput(true); const c = agent(); await stream(c, 'I’ll need your clips first — add them below and I’ll carry on.'); lockInput(false); setInput('Add your clips to continue…','', 'needmedia'); }, voice:onVoice, lang:onLang, dir:onDir, rank:onRank, plan2:onPlan2, topic:onTopic, music:onMusic, pick:onPick, reply:onReply, adjust:onAdjust, refine:onAdjust, plan:onAdjust, follow:onFollow, free:onFree}[S.mode]||onFree)(t);
+  ({needmedia: async () => { lockInput(true); const c = agent(); await stream(c, 'I’ll need your clips first — add them below and I’ll carry on.'); lockInput(false); setInput('Add your clips to continue…','', 'needmedia'); }, voice:onVoice, lang:onLang, dir:onDir, rank:onRank, plan2:onPlan2, topic:onTopic, music:onMusic, pick:onPick, reply:onReply, adjust:onAdjust, refine:onAdjust, plan:onAdjust, follow:onFollow, asknext:onAskNext, free:onFree}[S.mode]||onFree)(t);
 });
 
 async function onReply(t){ S.secs = parseSecs(t) || DEFSECS[S.scn]; S.ratio = parseRatio(t) || S.ratio || '9:16';   // the user just answered length / where to post
@@ -1685,7 +1692,7 @@ async function renderPlan(c, title, changed, intro){
 function reviewCard(title, short){
   S.mode='plan2'; lockInput(false); setInput('Or reply directly…','', 'plan2');
   const rows = [
-    ['Confirm plan', `Start with this ${S.dir[0].toLowerCase()} edit.`, () => { me('Confirm plan'); confirmPlan(); }]];   // Vita 2026-12-15: no "Custom revision" row, the in-card field takes typed changes
+    ['Confirm plan', S.scn==='clips' && S.rankPick ? `Start with ${S.rankPick.length > 1 ? 'these clips' : 'this clip'}.` /* 2026-12-16: was "this 3 highlight clips edit" */ : `Start with this ${S.dir[0].toLowerCase()} edit.`, () => { me('Confirm plan'); confirmPlan(); }]];   // Vita 2026-12-15: no "Custom revision" row, the in-card field takes typed changes
   if (!short) rows.push([S.round ? 'More refinements' : 'Guided refinement', S.round ? 'Pick more details to fine-tune.' : 'Pick one or more parts to fine-tune.', () => { me(S.round ? 'More refinements' : 'Guided refinement'); guided(); }]);
   card(title, rows);
 }
@@ -3616,15 +3623,21 @@ body,#device{touch-action:manipulation}
     if (d.start && d.goal === 'AI Creation' && window.AICSTART) { window.AICSTART(d); return; }   // Vita 2026-12-15: launcher tool → start screen
     var text = (d.text || '').trim(), n = Math.max(0, d.n || 0);
     if (d.goal === 'Video Editing' || d.goal === 'Auto Edit') { S.goal = d.goal; S.quick = d.quick || null; }
+    /* Vita 2026-12-16: nothing has to be picked to send. AI Creation with words but no tool goes the same way as on the
+       agent's own start screen (a photo → Image to Video, words alone → Text to Video); a photo topic with no words asks first */
+    var at0 = d.atts || [];
+    if (d.goal === 'AI Creation' && !d.quick && text && at0.length < 2 && !at0.some(function (a) { return a.d; })) S.goal = d.goal;
+    S.askFirst = !text && !d.quick && (d.goal === 'Beauty' || d.goal === 'Photo Editing');
     window.__handSlash = (d.quick && d.sub) ? { label:d.quick, base:d.sub } : null;   // vBUBBLE, below
     if (d.atts && d.atts.length) {
       /* the launcher picked specific stills — register them so I() resolves them, and use
          exactly those instead of standing in with gallery items */
       window.IMG = window.IMG || {};
       S.atts = d.atts.map(function (a, i) {
-        var id = 'hand' + Date.now() + '_' + i;
-        IMG[id] = a.src;
-        return { id: id, d: a.d || null, t: null };
+        /* keep the gallery id and type, so "I see …" and the plan fit what was really picked */
+        var id = a.id && IMG[a.id] ? a.id : 'hand' + Date.now() + '_' + i;
+        if (!IMG[id]) IMG[id] = a.src;
+        return { id: id, d: a.d || null, t: a.t || null };
       });
     } else if (n) {
       var scn = null, i;
@@ -6120,6 +6133,8 @@ document.addEventListener('click', function (e) {
     /* Vita 2026-12-16: AI Creation with no tool picked but a typed idea — a photo goes to Image to Video, text alone to Text to Video */
     var bt = document.getElementById('bta');
     if (S && S.goal === 'AI Creation' && !TOOLS[S.quick] && bt && bt.value.trim()) S.quick = hasPhoto() ? 'Image to Video' : 'Text to Video';
+    /* Vita 2026-12-16: one photo, no words, nothing picked — say what is in it and offer the templates, or ask how it should move */
+    if (S && !S.goal && !S.askFirst && bt && !bt.value.trim() && (S.atts || []).length === 1 && hasPhoto()) { S.goal = 'AI Creation'; S.quick = 'Image to Video'; return i2vSend(true); }
     if (on()) return TOOLS[S.quick].text ? t2Send() : i2vSend(); return _send.apply(this, arguments); };
   /* Vita 2026-12-15: the bubble repeats what the box showed — the chip (template if picked, else tool), then the text
      the box held — not the hidden quick-action sentence ("Make me do the moves from this dance video") */
@@ -6129,8 +6144,8 @@ document.addEventListener('click', function (e) {
     return '<div class="me"><span class="sl">' + esc(hp ? hp.name : tool) + '</span>' + (shown ? ' ' + esc(shown) : '') + '</div>';
   }
 
-  async function i2vSend() {
-    var hp = window.TPLMODE.pick ? window.TPLMODE.pick() : null;     // a template picked on the start screen
+  async function i2vSend(bare) {   // bare: only a photo was sent
+    var hp = !bare && window.TPLMODE.pick ? window.TPLMODE.pick() : null;     // a template picked on the start screen
     var ph = (S.atts || []).filter(function (a) { return !a.d; });
     if (!ph.length) { toast('Pick a photo with a person in it'); openI2VPicker(); return; }
     var tool = S.quick, ta = document.getElementById('bta'), base = quickPrompt('AI Creation', tool), extra = ta ? ta.value.trim() : '';
@@ -6143,11 +6158,12 @@ document.addEventListener('click', function (e) {
     $('#bTop').innerHTML = ICON.newc; $('#bTop').setAttribute('aria-label', 'New chat');
     await sleep(150);
     add('<div class="thumbs"><img src="' + I(ph[0].id) + '" alt=""></div>');
-    add(homeMe(hp, text, tool, extra));
+    if (!bare) add(homeMe(hp, text, tool, extra));
     $('#dock').style.display = 'block'; setInput('Reply…', '', 'i2v'); lockInput(true);
     await sleep(500);
     add('<div class="hand">Handed to <span style="display:inline-flex;transform:scale(.67)">' + AV + '</span><span style="color:#676779;margin-left:-4px">' + TL().agent + '</span></div>');
     await sleep(400);
+    if (bare) return analyze('', null, '', '');
     /* Vita 2026-12-15: no template — go on with the prompt in the box, or one written for this photo */
     var at = (window.AUTOTXT || {}).bta || '', au = !!at && extra === at.trim();
     return analyze(extra, hp, hp ? '' : (extra || defFor(tool)), hp ? (au ? 'tpl' : '') : extra ? (au ? 'def' : 'own') : 'none');
@@ -6346,7 +6362,7 @@ document.addEventListener('click', function (e) {
      template tray, Add Tags …), instead of jumping straight into a chat */
   window.AICSTART = function (d) {
     var atts = (d.atts || []).filter(function (a) { return !a.d; }).slice(0, 1).map(function (a, i) {
-      var id = 'hand' + Date.now() + '_' + i; window.IMG = window.IMG || {}; IMG[id] = a.src; return { id:id, d:null, t:null };
+      window.IMG = window.IMG || {}; var id = a.id && IMG[a.id] ? a.id : 'hand' + Date.now() + '_' + i; if (!IMG[id]) IMG[id] = a.src; return { id:id, d:null, t:a.t || null };
     });
     freshTool(d.quick, atts, (d.text || '').trim());
     window.__fromLauncher = true;
