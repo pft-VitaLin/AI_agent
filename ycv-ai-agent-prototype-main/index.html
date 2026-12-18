@@ -409,7 +409,7 @@ input,textarea{font:inherit;color:inherit;border:0;outline:0;background:transpar
   border:0;border-radius:0;background:linear-gradient(rgba(73,198,239,.2),rgba(73,198,239,.2)) bottom/100% max(.5px,calc(var(--f)*.6)) no-repeat}
 #device #vChat #panel .choose > .opt:not(.arow) + .opt:not(.arow){margin-top:calc(var(--f)*-6)}
 #device #vChat #panel .choose > .opt:not(.arow):not(:has(+ .opt)){background:none}
-#device #vChat #panel .choose > .opt:not(.arow){opacity:.8}
+/* Vita 2026-12-18: option rows at full opacity (was 80%, dropped in Figma 2564:71128 too) — the 80% greyed out the #212127 labels */
 #device #vChat #panel .choose > .opt:not(.arow) .a{font-size:calc(var(--f)*11);line-height:calc(var(--f)*13);font-weight:500}
 #device #vChat #panel .choose > .opt:not(.arow) .b{font-size:calc(var(--f)*9);line-height:calc(var(--f)*11)}
 #device #vChat #panel .choose > .mrow:not(.on) .bar{background:none}   /* the progress line only shows while a preview plays, so it does not double the rule */
