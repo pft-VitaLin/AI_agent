@@ -3284,6 +3284,9 @@ body,#device{touch-action:manipulation}
   border:.6px solid #49C6EF;border-radius:999px;background:#fff;color:#28B1DE;font-size:calc(var(--f)*11);font-weight:510;line-height:1;cursor:pointer}
 #device #vChat .dock .reopen svg{width:calc(var(--f)*12);height:calc(var(--f)*12)}
 #device #vChat .dock .reopen:active{background:rgba(73,198,239,.1)}
+/* Vita 2026-12-18 (PM): single-select preference cards get the same outline Skip as multi select */
+#device #vChat #panel .choose > .cwrap .cbtn.sskip{
+  background:linear-gradient(rgba(73,198,239,.04),rgba(73,198,239,.04)),#fff;color:#28B1DE;box-shadow:inset 0 0 0 max(.5px,calc(var(--f)*.6)) #49C6EF}
 </style>
 <script>
 /* Added when this prototype was linked to ../ycv-launcher-prototype.html.
@@ -7098,6 +7101,44 @@ document.addEventListener('click', function (e) {
   new MutationObserver(function () { if (saved && panel.firstElementChild && panel.firstElementChild !== saved) drop(); })
     .observe(panel, { childList: true });
   new MutationObserver(function () { if (!msgs.children.length) drop(); }).observe(msgs, { childList: true });
+})();
+/* Vita 2026-12-18 (PM): single-select cards that ask a preference get a Skip button too. Skip takes the
+   agent's suggestion (the Recommended row, else the first one) and the chat shows "Skip".
+   Not on the plan and go-ahead cards (Review… / Choose how to proceed / Pick a step / Ready to make it),
+   where Skip has no clear meaning, and not on cards that already have their own button. */
+(function () {
+  var panel = document.getElementById('panel'), msgs = document.getElementById('msgs');
+  var NO = /^(Review|Ready to make|Choose how to proceed|Pick a step)/i;
+  function sayingSkip() {
+    var mo = new MutationObserver(function (list) {
+      list.forEach(function (m) { m.addedNodes.forEach(function (n) {
+        if (!mo || n.nodeType !== 1) return;
+        var u = n.matches('.me,.chose') ? n : n.querySelector && n.querySelector('.me,.chose');
+        if (!u) return;
+        var t = u.classList.contains('chose') ? (u.querySelector('.a') || u.querySelector('div') || u) : u;
+        t.textContent = 'Skip'; mo.disconnect(); mo = null;
+      }); });
+    });
+    mo.observe(msgs, { childList: true, subtree: true });
+    setTimeout(function () { if (mo) { mo.disconnect(); mo = null; } }, 3000);
+  }
+  function add(card) {
+    if (!card || card.dataset.sskip || card.querySelector('.opt.ms') || card.querySelector('.cwrap')) return;
+    var t = card.querySelector('.t'); if (!t || NO.test(t.textContent.trim())) return;
+    var rows = Array.prototype.slice.call(card.querySelectorAll('.opt:not(#oLang)'));
+    if (!rows.length) return;
+    card.dataset.sskip = '1';
+    var w = document.createElement('div'); w.className = 'cwrap';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'cbtn sskip'; b.textContent = 'Skip';
+    w.appendChild(b); card.appendChild(w);
+    b.onclick = function () {
+      if (typeof S !== 'undefined' && S.busy) return;
+      var r = card.querySelector('.opt.rec') || rows[0];
+      sayingSkip(); r.click();
+    };
+  }
+  new MutationObserver(function () { setTimeout(function () { add(panel.querySelector('.choose')); }, 0); })
+    .observe(panel, { childList: true });
 })();
 </script>
 </body>
