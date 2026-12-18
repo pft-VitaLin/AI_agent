@@ -3278,6 +3278,12 @@ body,#device{touch-action:manipulation}
 #device #vChat #panel .choose > .opt:not(.arow) > div{gap:calc(var(--f)*2)}
 /* Vita 2026-12-18: the grabber is m-blue-alpha-20 (#49C6EF 20%, same as the card edge); 30% read too bright */
 #device #vChat #panel .choose .grab i{background:rgba(73,198,239,.2)}
+/* Vita 2026-12-18: after ✕ on a choice card, a "Show options" chip above the composer brings the same card back
+   (outline pill like the Skip button: main-blue .6px edge, dark-blue text, white fill) */
+#device #vChat .dock .reopen{display:inline-flex;align-items:center;gap:calc(var(--f)*4);height:calc(var(--f)*25);margin:0 0 calc(var(--f)*8) calc(var(--f)*16);padding:0 calc(var(--f)*10) 0 calc(var(--f)*8);
+  border:.6px solid #49C6EF;border-radius:999px;background:#fff;color:#28B1DE;font-size:calc(var(--f)*11);font-weight:510;line-height:1;cursor:pointer}
+#device #vChat .dock .reopen svg{width:calc(var(--f)*12);height:calc(var(--f)*12)}
+#device #vChat .dock .reopen:active{background:rgba(73,198,239,.1)}
 </style>
 <script>
 /* Added when this prototype was linked to ../ycv-launcher-prototype.html.
@@ -7063,6 +7069,35 @@ document.addEventListener('click', function (e) {
     '#vChat .choose .t .pgb:disabled{opacity:.3;cursor:default}' +
     '#vChat .choose .t .pgb:not(:disabled):hover{color:#212127}';
   document.head.appendChild(css);
+})();
+/* Vita 2026-12-18: ✕ on a choice card puts it away instead of throwing it away. The composer says
+   "Or reply directly…" (a typed reply still answers the card), and a "Show options" chip above it
+   brings the same card back, picks and all. The chip goes once anything is sent or a new card comes. */
+(function () {
+  var panel = document.getElementById('panel'), msgs = document.getElementById('msgs'), saved = null, chip = null;
+  var UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+  function drop() { saved = null; if (chip) { chip.remove(); chip = null; } }
+  function show() {
+    if (chip) return;
+    chip = document.createElement('button'); chip.type = 'button'; chip.className = 'reopen';
+    chip.innerHTML = UP + 'Show options';
+    chip.onclick = function () { var c = saved; drop(); if (c && !panel.querySelector('.choose')) panel.appendChild(c); };
+    panel.parentNode.insertBefore(chip, panel.nextSibling);
+  }
+  document.addEventListener('click', function (e) {
+    var x = e.target.closest && e.target.closest('#panel .choose .xbtn');
+    if (!x) return;
+    var card = x.closest('.choose');
+    setTimeout(function () {
+      if (panel.contains(card) || panel.querySelector('.choose')) return;   // this ✕ went back to another card
+      saved = card; show();
+      var cin = document.getElementById('cin'); if (cin && !cin.value) cin.placeholder = 'Or reply directly…';
+    }, 0);
+  }, true);
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#cSend')) drop(); }, true);
+  new MutationObserver(function () { if (saved && panel.firstElementChild && panel.firstElementChild !== saved) drop(); })
+    .observe(panel, { childList: true });
+  new MutationObserver(function () { if (!msgs.children.length) drop(); }).observe(msgs, { childList: true });
 })();
 </script>
 </body>
