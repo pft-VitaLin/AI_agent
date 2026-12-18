@@ -3255,6 +3255,13 @@ body,#device{touch-action:manipulation}
 /* Vita 2026-12-17: text that is still in progress (Thinking, Analyzing..., Making your video…) sweeps in
    ycv/dark-blue #28B1DE instead of grey; the light band is the same blue at 35%. Finished lines stay grey. */
 .shim{background-image:linear-gradient(90deg,#28B1DE 0%,rgba(40,177,222,.35) 50%,#28B1DE 100%)}
+/* Vita 2026-12-18: the select card shadow uses shadow/card (Figma option A). Light = #212127 at 30%, 0 4 14,
+   the same as Figma; dark would be black 60% (the old link, main-text/m-text-alpha-30, turned white in dark mode).
+   This prototype has no dark mode, so only the light value is used. Was rgba(27,173,226,.12). */
+:root{--shadow-card:rgba(33,33,39,.30)}
+#device #vChat #panel .choose{box-shadow:0 calc(var(--f)*4) calc(var(--f)*14) var(--shadow-card)}
+/* Vita 2026-12-18: the grabber is m-blue-alpha-20 (#49C6EF 20%, same as the card edge); 30% read too bright */
+#device #vChat #panel .choose .grab i{background:rgba(73,198,239,.2)}
 </style>
 <script>
 /* Added when this prototype was linked to ../ycv-launcher-prototype.html.
