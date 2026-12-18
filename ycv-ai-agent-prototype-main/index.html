@@ -3260,6 +3260,20 @@ body,#device{touch-action:manipulation}
    This prototype has no dark mode, so only the light value is used. Was rgba(27,173,226,.12). */
 :root{--shadow-card:rgba(33,33,39,.30)}
 #device #vChat #panel .choose{box-shadow:0 calc(var(--f)*4) calc(var(--f)*14) var(--shadow-card)}
+/* Vita 2026-12-18 (trial, after a ChatGPT question card): the card floats — a 1px hairline with a touch of blue
+   (rgba(40,130,180,.18); Vita 2026-12-18, was #212127 10%), and three soft neutral shadows: a tight one under the edge (0 1 3, 6%), a lift (0 4 14, 8%) and a halo
+   that also shows above the card (0 -2 24, 8%). A 1px white inner line along the top adds a little depth. */
+#device #vChat #panel .choose{border:max(.5px,calc(var(--f)*1)) solid rgba(40,130,180,.18);
+  box-shadow:0 calc(var(--f)*1) calc(var(--f)*3) rgba(33,33,39,.06),0 calc(var(--f)*4) calc(var(--f)*14) rgba(33,33,39,.08),
+             0 calc(var(--f)*-2) calc(var(--f)*24) rgba(33,33,39,.08),inset 0 calc(var(--f)*1) 0 #fff}
+/* Vita 2026-12-18: the "Or type your own" field sits 16 in from the card edge, like the option rows (Figma 2564:71128 input wrap p 16); it was 8 */
+#device #vChat #panel .choose > .own{margin-left:calc(var(--f)*8);margin-right:calc(var(--f)*8)}
+/* Vita 2026-12-18: Next / Skip ends 16 in from the card edge, lined up with the field above (was 12),
+   and its label is SF Pro Semibold 11 like Figma 2564:71128 (was 12 / 600) */
+#device #vChat #panel .choose > .cwrap{padding-left:calc(var(--f)*8);padding-right:calc(var(--f)*8);padding-bottom:calc(var(--f)*6)}   /* Vita 2026-12-18: + 6 under the button, so it sits 16 from the bottom edge as from the side (was 10) */
+#device #vChat #panel .choose > .cwrap .cbtn{font-size:calc(var(--f)*11);font-weight:590}
+/* Vita 2026-12-18: option title and subline sit 2 apart, like the text frame of Figma option_panel_item 1847:338653 (was 1px) */
+#device #vChat #panel .choose > .opt:not(.arow) > div{gap:calc(var(--f)*2)}
 /* Vita 2026-12-18: the grabber is m-blue-alpha-20 (#49C6EF 20%, same as the card edge); 30% read too bright */
 #device #vChat #panel .choose .grab i{background:rgba(73,198,239,.2)}
 </style>
