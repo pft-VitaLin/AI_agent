@@ -3279,6 +3279,12 @@ body,#device{touch-action:manipulation}
 /* Vita 2026-12-18: the grabber is m-blue-alpha-20 (#49C6EF 20%, same as the card edge); 30% read too bright */
 #device #vChat #panel .choose .grab i{background:rgba(73,198,239,.2)}
 /* Vita 2026-12-18 (PM): single-select preference cards get the same outline Skip as multi select */
+/* Vita 2026-12-18: the two buttons under the agent's "Closed the options…" line — outline pills like Skip */
+#device #vChat .xask{display:flex;flex-wrap:wrap;gap:calc(var(--f)*6);margin-top:calc(var(--f)*8)}
+#device #vChat .xask button{height:calc(var(--f)*25);padding:0 calc(var(--f)*10);border:0;border-radius:999px;cursor:pointer;
+  background:linear-gradient(rgba(73,198,239,.04),rgba(73,198,239,.04)),#fff;color:#28B1DE;box-shadow:inset 0 0 0 max(.5px,calc(var(--f)*.6)) #49C6EF;
+  font-size:calc(var(--f)*11);font-weight:590}
+#device #vChat .xask button:active{background:rgba(73,198,239,.1)}
 #device #vChat #panel .choose > .cwrap .cbtn.sskip{
   background:linear-gradient(rgba(73,198,239,.04),rgba(73,198,239,.04)),#fff;color:#28B1DE;box-shadow:inset 0 0 0 max(.5px,calc(var(--f)*.6)) #49C6EF}
 </style>
@@ -7068,10 +7074,42 @@ document.addEventListener('click', function (e) {
   document.head.appendChild(css);
 })();
 /* Vita 2026-12-18: ✕ on a choice card closes it without an answer; the composer then says
-   "Or reply directly…" and a typed reply still answers the card. (A "Show options" chip to bring the
-   card back was tried and taken out the same day, user's call.) */
+   "Or reply directly…" and a typed reply still answers the card. In case it was closed by mistake the
+   agent asks once, in one line with two buttons: Show options (the same card back, picks and all) and
+   the go-on answer — Confirm plan / Start making it on a go-ahead card, Keep the suggestion on a
+   single-select card (same as its Skip), Keep the plan on a multi-select card (same as its Skip).
+   Typing, sending or a new card takes the buttons away; the same card is never asked about twice.
+   (A floating "Show options" chip above the composer was tried first and taken out, user's call.) */
 (function () {
-  var panel = document.getElementById('panel');
+  var panel = document.getElementById('panel'), msgs = document.getElementById('msgs'), ask = null;
+  function drop() { if (ask) { ask.remove(); ask = null; } }
+  function busy() { return typeof S !== 'undefined' && S.busy; }
+  function goOn(card) {
+    var go = Array.prototype.slice.call(card.querySelectorAll('.opt')).find(function (r) {
+      var a = r.querySelector('.a'); return a && /^(Confirm|Start making)/i.test(a.textContent.trim()); });
+    if (go) return { label: go.querySelector('.a').textContent.trim(), q: 'go with the current plan?', run: function () { go.click(); } };
+    if (card.querySelector('.opt.ms')) return { label: 'Keep the plan', q: 'keep the plan as it is?', run: function () {
+      card.querySelectorAll('.opt.ms.pick').forEach(function (r) { r.classList.remove('pick'); });
+      var i = card.querySelector('.own input'); if (i) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); }
+      var g = card.querySelector('.cwrap .cbtn'); if (g) g.click(); } };
+    var sk = card.querySelector('.sskip');
+    if (sk) return { label: 'Keep the suggestion', q: 'keep my suggestion?', run: function () { sk.click(); } };
+    return null;
+  }
+  async function askBack(card) {
+    var g = goOn(card), c = agent();
+    await stream(c, 'Closed the options. Want to see them again, or ' + (g ? g.q : 'reply in your own words?'));
+    if (panel.querySelector('.choose') || (document.getElementById('cin') || {}).value) return;   // they already moved on
+    drop();
+    ask = line(c, '', 'xask');
+    function btn(label, fn) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+      b.onclick = function () { if (busy() || panel.querySelector('.choose')) return; drop(); panel.appendChild(card); if (fn) setTimeout(fn, 0); };
+      ask.appendChild(b);
+    }
+    btn('Show options');
+    if (g) btn(g.label, g.run);
+  }
   document.addEventListener('click', function (e) {
     var x = e.target.closest && e.target.closest('#panel .choose .xbtn');
     if (!x) return;
@@ -7079,8 +7117,14 @@ document.addEventListener('click', function (e) {
     setTimeout(function () {
       if (panel.contains(card) || panel.querySelector('.choose')) return;   // this ✕ went back to another card
       var cin = document.getElementById('cin'); if (cin && !cin.value) cin.placeholder = 'Or reply directly…';
+      if (card.dataset.asked || card.classList.contains('i2va')) return;   // ask once; the i2v cards have their own Generate
+      card.dataset.asked = '1'; askBack(card);
     }, 0);
   }, true);
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#cSend')) drop(); }, true);
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'cin' && e.target.value) drop(); }, true);
+  new MutationObserver(function () { if (panel.querySelector('.choose')) drop(); }).observe(panel, { childList: true });
+  new MutationObserver(function () { if (ask && !ask.isConnected) ask = null; }).observe(msgs, { childList: true });
 })();
 /* Vita 2026-12-18 (PM): single-select cards that ask a preference get a Skip button too. Skip takes the
    agent's suggestion (the Recommended row, else the first one) and the chat shows "Skip".
